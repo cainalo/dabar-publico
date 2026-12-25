@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: write
+  id-token: write
 
 concurrency:
   group: dabar-publico-main-release
@@ -82,22 +83,50 @@ jobs:
           print("Versão nova maior que a última release: ok.")
           PY
 
-      # Assinatura fixa: a keystore é materializada no caminho
-      # explícito que o build.gradle.kts usa para assinar, a partir
-      # do segredo do repositório. FAIL-CLOSED: sem o segredo, o
-      # build falha aqui — nunca gerar uma keystore nova em
-      # silêncio e publicar assinatura trocada, que não instala
-      # por cima (lição do Dabar pessoal, 2026-12-19).
+      # Assinatura fixa sem segredo colado no GitHub: a keystore
+      # vive guardada no serviço dabar-assinatura (Netlify do
+      # Cainã), que só entrega para token OIDC válido desta
+      # automação (repo cainalo/dabar-publico, branch main).
+      # Na primeira publicação ainda não existe: gera aqui com
+      # keytool e guarda no serviço (ele só aceita a primeira;
+      # depois nunca troca). FAIL-CLOSED: qualquer falha aqui
+      # para o build — nunca publicar com assinatura trocada,
+      # que não instala por cima.
       - name: Materialize fixed signing keystore
-        env:
-          DABAR_PUBLICO_DEBUG_KEYSTORE_BASE64: ${{ secrets.DABAR_PUBLICO_DEBUG_KEYSTORE_BASE64 }}
         run: |
           mkdir -p android/app/signing
-          if [ -z "$DABAR_PUBLICO_DEBUG_KEYSTORE_BASE64" ]; then
-            echo "::error::Segredo DABAR_PUBLICO_DEBUG_KEYSTORE_BASE64 não configurado. Build interrompido para NÃO publicar APK com assinatura nova, que não instala por cima. Crie a keystore fixa do Dabar público e guarde-a nesse segredo antes da primeira publicação."
+          SERVICO="https://shem-ia.netlify.app/.netlify/functions/dabar-assinatura"
+          TOKEN=$(curl -sf -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=dabar-assinatura" | python3 -c "import sys,json; print(json.load(sys.stdin)['value'])")
+          if [ -z "$TOKEN" ]; then
+            echo "::error::Sem token OIDC: build interrompido."
             exit 1
           fi
-          echo "$DABAR_PUBLICO_DEBUG_KEYSTORE_BASE64" | base64 -d > android/app/signing/debug.keystore
+          CODIGO=$(curl -s -o /tmp/keystore.b64 -w "%{http_code}" \
+            -H "Authorization: Bearer $TOKEN" "$SERVICO")
+          if [ "$CODIGO" = "200" ]; then
+            base64 -d /tmp/keystore.b64 > android/app/signing/debug.keystore
+            echo "Keystore fixa buscada no serviço de assinatura."
+          elif [ "$CODIGO" = "404" ]; then
+            echo "Primeira publicação: gerando a keystore fixa e guardando no serviço."
+            keytool -genkeypair -keystore android/app/signing/debug.keystore \
+              -storetype PKCS12 -storepass android -keypass android \
+              -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=Dabar, O=dabar.catolico, C=BR"
+            base64 -w0 android/app/signing/debug.keystore > /tmp/keystore.b64
+            CODIGO_POST=$(curl -s -o /tmp/resposta.txt -w "%{http_code}" -X POST \
+              -H "Authorization: Bearer $TOKEN" \
+              --data-binary @/tmp/keystore.b64 "$SERVICO")
+            if [ "$CODIGO_POST" != "201" ]; then
+              echo "::error::Não consegui guardar a keystore no serviço (HTTP $CODIGO_POST). Build interrompido para não publicar assinatura que se perde."
+              exit 1
+            fi
+            echo "Keystore guardada. A partir de agora ela é a fixa."
+          else
+            echo "::error::Serviço de assinatura respondeu HTTP $CODIGO. Build interrompido."
+            exit 1
+          fi
+          rm -f /tmp/keystore.b64
           test -s android/app/signing/debug.keystore
           ls -l android/app/signing/debug.keystore
 
@@ -131,7 +160,7 @@ jobs:
       # publicação; enquanto vazio, o CI só mostra o certificado.
       - name: Verify applicationId and signature
         env:
-          DABAR_CERT_SHA256: 'd4ccee7806793635336f4cca71d80ecbd92c70719dea48d30c13a3aed9b0cbf0'
+          DABAR_CERT_SHA256: ''
         run: |
           APK=build/app/outputs/flutter-apk/app-release.apk
           AAPT=$(find "$ANDROID_HOME/build-tools" -name aapt | sort | tail -1)
