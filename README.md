@@ -117,3 +117,22 @@ ponte, preparação teminha/temão/Eucaristia, cantos do Ressuscitou,
 intenções pessoais, avatar, conta/login, QR de comunidade e dados
 da família — o app público é o perfil para todos, separado do
 Dabar pessoal.
+
+## Assinatura do app (sem segredo colado no GitHub)
+
+A chave que assina o APK precisa ser sempre a mesma, senão a
+atualização não instala por cima. Ela não fica neste repositório
+nem num segredo colado à mão: vive guardada num serviço no
+Netlify do Cainã (`dabar-assinatura`, no site da ponte das
+fichas), que só entrega a chave para a automação deste
+repositório, na branch main, provando identidade com token OIDC
+do GitHub Actions. Na primeira publicação a automação gerou a
+chave e guardou no serviço; o serviço só aceita a primeira e
+nunca troca. Se qualquer passo falhar, a publicação para em vez
+de sair com assinatura trocada.
+
+Risco residual, em linguagem simples: quem conseguir rodar a
+automação da branch main deste repo recebe a chave. É o mesmo
+nível de confiança de um segredo comum do GitHub Actions, com a
+diferença de a chave morar no Netlify. Por isso, só o Cainã (e o
+Muse autorizado por ele) deve ter acesso de escrita à main.
