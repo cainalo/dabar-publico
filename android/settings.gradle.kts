@@ -24,3 +24,20 @@ plugins {
 }
 
 include(":app")
+
+// Diagnóstico temporário do CI: expõe a causa da falha como
+// annotation do GitHub Actions (legível sem abrir o log).
+gradle.buildFinished {
+    val falha = failure
+    if (falha != null) {
+        var causa: Throwable? = falha
+        var nivel = 0
+        while (causa != null && nivel < 6) {
+            val texto = (causa.message ?: causa.toString())
+                .replace("\n", " | ").take(900)
+            println("::error::DIAG nivel $nivel: $texto")
+            causa = causa.cause
+            nivel++
+        }
+    }
+}
