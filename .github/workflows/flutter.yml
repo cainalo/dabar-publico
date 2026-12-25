@@ -160,7 +160,7 @@ jobs:
       # publicação; enquanto vazio, o CI só mostra o certificado.
       - name: Verify applicationId and signature
         env:
-          DABAR_CERT_SHA256: ''
+          DABAR_CERT_SHA256: 'c46ea8fd21dbb5ba3f32b86dc7bc8cb5acd2e034b7d8f01da1f34a33d7091652'
         run: |
           APK=build/app/outputs/flutter-apk/app-release.apk
           AAPT=$(find "$ANDROID_HOME/build-tools" -name aapt | sort | tail -1)
