@@ -1,0 +1,184 @@
+name: Flutter CI
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: dabar-publico-main-release
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Cache Gradle dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: dabar-publico-gradle-${{ runner.os }}-${{ hashFiles('android/**/*.gradle*', 'android/**/gradle-wrapper.properties') }}
+          restore-keys: |
+            dabar-publico-gradle-${{ runner.os }}-
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Read app version
+        id: app_version
+        run: |
+          VERSION=$(sed -n "s/^version: //p" pubspec.yaml | tr -d "'\"")
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "Versão do pubspec: $VERSION"
+
+      # A versão nova tem de ser MAIOR que a da última release
+      # (comparando também o build, x.y.z+build): sem isso, o app
+      # instalado nunca enxerga a atualização. Sem release ainda
+      # (primeira publicação), passa.
+      - name: Validate version is newer than latest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.app_version.outputs.version }}
+        run: |
+          if ! CORPO=$(gh api "repos/${{ github.repository }}/releases/latest" --jq .body 2>/dev/null); then
+            echo "Sem release anterior: primeira publicação, validação liberada."
+            exit 0
+          fi
+          ULTIMA=$(printf '%s\n' "$CORPO" | sed -n 's/^Dabar-Version:[[:space:]]*//p' | head -1 | tr -d '[:space:]')
+          if [ -z "$ULTIMA" ]; then
+            echo "::error::Última release sem marcador Dabar-Version: não dá para validar a versão. Build interrompido."
+            exit 1
+          fi
+          echo "Última release: $ULTIMA · pubspec: $VERSION"
+          python3 - "$VERSION" "$ULTIMA" <<'PY'
+          import re, sys
+          def partes(v):
+              m = re.fullmatch(r'(\d+)\.(\d+)\.(\d+)\+(\d+)', v.strip())
+              if not m:
+                  print(f"::error::Versão fora do formato x.y.z+build: {v}")
+                  sys.exit(1)
+              return tuple(int(x) for x in m.groups())
+          nova, ultima = partes(sys.argv[1]), partes(sys.argv[2])
+          if nova <= ultima:
+              print(f"::error::Versão {sys.argv[1]} não é maior que a última release {sys.argv[2]}. Suba a versão no pubspec (incluindo o +build) antes de publicar.")
+              sys.exit(1)
+          print("Versão nova maior que a última release: ok.")
+          PY
+
+      # Assinatura fixa: a keystore é materializada no caminho
+      # explícito que o build.gradle.kts usa para assinar, a partir
+      # do segredo do repositório. FAIL-CLOSED: sem o segredo, o
+      # build falha aqui — nunca gerar uma keystore nova em
+      # silêncio e publicar assinatura trocada, que não instala
+      # por cima (lição do Dabar pessoal, 2026-12-19).
+      - name: Materialize fixed signing keystore
+        env:
+          DABAR_PUBLICO_DEBUG_KEYSTORE_BASE64: ${{ secrets.DABAR_PUBLICO_DEBUG_KEYSTORE_BASE64 }}
+        run: |
+          mkdir -p android/app/signing
+          if [ -z "$DABAR_PUBLICO_DEBUG_KEYSTORE_BASE64" ]; then
+            echo "::error::Segredo DABAR_PUBLICO_DEBUG_KEYSTORE_BASE64 não configurado. Build interrompido para NÃO publicar APK com assinatura nova, que não instala por cima. Crie a keystore fixa do Dabar público e guarde-a nesse segredo antes da primeira publicação."
+            exit 1
+          fi
+          echo "$DABAR_PUBLICO_DEBUG_KEYSTORE_BASE64" | base64 -d > android/app/signing/debug.keystore
+          test -s android/app/signing/debug.keystore
+          ls -l android/app/signing/debug.keystore
+
+      # Binários: o repositório só recebe UTF-8, então áudio,
+      # Bíblia, capas, fundo, fontes, ícones do launcher,
+      # gradle-wrapper.jar e os prints das novidades vão em
+      # base64 (*_b64/, icon-b64/) e são materializados aqui,
+      # nos caminhos de sempre (fora do git, ver .gitignore),
+      # antes do pub get. Mesma materialização local:
+      # bash tool/materializar_binarios.sh
+      - name: Materialize binary assets from b64
+        run: bash tool/materializar_binarios.sh
+
+      - name: Dependencies
+        run: flutter pub get
+
+      - name: Test
+        run: flutter test
+
+      - name: Analyze
+        run: flutter analyze
+
+      - name: Build release APK
+        run: flutter build apk --release --target-platform android-arm64
+
+      # Trava de identidade e assinatura: applicationId exato e,
+      # havendo impressão esperada, certificado EXATAMENTE o da
+      # keystore fixa. PLACEHOLDER: preencher DABAR_CERT_SHA256 com
+      # a impressão (SHA-256, minúsculas, sem dois-pontos) da
+      # keystore fixa assim que ela for criada, antes da primeira
+      # publicação; enquanto vazio, o CI só mostra o certificado.
+      - name: Verify applicationId and signature
+        env:
+          DABAR_CERT_SHA256: 'd4ccee7806793635336f4cca71d80ecbd92c70719dea48d30c13a3aed9b0cbf0'
+        run: |
+          APK=build/app/outputs/flutter-apk/app-release.apk
+          AAPT=$(find "$ANDROID_HOME/build-tools" -name aapt | sort | tail -1)
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort | tail -1)
+          "$AAPT" dump badging "$APK" | grep "package: name='br.com.dabarcatolico.dabar'"
+          "$APKSIGNER" verify --print-certs "$APK"
+          CERT=$("$APKSIGNER" verify --print-certs "$APK" | sed -n 's/.*certificate SHA-256 digest: //p' | head -1 | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')
+          echo "Certificado da release: $CERT"
+          if [ -n "$DABAR_CERT_SHA256" ]; then
+            echo "Esperado (fixo):        $DABAR_CERT_SHA256"
+            if [ "$CERT" != "$DABAR_CERT_SHA256" ]; then
+              echo "::error::Assinatura do Dabar público mudou! Release NÃO publicada. Restaure a keystore fixa do segredo DABAR_PUBLICO_DEBUG_KEYSTORE_BASE64 em vez de gerar outra."
+              exit 1
+            fi
+          else
+            echo "::warning::DABAR_CERT_SHA256 ainda vazio (placeholder): preencha com $CERT para travar a assinatura nas próximas releases."
+          fi
+          cp "$APK" Dabar.apk
+          ls -lh Dabar.apk
+
+      # Novidades da versão: o NOVIDADES.md da raiz entra no corpo
+      # da release só se a versão dele for a do pubspec — é dele que
+      # a tela de atualização e o tour em stories leem o que mudou
+      # (título, descrição e print da tela nova, uma por linha).
+      # Versão divergente não publica novidade velha por engano.
+      - name: Prepare release notes
+        env:
+          VERSION: ${{ steps.app_version.outputs.version }}
+        run: |
+          {
+            echo "Dabar-Version: $VERSION"
+            if [ -f NOVIDADES.md ] && grep -qx "Dabar-Version: $VERSION" NOVIDADES.md; then
+              grep -v '^Dabar-Version:' NOVIDADES.md
+            else
+              echo "::warning::NOVIDADES.md sem a versão $VERSION: release sai sem novidades para a tela de atualização/tour."
+            fi
+            echo
+            echo "## Dabar"
+            echo "Palavra, Liturgia e vida da Igreja, do perfil"
+            echo "@dabar.catolico para todos."
+          } > release-notes.md
+          cat release-notes.md
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: dabar-${{ github.run_number }}
+          name: Dabar (build ${{ github.run_number }})
+          body_path: release-notes.md
+          files: Dabar.apk
