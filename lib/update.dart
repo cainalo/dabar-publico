@@ -34,6 +34,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'marca.dart';
+import 'models.dart';
 import 'store.dart';
 import 'tempo_liturgico.dart';
 import 'theme.dart';

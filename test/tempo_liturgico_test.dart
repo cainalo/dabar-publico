@@ -137,14 +137,14 @@ void main() {
     test('prévia vem da release, bloco novo e linha antiga', () {
       expect(
         novidadesDaRelease(
-          'Shema-Version: 1.6.0+8\n'
-          'Shema-Novidades: A cor do tempo; Festas decoradas; Santo do dia',
+          'Dabar-Version: 1.6.0+8\n'
+          'Dabar-Novidades: A cor do tempo; Festas decoradas; Santo do dia',
         ).map((n) => n.titulo),
         ['A cor do tempo', 'Festas decoradas', 'Santo do dia'],
       );
       final bloco = novidadesDaRelease(
-        'Shema-Version: 2.26.0+51\n'
-        'Shema-Novidades:\n'
+        'Dabar-Version: 2.26.0+51\n'
+        'Dabar-Novidades:\n'
         '- Ficha no teu tom | Todas as notas acompanham. | '
         'assets/novidades/ficha-tom-bracadeira.webp\n'
         '- Canto limpo | Só as três versões e Gravar. | '

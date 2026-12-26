@@ -1742,7 +1742,7 @@ class FundoShema extends StatelessWidget {
         // vetorizado. Aguardando aprovação pelos prints.
         if (estiloLimpoAtivo) ...[
           Image.asset(
-            'assets/fundo/caverna.webp',
+            'assets/fundo/vitral-vld.jpg',
             fit: BoxFit.cover,
             alignment: Alignment.topCenter,
           ),

@@ -37,6 +37,7 @@ mkdir -p assets/avatares
 for f in assets/avatares_b64/*.b64; do [ -e "$f" ] || continue; base64 -d "$f" > "assets/avatares/$(basename "$f" .b64)"; done
 mkdir -p assets/audio/oracoes
 for f in assets/audio/oracoes_b64/*.b64; do [ -e "$f" ] || continue; base64 -d "$f" > "assets/audio/oracoes/$(basename "$f" .b64)"; done
+mkdir -p assets/fundo && base64 -d "assets/fundo_b64/vitral-vld.jpg.b64" > "assets/fundo/vitral-vld.jpg"
 mkdir -p assets/novidades
 for f in assets/novidades_b64/*.b64; do [ -e "$f" ] || continue; base64 -d "$f" > "assets/novidades/$(basename "$f" .b64).webp"; done
 for d in mdpi hdpi xhdpi xxhdpi xxxhdpi; do mkdir -p "android/app/src/main/res/mipmap-$d"; base64 -d "android/app/icon-b64/ic_launcher-$d.b64" > "android/app/src/main/res/mipmap-$d/ic_launcher.png"; done
