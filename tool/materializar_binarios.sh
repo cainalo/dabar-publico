@@ -33,6 +33,10 @@ mkdir -p "assets/intencoes" && base64 -d "assets/intencoes_b64/trabalho-estudos.
 mkdir -p "assets/marca" && base64 -d "assets/marca_b64/logo-vld.png.b64" > "assets/marca/logo-vld.png"
 mkdir -p "assets/fontes" && base64 -d "assets/fontes_b64/NotoSerif-Bold.ttf.b64" > "assets/fontes/NotoSerif-Bold.ttf"
 mkdir -p "assets/fontes" && base64 -d "assets/fontes_b64/NotoSerif-BoldItalic.ttf.b64" > "assets/fontes/NotoSerif-BoldItalic.ttf"
+mkdir -p assets/avatares
+for f in assets/avatares_b64/*.b64; do [ -e "$f" ] || continue; base64 -d "$f" > "assets/avatares/$(basename "$f" .b64)"; done
+mkdir -p assets/audio/oracoes
+for f in assets/audio/oracoes_b64/*.b64; do [ -e "$f" ] || continue; base64 -d "$f" > "assets/audio/oracoes/$(basename "$f" .b64)"; done
 mkdir -p assets/novidades
 for f in assets/novidades_b64/*.b64; do [ -e "$f" ] || continue; base64 -d "$f" > "assets/novidades/$(basename "$f" .b64).webp"; done
 for d in mdpi hdpi xhdpi xxhdpi xxxhdpi; do mkdir -p "android/app/src/main/res/mipmap-$d"; base64 -d "android/app/icon-b64/ic_launcher-$d.b64" > "android/app/src/main/res/mipmap-$d/ic_launcher.png"; done
