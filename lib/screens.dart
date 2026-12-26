@@ -35,7 +35,6 @@ import 'room.dart';
 import 'santos_base.dart';
 import 'santos_completos.dart';
 import 'roteiro_arte.dart';
-import 'studio_cartoes.dart';
 import 'sound.dart';
 import 'store.dart';
 import 'tags_simetricas.dart';
@@ -655,7 +654,7 @@ Widget telaDaArea(ShemaStore store, AreaInfo area, {SalaSessao? sessao}) {
 // ---------------------------------------------------------------------------
 // Casca principal (revisão do Cainã, 2026-12-20): a página inicial é a
 // Liturgia Diária — não existe página "Início". Páginas principais:
-// Liturgia, Preparação, Orações, Bíblia e Studio, com gesto lateral
+// Liturgia, Preparação, Orações e Bíblia, com gesto lateral
 // página. No topo não há barra: cada elemento flutua por si só (avatar,
 // logo, cor do tempo, sala, som). Embaixo, barra fina só com os ícones
 // exclusivos das páginas.
@@ -695,7 +694,6 @@ class _HomeScreenState extends State<HomeScreen> {
     PreparacaoScreen(store: widget.store),
     OracoesScreen(store: widget.store, agora: widget.agora),
     BibliaScreen(store: widget.store),
-    const StudioScreen(),
   ];
 
   /// Quantas páginas vizinhas ficam pré-construídas (em larguras de
@@ -718,7 +716,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _expandirCache(Duration _) {
-    if (!mounted || _cachePaginas >= 4) return;
+    if (!mounted || _cachePaginas >= 3) return;
     // O avatar animado mantém os quadros fluindo; contar quadros em
     // vez de usar Timer evita relógio pendurado e espaça a
     // construção de cada página vizinha por ~0,7s de repouso.
@@ -742,7 +740,6 @@ class _HomeScreenState extends State<HomeScreen> {
     ('Preparação', IconePrincipal.preparacao, ShemaColors.oliva),
     ('Orações', IconePrincipal.oracoes, ShemaColors.dourado),
     ('Bíblia', IconePrincipal.biblia, ShemaColors.terracota),
-    ('Studio', IconePrincipal.studio, ShemaColors.dourado),
   ];
 
   @override
@@ -840,17 +837,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     data: Theme.of(context)
                         .copyWith(scaffoldBackgroundColor: Colors.transparent),
                     child: FundoFixoScope(
-                      // Enquanto o dedo mexe no cartão do Studio,
-                      // a troca de página por arrasto fica travada:
-                      // arrastar o texto nunca vira trocar de tela
-                      // (Cainã, 2026-12-24). A barra inferior
-                      // continua trocando normalmente.
-                      child: ValueListenableBuilder<bool>(
-                        valueListenable: studioTocandoCartao,
-                        builder: (context, tocandoCartao, _) => PageView(
-                          physics: tocandoCartao
-                              ? const NeverScrollableScrollPhysics()
-                              : null,
+                      child: PageView(
                           controller: _controlador,
                           onPageChanged: (p) {
                             // Arrastar para o lado também faz o som
@@ -870,7 +857,6 @@ class _HomeScreenState extends State<HomeScreen> {
                           ),
                           children: _paginas,
                         ),
-                      ),
                     ),
                   ),
                 ),
