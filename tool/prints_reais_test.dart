@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:dabar/oracoes.dart';
 import 'package:dabar/screens.dart';
 import 'package:dabar/sound.dart';
 import 'package:dabar/store.dart';
@@ -155,6 +156,31 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
     }
     await foto('06-configuracoes-real.png');
+    // Terço numa Ave Maria da dezena: contagem e Ouvir sempre.
+    store.perfil.vozAutomaticaTerco = true;
+    await tester.pumpWidget(
+      MaterialApp(
+        key: UniqueKey(),
+        theme: shemaTheme(),
+        builder: (context, child) => RepaintBoundary(
+          key: chave,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              const FundoVitralFixo(),
+              FundoFixoScope(child: child ?? const SizedBox.shrink()),
+            ],
+          ),
+        ),
+        home: TercoScreen(
+          store: store,
+          conjunto: ConjuntoMisterios.gozosos,
+          passoInicial: 18,
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    await foto('07-terco-real.png');
     tester.takeException();
   });
 }

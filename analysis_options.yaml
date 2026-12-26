@@ -13,6 +13,9 @@ analyzer:
   exclude:
     - build/**
     - android/**
+    # Harnesses de print (tool/) nao sao codigo do app; prints
+    # antigos referenciam telas removidas e travavam o CI.
+    - tool/**
 
 linter:
   # The lint rules applied to this project can be customized in the

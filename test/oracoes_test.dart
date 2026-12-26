@@ -581,7 +581,7 @@ void main() {
       expect(find.byType(ShemaCard), findsNothing);
       expect(find.textContaining('cheia de graça'), findsOneWidget);
       await tester.tap(find.text('Latim'));
-      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
       expect(find.textContaining('gratia plena'), findsOneWidget);
       await tester.tap(find.text('Ouvir'));
       await tester.pump();
@@ -646,10 +646,10 @@ void main() {
       expect(tester.getCenter(find.text('Português')).dy, greaterThan(650));
       expect(tester.getCenter(find.text('Latim')).dy, greaterThan(650));
       await tester.tap(find.text('Latim'));
-      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
       expect(find.textContaining('In nomine Patris'), findsOneWidget);
       await tester.tap(find.text('Português'));
-      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
       expect(find.textContaining('Em nome do Pai'), findsOneWidget);
 
       await tester.tap(find.text('Próxima conta'));
@@ -662,7 +662,7 @@ void main() {
       expect(find.text('Sinal da cruz'), findsOneWidget);
       expect(store.perfil.tercoPasso, 0);
 
-      await tester.tap(find.text('Ouvir · Serena'));
+      await tester.tap(find.text('Ouvir'));
       await tester.pump();
       expect(voz.falas.single.texto, contains('Em nome do Pai'));
       expect(tester.takeException(), isNull);
@@ -924,7 +924,7 @@ void main() {
       await tester.pump();
       expect(find.text('Intenções'), findsOneWidget);
       expect(find.text('Pela minha família'), findsOneWidget);
-      await tester.tap(find.text('Ouvir · Serena'));
+      await tester.tap(find.text('Ouvir'));
       await tester.pump();
       expect(voz.falas.last.texto, contains('Pela minha família'));
       expect(tester.takeException(), isNull);
@@ -1005,15 +1005,15 @@ void main() {
       expect(find.textContaining('2º mistério'), findsOneWidget);
       // Voz do mistério e da Ave Maria: mesmo perfil profundo;
       // a Ave Maria sai na gravação boa do Forte.
-      await tester.tap(find.text('Ouvir · Forte'));
+      await tester.tap(find.text('Ouvir'));
       await tester.pump();
       await tester.tap(
         find.byKey(const ValueKey('conta-terco-volta-0')),
         warnIfMissed: false,
       );
-      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
       expect(find.text('Ave Maria · 1 de 10'), findsOneWidget);
-      await tester.tap(find.text('Ouvir · Forte'));
+      await tester.tap(find.text('Ouvir sempre'));
       await tester.pump();
       expect(voz.falas, hasLength(2));
       expect(voz.falas.every((f) => f.perfil == 'forte'), isTrue);

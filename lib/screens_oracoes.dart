@@ -2148,6 +2148,10 @@ class _TercoInicioScreenState extends State<TercoInicioScreen> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     const Icon(Icons.volume_up, size: 21),
+                    const Text(
+                      'Ouvir',
+                      style: TextStyle(fontWeight: FontWeight.w900),
+                    ),
                     Switch(
                       value: _vozAutomatica,
                       activeThumbColor: ShemaColors.dourado,
@@ -2325,6 +2329,7 @@ class _TercoScreenState extends State<TercoScreen> {
   late int _passo = widget.passoInicial.clamp(0, _passos.length);
   late IdiomaOracao _idioma = widget.idioma;
   bool _falando = false;
+  int _direcao = 1;
 
   VozLeitura get _voz => widget.voz ?? VozLeituraAparelho();
   bool get _terminou => _passo >= _passos.length;
@@ -2401,6 +2406,7 @@ class _TercoScreenState extends State<TercoScreen> {
     unawaited(_voz.parar());
     ShemaSom.instancia.vibrarLeve();
     setState(() {
+      _direcao = 1;
       _passo++;
       _falando = false;
     });
@@ -2414,6 +2420,7 @@ class _TercoScreenState extends State<TercoScreen> {
     if (_passo == 0) return;
     unawaited(_voz.parar());
     setState(() {
+      _direcao = -1;
       _passo--;
       _falando = false;
     });
@@ -2431,6 +2438,7 @@ class _TercoScreenState extends State<TercoScreen> {
     unawaited(_voz.parar());
     ShemaSom.instancia.vibrarLeve();
     setState(() {
+      _direcao = destino >= _passo ? 1 : -1;
       _passo = destino;
       _falando = false;
     });
@@ -2854,15 +2862,15 @@ class _TercoScreenState extends State<TercoScreen> {
   }
 
   Widget _botaoVoz({bool compacto = false}) {
+    final automatica = widget.store.perfil.vozAutomaticaTerco;
     return Vidro(
       raio: BorderRadius.circular(999),
       elevacao: .8,
+      bordaCor: automatica ? ShemaColors.dourado : null,
       child: TextButton.icon(
-        icon: Icon(_falando ? Icons.stop : Icons.volume_up, size: 25),
+        icon: Icon(automatica ? Icons.volume_up : Icons.volume_off, size: 25),
         label: Text(
-          _falando
-              ? 'Parar'
-              : 'Ouvir · ${perfilVozPorId(widget.store.perfil.vozPerfil).nome}',
+          automatica ? 'Ouvir sempre' : 'Ouvir',
           style: const TextStyle(fontWeight: FontWeight.w900),
         ),
         style: TextButton.styleFrom(
@@ -2872,21 +2880,56 @@ class _TercoScreenState extends State<TercoScreen> {
             vertical: compacto ? 7 : 11,
           ),
         ),
-        onPressed: _ouvir,
+        // Tocar uma vez liga: o narrador lê esta oração e
+        // automaticamente cada próxima, sem clicar de novo.
+        // Tocar de novo desliga e para.
+        onPressed: () async {
+          final perfil = widget.store.perfil;
+          if (perfil.vozAutomaticaTerco) {
+            perfil.vozAutomaticaTerco = false;
+            await _voz.parar();
+            if (mounted) setState(() => _falando = false);
+          } else {
+            perfil.vozAutomaticaTerco = true;
+            if (mounted) setState(() {});
+            await _ouvir();
+          }
+          widget.store.atualizar();
+        },
       ),
     );
   }
 
   Widget _contagem() {
-    return Vidro(
-      raio: BorderRadius.circular(999),
-      elevacao: .7,
-      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
-      child: Text(
-        '${_passo + 1} de ${_passos.length}',
-        style: const TextStyle(
-          fontWeight: FontWeight.w900,
-          color: ShemaColors.areia,
+    final passo = _terminou ? null : _atual;
+    final texto = passo?.conta != null && passo?.dezena != null
+        ? '${passo!.conta}/10 · ${passo.dezena}ª dezena'
+        : '${_passo + 1} de ${_passos.length}';
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 320),
+      transitionBuilder: (filho, animacao) => SlideTransition(
+        position:
+            Tween<Offset>(
+              begin: Offset(0, .55 * _direcao),
+              end: Offset.zero,
+            ).animate(
+              CurvedAnimation(parent: animacao, curve: Curves.easeOutCubic),
+            ),
+        child: FadeTransition(opacity: animacao, child: filho),
+      ),
+      child: Vidro(
+        key: ValueKey(texto),
+        raio: BorderRadius.circular(999),
+        elevacao: .7,
+        bordaCor: ShemaColors.dourado.withValues(alpha: .8),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        child: Text(
+          texto,
+          style: const TextStyle(
+            fontWeight: FontWeight.w900,
+            fontSize: 15,
+            color: ShemaColors.douradoClaro,
+          ),
         ),
       ),
     );
@@ -3262,7 +3305,33 @@ class _TercoScreenState extends State<TercoScreen> {
                               ),
                               child: _terminou
                                   ? _fim()
-                                  : _oracaoNoMeio(deitado, larguraTexto),
+                                  : AnimatedSwitcher(
+                                      duration: const Duration(
+                                        milliseconds: 420,
+                                      ),
+                                      switchInCurve: Curves.easeOutCubic,
+                                      switchOutCurve: Curves.easeInCubic,
+                                      transitionBuilder: (filho, animacao) =>
+                                          SlideTransition(
+                                            position: Tween<Offset>(
+                                              begin: Offset(0, .16 * _direcao),
+                                              end: Offset.zero,
+                                            ).animate(animacao),
+                                            child: FadeTransition(
+                                              opacity: animacao,
+                                              child: filho,
+                                            ),
+                                          ),
+                                      child: KeyedSubtree(
+                                        key: ValueKey(
+                                          'passo-$_passo-${_idioma.name}',
+                                        ),
+                                        child: _oracaoNoMeio(
+                                          deitado,
+                                          larguraTexto,
+                                        ),
+                                      ),
+                                    ),
                             ),
                             const Expanded(child: SizedBox.shrink()),
                           ],
