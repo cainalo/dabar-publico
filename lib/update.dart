@@ -1,4 +1,4 @@
-/// Atualização obrigatória do Dabar público — regra do Cainã:
+/// Atualização obrigatória do Dabar público — regra do o responsável pelo perfil:
 /// tela INTEIRA e opaca, no mesmo estilo do app (caverna, marca,
 /// cor do tempo, botões de vidro), nunca um modal transparente
 /// sobre a tela inicial. Ela mostra as novidades daquela versão
@@ -9,7 +9,7 @@
 /// nunca o histórico de todas — com opção de pular; visto ou
 /// pulado, não aparece de novo.
 ///
-/// Fonte: releases públicas do GitHub cainalo/dabar-publico
+/// Fonte: releases públicas do GitHub dabarcatolico/dabar-publico
 /// ([urlVersao]). As novidades vêm do NOVIDADES.md da versão, que
 /// o CI copia para o corpo da release:
 ///
@@ -41,10 +41,10 @@ import 'theme.dart';
 /// Rota de atualização: release mais recente do repositório
 /// público. Preenchida desde a 1.0.0+1.
 const urlVersao =
-    'https://api.github.com/repos/cainalo/dabar-publico/releases/latest';
+    'https://api.github.com/repos/dabarcatolico/dabar-publico/releases/latest';
 
 /// O APK só pode vir da release oficial deste repositório, por
-/// HTTPS: `github.com/cainalo/dabar-publico/releases/download/
+/// HTTPS: `github.com/dabarcatolico/dabar-publico/releases/download/
 /// TAG/Dabar.apk`. Qualquer outro endereço — outro site, outro
 /// repositório, outro arquivo, HTTP — é recusado, mesmo que venha
 /// dentro da resposta da API. Quem confere a assinatura e a versão
@@ -57,7 +57,7 @@ bool urlDownloadOficial(String url) {
   }
   final partes = uri.pathSegments;
   return partes.length == 6 &&
-      partes[0] == 'cainalo' &&
+      partes[0] == 'dabarcatolico' &&
       partes[1] == 'dabar-publico' &&
       partes[2] == 'releases' &&
       partes[3] == 'download' &&
@@ -84,7 +84,7 @@ bool imagemNovidadeOficial(String url) {
   return uri != null &&
       uri.scheme == 'https' &&
       uri.host == 'raw.githubusercontent.com' &&
-      uri.path.startsWith('/cainalo/dabar-publico/');
+      uri.path.startsWith('/dabarcatolico/dabar-publico/');
 }
 
 class AtualizacaoInfo {
@@ -334,7 +334,7 @@ Future<AtualizacaoInfo?> buscarReleasePublicaGithub() async {
       try {
         final pedido = await cliente.getUrl(
           Uri.parse(
-            'https://raw.githubusercontent.com/cainalo/dabar-publico/main/NOVIDADES.md',
+            'https://raw.githubusercontent.com/dabarcatolico/dabar-publico/main/NOVIDADES.md',
           ),
         );
         final respNov = await pedido.close();
@@ -491,7 +491,7 @@ typedef BaixadorApk = Future<File> Function(
   void Function(int recebido, int total)? aoProgresso,
 });
 
-/// Tela de atualização em tela inteira e opaca (Cainã,
+/// Tela de atualização em tela inteira e opaca (o responsável pelo perfil,
 /// 2026-12-22): mesma caverna, marca e cor do tempo do resto do
 /// Dabar, nada transparente sobre a tela inicial e sem saída —
 /// voltar não fecha e o botão de baixar fica sempre visível,
@@ -1375,7 +1375,7 @@ Future<Uint8List?> _buscaPrintNovidade(String caminho) async {
   try {
     final pedido = await cliente.getUrl(
       Uri.parse(
-        'https://raw.githubusercontent.com/cainalo/dabar-publico/main/assets/novidades_b64/$nome',
+        'https://raw.githubusercontent.com/dabarcatolico/dabar-publico/main/assets/novidades_b64/$nome',
       ),
     );
     final resposta = await pedido.close();

@@ -76,12 +76,8 @@ class HistoriaSantoScreen extends StatefulWidget {
     super.key,
     required this.decoracao,
     this.santoNome,
-    this.store,
   });
   final DecoracaoTempo decoracao;
-
-  /// Para abrir o caminho do santo em passos.
-  final ShemaStore? store;
 
   /// Abre direto neste santo (print/teste); no app vale o do dia.
   final String? santoNome;
@@ -150,25 +146,25 @@ class _HistoriaSantoScreenState extends State<HistoriaSantoScreen> {
     return '${partes.first[0]}${partes[1][0]}';
   }
 
-  IconePrincipal _iconeDestaque(String titulo) => switch (titulo) {
-    'História' => IconePrincipal.biblia,
-    'Oração' => IconePrincipal.oracoes,
-    'Frase' => IconePrincipal.chama,
-    'Padroeiro' => IconePrincipal.santo,
-    'Conversão' => IconePrincipal.chama,
-    'Pobres' => IconePrincipal.sino,
-    'Paz' => IconePrincipal.santo,
-    'Criaturas' => IconePrincipal.chama,
-    'Chagas' => IconePrincipal.chama,
-    'Pregação' => IconePrincipal.sino,
-    'Missões' => IconePrincipal.moldura,
-    'Sonho' => IconePrincipal.ampulheta,
-    'Eucaristia' => IconePrincipal.liturgia,
-    'Bom dia' => IconePrincipal.chama,
-    'Aula' => IconePrincipal.biblia,
-    'Rua' => IconePrincipal.sino,
-    'Noite' => IconePrincipal.ampulheta,
-    _ => IconePrincipal.santo,
+  IconData _iconeDestaque(String titulo) => switch (titulo) {
+    'História' => Icons.menu_book,
+    'Oração' => Icons.volunteer_activism,
+    'Frase' => Icons.format_quote,
+    'Padroeiro' => Icons.shield,
+    'Conversão' => Icons.wb_sunny,
+    'Pobres' => Icons.handshake,
+    'Paz' => Icons.spa,
+    'Criaturas' => Icons.eco,
+    'Chagas' => Icons.healing,
+    'Pregação' => Icons.campaign,
+    'Missões' => Icons.public,
+    'Sonho' => Icons.nightlight_round,
+    'Eucaristia' => Icons.church,
+    'Bom dia' => Icons.wb_sunny,
+    'Aula' => Icons.school,
+    'Rua' => Icons.handshake,
+    'Noite' => Icons.nightlight_round,
+    _ => Icons.auto_stories,
   };
 
   Widget _avatar(String nome, String imagem, double tamanho, Color acento) {
@@ -237,7 +233,7 @@ class _HistoriaSantoScreenState extends State<HistoriaSantoScreen> {
         Text(
           rotulo,
           style: const TextStyle(
-            fontSize: 14.5,
+            fontSize: 12.5,
             fontWeight: FontWeight.w600,
             color: ShemaColors.areia,
             shadows: [Shadow(color: Color(0xCC000000), blurRadius: 6)],
@@ -296,11 +292,9 @@ class _HistoriaSantoScreenState extends State<HistoriaSantoScreen> {
         : (info != null && info.frase.isNotEmpty)
         ? info.frase
         : (info?.fatos.firstOrNull ?? 'Hoje a Igreja celebra $nome.');
-    // Sem local/anos próprios, nada aqui: o grau já está no selo
-    // abaixo e repetir é título desnecessário (Cainã, 2026-12-25).
     final localAnos = (completo?.localAnos.isNotEmpty ?? false)
         ? completo!.localAnos
-        : '';
+        : (info?.grau ?? '');
 
     // Destaques são o dia a dia do santo (Cainã, 2026-12-23):
     // cada parte do perfil é uma parte diferente, sem repetir.
@@ -333,8 +327,8 @@ class _HistoriaSantoScreenState extends State<HistoriaSantoScreen> {
       if (imagem.isNotEmpty)
         (
           SantoPost(
-            titulo: '',
-            texto: atributos,
+            titulo: nome,
+            texto: atributos.isNotEmpty ? 'Reconhece-se por: $atributos.' : bio,
             imagem: imagem,
             legenda: nome,
           ),
@@ -343,13 +337,13 @@ class _HistoriaSantoScreenState extends State<HistoriaSantoScreen> {
       for (final p in completo?.posts ?? const <SantoPost>[]) (p, false),
       if ((completo?.posts.isEmpty ?? true) && info != null)
         for (final f in info.fatos.skip(1))
-          (SantoPost(titulo: '', texto: f), false),
+          (SantoPost(titulo: 'Momento', texto: f), false),
       // Frase da base só entra se o feed próprio não a trouxer:
       // nada repetido entre as partes do perfil.
       if ((completo?.posts.isEmpty ?? true) &&
           info != null &&
           info.frase.isNotEmpty)
-        (SantoPost(titulo: '', texto: info.frase), false),
+        (SantoPost(titulo: 'Para guardar', texto: info.frase), false),
     ];
 
     final festa = (info != null && info.data.contains('-'))
@@ -389,31 +383,29 @@ class _HistoriaSantoScreenState extends State<HistoriaSantoScreen> {
                 ),
                 if (doDia.length > 1) ...[
                   const SizedBox(height: 8),
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        for (final s in doDia)
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 4),
-                            child: GestureDetector(
-                              onTap: () => setState(() {
-                                _selecionado = s.nome;
-                                _verHistoria = false;
-                                if (_rolagem.hasClients) _rolagem.jumpTo(0);
-                              }),
-                              child: Selo(
-                                texto: s.nome,
-                                cor: s.nome == nome
-                                    ? d.paleta.acento
-                                    : ShemaColors.azul,
-                                iconeDabar: IconePrincipal.santo,
-                              ),
-                            ),
+                  // Wrap, não rolagem lateral: com dois nomes longos
+                  // (Basílio e Gregório, 2/1) o chip cortava na borda.
+                  Wrap(
+                    alignment: WrapAlignment.center,
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final s in doDia)
+                        GestureDetector(
+                          onTap: () => setState(() {
+                            _selecionado = s.nome;
+                            _verHistoria = false;
+                            if (_rolagem.hasClients) _rolagem.jumpTo(0);
+                          }),
+                          child: Selo(
+                            texto: s.nome,
+                            cor: s.nome == nome
+                                ? d.paleta.acento
+                                : ShemaColors.azul,
+                            icone: Icons.person,
                           ),
-                      ],
-                    ),
+                        ),
+                    ],
                   ),
                 ],
                 const SizedBox(height: 10),
@@ -468,19 +460,19 @@ class _HistoriaSantoScreenState extends State<HistoriaSantoScreen> {
                               Selo(
                                 texto: info.grau,
                                 cor: d.paleta.acento,
-                                iconeDabar: IconePrincipal.santo,
+                                icone: Icons.wb_sunny,
                               ),
                               if (info.tipo.isNotEmpty)
                                 Selo(
                                   texto: info.tipo,
                                   cor: d.paleta.acento,
-                                  iconeDabar: IconePrincipal.chama,
+                                  icone: Icons.local_fire_department,
                                 ),
                               if (info.padroeiro.isNotEmpty)
                                 Selo(
                                   texto: 'Padroeiro: ${info.padroeiro}',
                                   cor: ShemaColors.oliva,
-                                  iconeDabar: IconePrincipal.santo,
+                                  icone: Icons.shield,
                                 ),
                             ],
                           ),
@@ -525,14 +517,10 @@ class _HistoriaSantoScreenState extends State<HistoriaSantoScreen> {
                                                 color: d.paleta.acento
                                                     .withValues(alpha: .28),
                                               ),
-                                              child: Center(
-                                                child: IconePrincipalDesenho(
-                                                  icone: _iconeDestaque(
-                                                    destaque.titulo,
-                                                  ),
-                                                  cor: ShemaColors.douradoClaro,
-                                                  tamanho: 32,
-                                                ),
+                                              child: Icon(
+                                                _iconeDestaque(destaque.titulo),
+                                                color: ShemaColors.douradoClaro,
+                                                size: 28,
                                               ),
                                             ),
                                           ),
@@ -545,7 +533,7 @@ class _HistoriaSantoScreenState extends State<HistoriaSantoScreen> {
                                               maxLines: 1,
                                               overflow: TextOverflow.ellipsis,
                                               style: const TextStyle(
-                                                fontSize: 14.5,
+                                                fontSize: 12.5,
                                                 fontWeight: FontWeight.w700,
                                                 color: ShemaColors.marfim,
                                                 shadows: [
@@ -565,31 +553,13 @@ class _HistoriaSantoScreenState extends State<HistoriaSantoScreen> {
                             ),
                           ),
                         ],
-                        if (widget.store != null) ...[
-                          const SizedBox(height: 18),
-                          BotaoPrincipal(
-                            texto: 'Caminho do santo',
-                            iconeDabar: IconePrincipal.caminhoSanto,
-                            cor: d.paleta.acento,
-                            altura: 52,
-                            onPressed: () => Navigator.of(context).push(
-                              MaterialPageRoute<void>(
-                                builder: (_) => CaminhoSantoScreen(
-                                  store: widget.store!,
-                                  decoracao: d,
-                                  santoNome: nome,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
                         const SizedBox(height: 18),
                         Row(
                           children: [
                             Expanded(
                               child: _aba(
                                 'Publicações',
-                                IconePrincipal.conteudo,
+                                Icons.grid_view,
                                 !_verHistoria,
                                 d,
                                 () => setState(() => _verHistoria = false),
@@ -598,7 +568,7 @@ class _HistoriaSantoScreenState extends State<HistoriaSantoScreen> {
                             Expanded(
                               child: _aba(
                                 'História',
-                                IconePrincipal.biblia,
+                                Icons.menu_book,
                                 _verHistoria,
                                 d,
                                 () => setState(() => _verHistoria = true),
@@ -633,7 +603,7 @@ class _HistoriaSantoScreenState extends State<HistoriaSantoScreen> {
 
   Widget _aba(
     String rotulo,
-    IconePrincipal icone,
+    IconData icone,
     bool ativa,
     DecoracaoTempo d,
     VoidCallback aoTocar,
@@ -642,16 +612,16 @@ class _HistoriaSantoScreenState extends State<HistoriaSantoScreen> {
       onTap: aoTocar,
       child: Column(
         children: [
-          IconePrincipalDesenho(
-            icone: icone,
-            tamanho: 27,
-            cor: ativa ? ShemaColors.douradoClaro : ShemaColors.areia,
+          Icon(
+            icone,
+            size: 26,
+            color: ativa ? ShemaColors.douradoClaro : ShemaColors.areia,
           ),
           const SizedBox(height: 3),
           Text(
             rotulo,
             style: TextStyle(
-              fontSize: 14.5,
+              fontSize: 14,
               fontWeight: FontWeight.w800,
               color: ativa ? ShemaColors.marfim : ShemaColors.areia,
               shadows: const [Shadow(color: Color(0xCC000000), blurRadius: 6)],
@@ -706,7 +676,7 @@ class _HistoriaSantoScreenState extends State<HistoriaSantoScreen> {
                       Text(
                         post.quando,
                         style: const TextStyle(
-                          fontSize: 14.5,
+                          fontSize: 13,
                           fontWeight: FontWeight.w600,
                           color: ShemaColors.areia,
                           shadows: [
@@ -737,17 +707,10 @@ class _HistoriaSantoScreenState extends State<HistoriaSantoScreen> {
               ),
             ),
           ],
-          if (post.titulo.isNotEmpty) ...[
-            const SizedBox(height: 10),
-            Text(
-              post.titulo,
-              style: estiloTitulo(21, cor: d.paleta.acentoClaro),
-            ),
-          ],
-          if (post.texto.isNotEmpty) ...[
-            const SizedBox(height: 5),
-            _texto(post.texto),
-          ],
+          const SizedBox(height: 10),
+          Text(post.titulo, style: estiloTitulo(21, cor: d.paleta.acentoClaro)),
+          const SizedBox(height: 5),
+          _texto(post.texto),
           const SizedBox(height: 8),
           Row(
             children: [
@@ -1002,7 +965,7 @@ class _StoriesSantoScreenState extends State<_StoriesSantoScreen>
                         tela.quando.toUpperCase(),
                         textAlign: TextAlign.center,
                         style: const TextStyle(
-                          fontSize: 14.5,
+                          fontSize: 13.5,
                           fontWeight: FontWeight.w800,
                           letterSpacing: 2,
                           color: ShemaColors.douradoClaro,

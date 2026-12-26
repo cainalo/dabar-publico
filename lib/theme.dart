@@ -23,7 +23,6 @@ import 'dart:ui' as ui;
 import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:material_ui/material_ui.dart';
 
-import 'icones_principais.dart';
 import 'marca.dart';
 
 class ShemaColors {
@@ -70,15 +69,6 @@ class ShemaColors {
   // chapado quase preto, superfície neutra um degrau acima e fio
   // de borda discreto, como as interfaces limpas que ele citou
   // (Muse, ChatGPT, Instagram). As cores vivas da casa continuam.
-  // Vitral VLD (26/12/2026): azul, dourado e vermelho da logo,
-  // chumbo preto separando os vidros. Acento, nunca fundo chapado:
-  // a caverna fixa continua e a luz do vitral cai sobre ela.
-  static const vitralAzul = Color(0xFF1447C8);
-  static const vitralAzulClaro = Color(0xFF3E8BFF);
-  static const vitralDourado = Color(0xFFE8A812);
-  static const vitralVermelho = Color(0xFFB30F24);
-  static const vitralChumbo = Color(0xFF0B0B0D);
-
   static const fundoLimpo = Color(0xFF0A0A0B);
   static const superficieLimpa = Color(0xFF17171A);
   static const bordaLimpa = Color(0x14FFFFFF);
@@ -97,7 +87,7 @@ bool estiloLimpoAtivo = true;
 /// Folga que as páginas principais reservam embaixo para a barra
 /// inferior flutuante: o conteúdo rola por baixo dela (translúcida)
 /// e o último item para acima dela com esta folga dentro da lista.
-const folgaBarraInferior = 92.0;
+const folgaBarraInferior = 118.0;
 
 /// Base dos botões redondos flutuantes (filtro à esquerda,
 /// escanear à direita): logo acima da barra inferior, bem
@@ -878,7 +868,7 @@ TextStyle estiloTitulo(double tamanho, {Color cor = ShemaColors.marfim}) =>
 /// Rótulo curto de seção: caixa alta espaçada com filete, como cabeçalho
 /// de página de missal. Usar pouco — nunca sobre todo título.
 TextStyle estiloRotulo({Color cor = ShemaColors.areia}) => TextStyle(
-  fontSize: 14.5,
+  fontSize: 12,
   fontWeight: FontWeight.w700,
   letterSpacing: 2.2,
   color: cor,
@@ -1290,7 +1280,6 @@ class BotaoPrincipal extends StatefulWidget {
     required this.onPressed,
     this.cor = ShemaColors.tijolo,
     this.icone,
-    this.iconeDabar,
     this.altura = 62,
     this.selecionado = false,
     this.compacto = false,
@@ -1300,7 +1289,6 @@ class BotaoPrincipal extends StatefulWidget {
   final VoidCallback? onPressed;
   final Color cor;
   final IconData? icone;
-  final IconePrincipal? iconeDabar;
   final double altura;
 
   /// Botão escolhido entre opções: o vidro fica um fio mais
@@ -1407,14 +1395,7 @@ class _BotaoPrincipalState extends State<BotaoPrincipal> {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        if (widget.iconeDabar != null) ...[
-                          IconePrincipalDesenho(
-                            icone: widget.iconeDabar!,
-                            cor: frente,
-                            tamanho: widget.compacto ? 20 : 26,
-                          ),
-                          SizedBox(width: widget.compacto ? 5 : 10),
-                        ] else if (widget.icone != null) ...[
+                        if (widget.icone != null) ...[
                           Icon(
                             widget.icone,
                             color: frente,
@@ -1431,7 +1412,7 @@ class _BotaoPrincipalState extends State<BotaoPrincipal> {
                               textAlign: TextAlign.center,
                               style: TextStyle(
                                 color: frente,
-                                fontSize: widget.compacto ? 14.5 : 18,
+                                fontSize: widget.compacto ? 13.5 : 18,
                                 fontWeight: FontWeight.w800,
                                 letterSpacing: 0.2,
                               ),
@@ -1585,7 +1566,7 @@ class CampoDabar extends StatelessWidget {
           child: Text(
             rotulo,
             style: const TextStyle(
-              fontSize: 14.5,
+              fontSize: 14,
               fontWeight: FontWeight.w800,
               letterSpacing: .4,
               color: ShemaColors.douradoClaro,
@@ -1696,147 +1677,6 @@ class SimboloShema extends StatelessWidget {
 /// cima trocam — não quatro fundos deslizando. Dentro deste
 /// escopo, [FundoShema] fica transparente e só aplica o
 /// SafeArea; o fundo é pintado uma vez atrás do PageView.
-
-/// Luz de vitral sobre a caverna (Verbum Logos Dabar,
-/// 26/12/2026): três lancetas — azul, dourado e vermelho, as
-/// cores da logo VLD — com linhas de chumbo e pinceladas
-/// curtas de impasto, translúcidas e desvanecendo para baixo.
-/// Fica fixa atrás do conteúdo, como a caverna: ao arrastar
-/// entre páginas, só os elementos por cima trocam. Nunca
-/// compete com o texto (alfa baixo, véu de leitura por cima
-/// nas capas e texto corrido sem card, como no Dabar pessoal).
-class LuzVitral extends StatelessWidget {
-  const LuzVitral({super.key});
-
-  @override
-  Widget build(BuildContext context) => const IgnorePointer(
-    child: RepaintBoundary(child: CustomPaint(painter: _LuzVitralPainter())),
-  );
-}
-
-class _LuzVitralPainter extends CustomPainter {
-  const _LuzVitralPainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final cores = [
-      ShemaColors.vitralAzul,
-      ShemaColors.vitralDourado,
-      ShemaColors.vitralVermelho,
-    ];
-    final largura = size.width / 3;
-    final altura = size.height * 0.52;
-    for (var i = 0; i < 3; i++) {
-      final x = largura * i;
-      // Lanceta: topo em arco, base desvanecendo.
-      final arco = Path()
-        ..moveTo(x + 6, altura)
-        ..lineTo(x + 6, largura * 0.42)
-        ..quadraticBezierTo(
-          x + largura / 2,
-          -largura * 0.18,
-          x + largura - 6,
-          largura * 0.42,
-        )
-        ..lineTo(x + largura - 6, altura)
-        ..close();
-      canvas.save();
-      canvas.clipPath(arco);
-      canvas.drawRect(
-        Rect.fromLTWH(x, 0, largura, altura),
-        Paint()
-          ..shader = LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              cores[i].withValues(alpha: .30),
-              cores[i].withValues(alpha: .10),
-              cores[i].withValues(alpha: 0),
-            ],
-            stops: const [0, .55, 1],
-          ).createShader(Rect.fromLTWH(x, 0, largura, altura)),
-      );
-      // Pinceladas curtas de impasto dentro do vidro.
-      final pincel = Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeCap = StrokeCap.round;
-      for (var j = 0; j < 26; j++) {
-        final px = x + 10 + ((j * 47 + i * 31) % 100) / 100 * (largura - 20);
-        final py = 14 + ((j * 83 + i * 17) % 100) / 100 * (altura * .62);
-        pincel
-          ..color = Color.lerp(
-            cores[i],
-            Colors.white,
-            .35,
-          )!.withValues(alpha: .10)
-          ..strokeWidth = 3.5;
-        canvas.drawLine(Offset(px, py), Offset(px + 16, py - 7), pincel);
-      }
-      // Linhas de chumbo: diagonais que partem o vidro.
-      final chumbo = Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.2
-        ..color = ShemaColors.vitralChumbo.withValues(alpha: .55);
-      for (var j = -2; j < 5; j++) {
-        canvas.drawLine(
-          Offset(x + j * largura * .34, altura * .72),
-          Offset(x + (j + 2) * largura * .34, 0),
-          chumbo,
-        );
-        canvas.drawLine(
-          Offset(x + j * largura * .34, 0),
-          Offset(x + (j + 2) * largura * .34, altura * .72),
-          chumbo,
-        );
-      }
-      canvas.restore();
-      canvas.drawPath(
-        arco,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 2.6
-          ..color = ShemaColors.vitralChumbo.withValues(alpha: .65),
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(_LuzVitralPainter old) => false;
-}
-
-/// Faixa vitral V/L/D: três vidros arredondados separados por
-/// chumbo, divisor entre blocos sem texto explicativo.
-class FaixaVitral extends StatelessWidget {
-  const FaixaVitral({super.key, this.altura = 10});
-
-  final double altura;
-
-  @override
-  Widget build(BuildContext context) {
-    Widget vidro(Color cor) => Expanded(
-      child: Container(
-        height: altura,
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            colors: [Color.lerp(cor, Colors.white, .28)!, cor],
-          ),
-          borderRadius: BorderRadius.circular(altura),
-          border: Border.all(color: ShemaColors.vitralChumbo, width: 1.6),
-        ),
-      ),
-    );
-    return Row(
-      children: [
-        vidro(ShemaColors.vitralAzul),
-        const SizedBox(width: 6),
-        vidro(ShemaColors.vitralDourado),
-        const SizedBox(width: 6),
-        vidro(ShemaColors.vitralVermelho),
-      ],
-    );
-  }
-}
-
 class FundoFixoScope extends InheritedWidget {
   const FundoFixoScope({super.key, required super.child});
   static bool de(BuildContext context) =>
@@ -1932,7 +1772,6 @@ class FundoShema extends StatelessWidget {
               ),
             ),
           ),
-        const Positioned.fill(child: LuzVitral()),
         SafeArea(top: seguroTopo, child: child),
       ],
     );
@@ -2713,13 +2552,11 @@ class Selo extends StatelessWidget {
     required this.texto,
     this.cor = ShemaColors.dourado,
     this.icone,
-    this.iconeDabar,
   });
 
   final String texto;
   final Color cor;
   final IconData? icone;
-  final IconePrincipal? iconeDabar;
 
   @override
   Widget build(BuildContext context) {
@@ -2738,10 +2575,7 @@ class Selo extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (iconeDabar != null) ...[
-            IconePrincipalDesenho(icone: iconeDabar!, cor: frente, tamanho: 17),
-            const SizedBox(width: 5),
-          ] else if (icone != null) ...[
+          if (icone != null) ...[
             Icon(icone, size: 15, color: frente),
             const SizedBox(width: 4),
           ],
@@ -2753,7 +2587,7 @@ class Selo extends StatelessWidget {
                 maxLines: 1,
                 style: TextStyle(
                   fontWeight: FontWeight.w800,
-                  fontSize: 14.5,
+                  fontSize: 13,
                   letterSpacing: 0.4,
                   color: frente,
                 ),

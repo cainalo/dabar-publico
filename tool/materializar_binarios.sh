@@ -1,58 +1,43 @@
 #!/usr/bin/env bash
-# Materializa os binários do app a partir dos .b64 versionados.
-#
-# O repositório público só recebe arquivos UTF-8 (limite do envio),
-# então todo binário (áudio, Bíblia, capas, fundo, fontes, ícones do
-# launcher e o gradle-wrapper.jar) vai em base64, no molde dos
-# prints das novidades (assets/novidades_b64/). Este script é a
-# única fonte da materialização: o CI roda ele antes do
-# `flutter pub get`, e localmente é só rodar uma vez após clonar:
-#
-#   bash tool/materializar_binarios.sh
-#
-# Os arquivos gerados ficam fora do git (ver .gitignore) e o app
-# continua lendo os mesmos caminhos de sempre (pubspec.yaml não
-# muda). Os .b64 que o app decodifica em tempo de execução
-# (oracoes_b64, santos_b64, misterios_b64, novidades_b64) seguem
-# embutidos como assets; só os prints das novidades também viram
-# .webp em assets/novidades/, como já era.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-
-# assets/<nome>_b64/<arquivo>.b64 -> assets/<nome>/<arquivo>
-for par in audio biblia capas fundo fontes marca; do
-  mkdir -p "assets/$par"
-  for f in "assets/${par}_b64"/*.b64; do
-    [ -e "$f" ] || continue
-    base64 -d "$f" > "assets/$par/$(basename "$f" .b64)"
-  done
-done
-
-# Prints das novidades: assets/novidades_b64/<nome>.b64 ->
-# assets/novidades/<nome>.webp (convenção existente).
+mkdir -p "assets/audio" && base64 -d "assets/audio_b64/abrir_area.ogg.b64" > "assets/audio/abrir_area.ogg"
+mkdir -p "assets/audio" && base64 -d "assets/audio_b64/confirmar.ogg.b64" > "assets/audio/confirmar.ogg"
+mkdir -p "assets/audio" && base64 -d "assets/audio_b64/recolhimento.ogg.b64" > "assets/audio/recolhimento.ogg"
+mkdir -p "assets/audio" && base64 -d "assets/audio_b64/trilha_home.ogg.b64" > "assets/audio/trilha_home.ogg"
+mkdir -p "assets/audio" && base64 -d "assets/audio_b64/vitoria.ogg.b64" > "assets/audio/vitoria.ogg"
+mkdir -p "assets/audio" && base64 -d "assets/audio_b64/votar.ogg.b64" > "assets/audio/votar.ogg"
+mkdir -p "assets/biblia" && base64 -d "assets/biblia_b64/bpm.json.gz.b64" > "assets/biblia/bpm.json.gz"
+mkdir -p "assets/capas" && base64 -d "assets/capas_b64/advento.webp.b64" > "assets/capas/advento.webp"
+mkdir -p "assets/capas" && base64 -d "assets/capas_b64/album.webp.b64" > "assets/capas/album.webp"
+mkdir -p "assets/capas" && base64 -d "assets/capas_b64/desafio.webp.b64" > "assets/capas/desafio.webp"
+mkdir -p "assets/capas" && base64 -d "assets/capas_b64/festival.webp.b64" > "assets/capas/festival.webp"
+mkdir -p "assets/capas" && base64 -d "assets/capas_b64/home.webp.b64" > "assets/capas/home.webp"
+mkdir -p "assets/capas" && base64 -d "assets/capas_b64/mural.webp.b64" > "assets/capas/mural.webp"
+mkdir -p "assets/capas" && base64 -d "assets/capas_b64/natal.webp.b64" > "assets/capas/natal.webp"
+mkdir -p "assets/capas" && base64 -d "assets/capas_b64/pascoa.webp.b64" > "assets/capas/pascoa.webp"
+mkdir -p "assets/capas" && base64 -d "assets/capas_b64/pentecostes.webp.b64" > "assets/capas/pentecostes.webp"
+mkdir -p "assets/capas" && base64 -d "assets/capas_b64/preparacao.webp.b64" > "assets/capas/preparacao.webp"
+mkdir -p "assets/capas" && base64 -d "assets/capas_b64/quaresma.webp.b64" > "assets/capas/quaresma.webp"
+mkdir -p "assets/capas" && base64 -d "assets/capas_b64/sala.webp.b64" > "assets/capas/sala.webp"
+mkdir -p "assets/fundo" && base64 -d "assets/fundo_b64/aparecida.png.b64" > "assets/fundo/aparecida.png"
+mkdir -p "assets/fundo" && base64 -d "assets/fundo_b64/caverna.webp.b64" > "assets/fundo/caverna.webp"
+mkdir -p "assets/intencoes" && base64 -d "assets/intencoes_b64/almas.webp.b64" > "assets/intencoes/almas.webp"
+mkdir -p "assets/intencoes" && base64 -d "assets/intencoes_b64/comunidade.webp.b64" > "assets/intencoes/comunidade.webp"
+mkdir -p "assets/intencoes" && base64 -d "assets/intencoes_b64/familia.webp.b64" > "assets/intencoes/familia.webp"
+mkdir -p "assets/intencoes" && base64 -d "assets/intencoes_b64/fe.webp.b64" > "assets/intencoes/fe.webp"
+mkdir -p "assets/intencoes" && base64 -d "assets/intencoes_b64/gratidao.webp.b64" > "assets/intencoes/gratidao.webp"
+mkdir -p "assets/intencoes" && base64 -d "assets/intencoes_b64/paz-protecao.webp.b64" > "assets/intencoes/paz-protecao.webp"
+mkdir -p "assets/intencoes" && base64 -d "assets/intencoes_b64/saude.webp.b64" > "assets/intencoes/saude.webp"
+mkdir -p "assets/intencoes" && base64 -d "assets/intencoes_b64/trabalho-estudos.webp.b64" > "assets/intencoes/trabalho-estudos.webp"
+mkdir -p "assets/marca" && base64 -d "assets/marca_b64/logo-vld.png.b64" > "assets/marca/logo-vld.png"
+mkdir -p "assets/fontes" && base64 -d "assets/fontes_b64/NotoSerif-Bold.ttf.b64" > "assets/fontes/NotoSerif-Bold.ttf"
+mkdir -p "assets/fontes" && base64 -d "assets/fontes_b64/NotoSerif-BoldItalic.ttf.b64" > "assets/fontes/NotoSerif-BoldItalic.ttf"
 mkdir -p assets/novidades
-for f in assets/novidades_b64/*.b64; do
-  [ -e "$f" ] || continue
-  base64 -d "$f" > "assets/novidades/$(basename "$f" .b64).webp"
-done
-
-# Ícones do launcher: android/app/icon-b64/ -> res/.
-for d in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
-  mkdir -p "android/app/src/main/res/mipmap-$d"
-  base64 -d "android/app/icon-b64/ic_launcher-$d.b64" \
-    > "android/app/src/main/res/mipmap-$d/ic_launcher.png"
-done
+for f in assets/novidades_b64/*.b64; do [ -e "$f" ] || continue; base64 -d "$f" > "assets/novidades/$(basename "$f" .b64).webp"; done
+for d in mdpi hdpi xhdpi xxhdpi xxxhdpi; do mkdir -p "android/app/src/main/res/mipmap-$d"; base64 -d "android/app/icon-b64/ic_launcher-$d.b64" > "android/app/src/main/res/mipmap-$d/ic_launcher.png"; done
 mkdir -p android/app/src/main/res/drawable-nodpi
-base64 -d android/app/icon-b64/ic_launcher_foreground.b64 \
-  > android/app/src/main/res/drawable-nodpi/ic_launcher_foreground.png
-
-# Gradle wrapper (o .jar é binário; o envio só aceita UTF-8).
-base64 -d android/gradle/wrapper/gradle-wrapper.jar.b64 \
-  > android/gradle/wrapper/gradle-wrapper.jar
+base64 -d android/app/icon-b64/ic_launcher_foreground.b64 > android/app/src/main/res/drawable-nodpi/ic_launcher_foreground.png
+base64 -d android/gradle/wrapper/gradle-wrapper.jar.b64 > android/gradle/wrapper/gradle-wrapper.jar
 chmod +x android/gradlew
-
-echo "Binários materializados:"
-ls -l assets/audio/*.ogg assets/biblia/bpm.json.gz assets/capas/*.webp \
-  assets/fundo/* assets/fontes/*.ttf assets/novidades/*.webp \
-  android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png \
-  android/gradle/wrapper/gradle-wrapper.jar
+echo "Binarios materializados."
