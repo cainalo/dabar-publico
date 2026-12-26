@@ -46,3 +46,24 @@ base64 -d android/app/icon-b64/ic_launcher_foreground.b64 > android/app/src/main
 base64 -d android/gradle/wrapper/gradle-wrapper.jar.b64 > android/gradle/wrapper/gradle-wrapper.jar
 chmod +x android/gradlew
 echo "Binarios materializados."
+mkdir -p "assets/capas" && base64 -d "assets/capas_b64/capa-2026-12-21-60-anos-do-caminho.webp.b64" > "assets/capas/capa-2026-12-21-60-anos-do-caminho.webp"
+mkdir -p "assets/capas" && base64 -d "assets/capas_b64/capa-2026-12-21-comeca-o-dia-escutando.webp.b64" > "assets/capas/capa-2026-12-21-comeca-o-dia-escutando.webp"
+mkdir -p "assets/capas" && base64 -d "assets/capas_b64/capa-2026-12-21-dabar-nao-e-so-palavra.webp.b64" > "assets/capas/capa-2026-12-21-dabar-nao-e-so-palavra.webp"
+mkdir -p "assets/capas" && base64 -d "assets/capas_b64/capa-2026-12-21-exame-de-consciencia-da-noite.webp.b64" > "assets/capas/capa-2026-12-21-exame-de-consciencia-da-noite.webp"
+mkdir -p "assets/capas" && base64 -d "assets/capas_b64/capa-2026-12-21-maria-guardava-no-coracao.webp.b64" > "assets/capas/capa-2026-12-21-maria-guardava-no-coracao.webp"
+mkdir -p "assets/capas" && base64 -d "assets/capas_b64/capa-2026-12-21-no-principio-era-a-palavra.webp.b64" > "assets/capas/capa-2026-12-21-no-principio-era-a-palavra.webp"
+mkdir -p "assets/capas" && base64 -d "assets/capas_b64/capa-2026-12-21-palomeras-altas-onde-tudo-comecou.webp.b64" > "assets/capas/capa-2026-12-21-palomeras-altas-onde-tudo-comecou.webp"
+mkdir -p "assets/capas" && base64 -d "assets/capas_b64/capa-2026-12-21-por-que-natal-25-de-dezembro.webp.b64" > "assets/capas/capa-2026-12-21-por-que-natal-25-de-dezembro.webp"
+mkdir -p "assets/capas" && base64 -d "assets/capas_b64/capa-2026-12-21-primeiros-cristaos.webp.b64" > "assets/capas/capa-2026-12-21-primeiros-cristaos.webp"
+mkdir -p "assets/capas" && base64 -d "assets/capas_b64/capa-a-luz-brilha-nas-trevas.webp.b64" > "assets/capas/capa-a-luz-brilha-nas-trevas.webp"
+mkdir -p "assets/capas" && base64 -d "assets/capas_b64/capa-as-armas-sao-simples.webp.b64" > "assets/capas/capa-as-armas-sao-simples.webp"
+mkdir -p "assets/capas" && base64 -d "assets/capas_b64/capa-de-greccio-para-o-mundo.webp.b64" > "assets/capas/capa-de-greccio-para-o-mundo.webp"
+mkdir -p "assets/capas" && base64 -d "assets/capas_b64/capa-kalenda-e-urbi-et-orbi-natal-2026.webp.b64" > "assets/capas/capa-kalenda-e-urbi-et-orbi-natal-2026.webp"
+mkdir -p "assets/capas" && base64 -d "assets/capas_b64/capa-o-tripe-do-caminho.webp.b64" > "assets/capas/capa-o-tripe-do-caminho.webp"
+mkdir -p "assets/capas" && base64 -d "assets/capas_b64/capa-presepio-nasceu-numa-gruta.webp.b64" > "assets/capas/capa-presepio-nasceu-numa-gruta.webp"
+mkdir -p "assets/capas" && base64 -d "assets/capas_b64/capa-que-esta-paz-do-natal-cresca.webp.b64" > "assets/capas/capa-que-esta-paz-do-natal-cresca.webp"
+mkdir -p "assets/capas" && base64 -d "assets/capas_b64/capa-tres-perguntas-exame-de-consciencia.webp.b64" > "assets/capas/capa-tres-perguntas-exame-de-consciencia.webp"
+mkdir -p "assets/capas" && base64 -d "assets/capas_b64/palavra-clara.webp.b64" > "assets/capas/palavra-clara.webp"
+mkdir -p "assets/capas" && base64 -d "assets/capas_b64/lamparina-escura.webp.b64" > "assets/capas/lamparina-escura.webp"
+mkdir -p assets/livros
+for f in assets/livros_b64/*.b64; do [ -e "$f" ] || continue; base64 -d "$f" > "assets/livros/$(basename "$f" .b64)"; done

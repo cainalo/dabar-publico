@@ -119,25 +119,6 @@ class DegradeRolagem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget faixa(double altura, bool topo) => IgnorePointer(
-      child: Container(
-        height: altura,
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: topo ? Alignment.topCenter : Alignment.bottomCenter,
-            end: topo ? Alignment.bottomCenter : Alignment.topCenter,
-            colors: [
-              for (final alfa
-                  in topo
-                      ? const [.30, .21, .13, .05, 0.0]
-                      : const [.30, .21, .13, .05, 0.0])
-                ShemaColors.fundoLimpo.withValues(alpha: alfa),
-            ],
-            stops: const [0, .24, .48, .72, 1],
-          ),
-        ),
-      ),
-    );
     return Stack(
       children: [
         // Toda rolagem vertical com degradê alimenta a regra dos
@@ -146,13 +127,8 @@ class DegradeRolagem extends StatelessWidget {
           onNotification: _ouvirRolagemCabecalho,
           child: child,
         ),
-        Positioned(left: 0, right: 0, top: 0, child: faixa(alturaTopo, true)),
-        Positioned(
-          left: 0,
-          right: 0,
-          bottom: 0,
-          child: faixa(alturaBase, false),
-        ),
+        // Sem faixa/degradê cortando: o conteúdo atravessa
+        // inteiro por trás das barras do topo e da base.
       ],
     );
   }
@@ -411,7 +387,7 @@ class _RolagemFlutuanteState extends State<RolagemFlutuante> {
             left: 0,
             right: 0,
             top: -respiro.top,
-            bottom: 0,
+            bottom: -respiro.bottom,
             child: DegradeRolagem(
               child: widget.recortarAbaixoCabecalho
                   ? ValueListenableBuilder<bool>(
@@ -1708,7 +1684,7 @@ class FundoVitralFixo extends StatelessWidget {
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [Color(0x59000000), Color(0x73000000), Color(0x8C000000)],
+            colors: [Color(0x94000000), Color(0xAD000000), Color(0xC7000000)],
             stops: [0, 0.45, 1],
           ),
         ),
@@ -1752,7 +1728,7 @@ class FundoShema extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (!cavernaRealista && FundoFixoScope.de(context)) {
-      return SafeArea(top: seguroTopo, child: child);
+      return SafeArea(top: seguroTopo, bottom: false, child: child);
     }
     // Paleta fixa do fundo padrão: a mesma combinação que
     // Minhas intenções tinha no print aprovado (paleta dourada
@@ -1786,7 +1762,7 @@ class FundoShema extends StatelessWidget {
               ),
             ),
           ),
-        SafeArea(top: seguroTopo, child: child),
+        SafeArea(top: seguroTopo, bottom: false, child: child),
       ],
     );
   }

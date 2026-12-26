@@ -98,6 +98,104 @@ class BibliaScreen extends StatefulWidget {
 }
 
 class _BibliaScreenState extends State<BibliaScreen> {
+  bool _menuAberto = false;
+
+  void _abrirMenu(Widget tela) {
+    setState(() => _menuAberto = false);
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => tela));
+  }
+
+  /// Menu flutuante da Bíblia: botão redondo de vidro acima da
+  /// barra inferior; tocou, sobem Buscar, Marcações e
+  /// Histórico em pílulas coloridas.
+  Widget _menuFlutuante() {
+    Widget item(String texto, IconData icone, Color cor, Widget tela) =>
+        Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: BotaoPrincipal(
+            texto: texto,
+            icone: icone,
+            altura: 50,
+            cor: cor,
+            onPressed: () => _abrirMenu(tela),
+          ),
+        );
+    return Positioned(
+      right: 18,
+      bottom: 116,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          AnimatedSlide(
+            offset: _menuAberto ? Offset.zero : const Offset(0, .18),
+            duration: const Duration(milliseconds: 240),
+            curve: Curves.easeOutCubic,
+            child: AnimatedOpacity(
+              opacity: _menuAberto ? 1 : 0,
+              duration: const Duration(milliseconds: 200),
+              child: IgnorePointer(
+                ignoring: !_menuAberto,
+                child: SizedBox(
+                  width: 190,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      item(
+                        'Buscar',
+                        Icons.search,
+                        ShemaColors.azul,
+                        _BuscaBibliaScreen(store: widget.store),
+                      ),
+                      item(
+                        'Marcações',
+                        Icons.bookmark,
+                        ShemaColors.vinho,
+                        _MarcacoesScreen(store: widget.store),
+                      ),
+                      item(
+                        'Histórico',
+                        Icons.history,
+                        ShemaColors.oliva,
+                        _HistoricoScreen(store: widget.store),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Semantics(
+            button: true,
+            label: _menuAberto ? 'Fechar menu da Bíblia' : 'Menu da Bíblia',
+            child: Vidro(
+              cor: ShemaColors.superficieLimpa,
+              raio: BorderRadius.circular(999),
+              elevacao: 1.1,
+              desfoque: 10,
+              bordaCor: ShemaColors.dourado.withValues(alpha: .55),
+              onTap: () => setState(() => _menuAberto = !_menuAberto),
+              child: SizedBox(
+                width: 72,
+                height: 72,
+                child: AnimatedRotation(
+                  turns: 0,
+                  duration: const Duration(milliseconds: 220),
+                  child: Icon(
+                    _menuAberto ? Icons.close : Icons.menu,
+                    size: 36,
+                    color: ShemaColors.dourado,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   /// Criado uma vez: recriar o futuro a cada reconstrução fazia o
   /// FutureBuilder voltar a esperar (e reconstruir a grade) à toa.
   late final Future<Biblia> _biblia = Biblia.carregar();
@@ -115,210 +213,352 @@ class _BibliaScreenState extends State<BibliaScreen> {
       body: FundoShema(
         corCeu: ShemaColors.pastelAzul,
         seguroTopo: false,
-        child: RolagemFlutuante(
-          recortarAbaixoCabecalho: true,
-          respiroTopo: 2,
-          folgaTopoInicial: 240,
-          topo: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Cabecalho(titulo: 'Bíblia', voltar: false),
-              ListenableBuilder(
-                listenable: marcacoes,
-                builder: (context, _) {
-                  final ultima = marcacoes.ultimaLeitura;
-                  if (ultima == null) return const SizedBox.shrink();
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: BotaoPrincipal(
-                      texto: 'Continuar · ${ultima.titulo}',
-                      icone: Icons.play_arrow,
-                      altura: 56,
-                      cor: ShemaColors.dourado,
-                      onPressed: () => _abrirVersiculo(
-                        context,
-                        Versiculo(
-                          ultima.capitulo,
-                          ultima.versiculo,
-                          '',
-                          livroCodigo: ultima.livroCodigo,
-                          livroNome: ultima.livroNome,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            RolagemFlutuante(
+              respiroTopo: 2,
+              folgaTopoInicial: 180,
+              topo: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Cabecalho(titulo: 'Bíblia', voltar: false),
+                  ListenableBuilder(
+                    listenable: marcacoes,
+                    builder: (context, _) {
+                      final ultima = marcacoes.ultimaLeitura;
+                      if (ultima == null) return const SizedBox.shrink();
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: BotaoPrincipal(
+                          texto: 'Continuar · ${ultima.titulo}',
+                          icone: Icons.play_arrow,
+                          altura: 56,
+                          cor: ShemaColors.dourado,
+                          onPressed: () => _abrirVersiculo(
+                            context,
+                            Versiculo(
+                              ultima.capitulo,
+                              ultima.versiculo,
+                              '',
+                              livroCodigo: ultima.livroCodigo,
+                              livroNome: ultima.livroNome,
+                            ),
+                            store: widget.store,
+                          ),
                         ),
-                        store: widget.store,
+                      );
+                    },
+                  ),
+                ],
+              ),
+              builder: (context, folgaTopo, folgaBase) => FutureBuilder<Biblia>(
+                future: _biblia,
+                builder: (context, foto) {
+                  if (!foto.hasData) {
+                    return const Center(child: CircularProgressIndicator());
+                  }
+                  final livros = foto.data!.livros;
+                  // Bíblia organizada por seções (Cainã): cada grupo
+                  // com cor própria, cabeçalho com contagem e livros
+                  // em cards arredondados legíveis sobre o vitral.
+                  final grupos = <(String, int, int, Color)>[
+                    ('Pentateuco', 0, 5, ShemaColors.dourado),
+                    ('Livros históricos', 5, 21, ShemaColors.azul),
+                    ('Sapienciais', 21, 28, ShemaColors.oliva),
+                    ('Profetas', 28, 46, ShemaColors.vinho),
+                    ('Evangelhos e Atos', 46, 51, ShemaColors.tijolo),
+                    ('Cartas', 51, 72, ShemaColors.azul),
+                    ('Apocalipse', 72, 73, ShemaColors.dourado),
+                  ];
+                  Widget cabecalhoGrupo(String titulo, int qtd, Color cor) =>
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(2, 20, 2, 10),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 10,
+                              height: 28,
+                              decoration: BoxDecoration(
+                                color: cor,
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(titulo, style: estiloTitulo(21)),
+                            ),
+                            Selo(texto: '$qtd livros', cor: cor),
+                          ],
+                        ),
+                      );
+                  Widget livroCard(LivroBiblia livro, Color cor) => Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(24),
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => _CapitulosScreen(
+                            livro: livro,
+                            store: widget.store,
+                          ),
+                        ),
+                      ),
+                      child: Container(
+                        height: 196,
+                        decoration: BoxDecoration(
+                          color: const Color(0xB3121216),
+                          borderRadius: BorderRadius.circular(24),
+                          border: Border.all(
+                            color: cor.withValues(alpha: .7),
+                            width: 1.2,
+                          ),
+                          boxShadow: const [
+                            BoxShadow(
+                              color: Color(0x59000000),
+                              offset: Offset(0, 7),
+                              blurRadius: 16,
+                            ),
+                          ],
+                        ),
+                        clipBehavior: Clip.antiAlias,
+                        // Card inteiro é a imagem gerada da
+                        // história do livro (Cainã, 2026-12-26);
+                        // nome e capítulos por cima, embaixo.
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            Image.asset(
+                              'assets/livros/'
+                              '${livro.codigo.toLowerCase()}.webp',
+                              fit: BoxFit.cover,
+                              errorBuilder: (context, erro, pilha) =>
+                                  CustomPaint(
+                                    painter: _CapaLivroPainter(livro, cor),
+                                  ),
+                            ),
+                            const DecoratedBox(
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  begin: Alignment.topCenter,
+                                  end: Alignment.bottomCenter,
+                                  stops: [0.45, 0.75, 1],
+                                  colors: [
+                                    Color(0x00000000),
+                                    Color(0x8C000000),
+                                    Color(0xE6000000),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            Positioned(
+                              left: 12,
+                              right: 12,
+                              bottom: 11,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    livro.nome,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w900,
+                                      fontSize: 17,
+                                      height: 1.1,
+                                      color: ShemaColors.marfim,
+                                      shadows: [
+                                        Shadow(
+                                          color: Color(0xCC000000),
+                                          blurRadius: 7,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(height: 3),
+                                  Text(
+                                    '${livro.capitulos.length} capítulos',
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.w800,
+                                      fontSize: 13,
+                                      color: cor,
+                                      shadows: const [
+                                        Shadow(
+                                          color: Color(0xCC000000),
+                                          blurRadius: 6,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
+                  );
+                  List<Widget> fileiras(List<LivroBiblia> livros, Color cor) =>
+                      [
+                        for (var i = 0; i < livros.length; i += 2)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 12),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(child: livroCard(livros[i], cor)),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: i + 1 < livros.length
+                                      ? livroCard(livros[i + 1], cor)
+                                      : const SizedBox.shrink(),
+                                ),
+                              ],
+                            ),
+                          ),
+                      ];
+                  return ListView(
+                    // Os livros passam atrás do título e dos
+                    // botões flutuantes ao rolar.
+                    padding: EdgeInsets.fromLTRB(
+                      18,
+                      folgaTopo,
+                      18,
+                      folgaBarraInferior,
+                    ),
+                    children: [
+                      Center(
+                        child: Text(
+                          'Antigo Testamento',
+                          style: estiloTitulo(24),
+                        ),
+                      ),
+                      for (final g in grupos.take(4)) ...[
+                        cabecalhoGrupo(g.$1, g.$3 - g.$2, g.$4),
+                        ...fileiras(livros.sublist(g.$2, g.$3), g.$4),
+                      ],
+                      const SizedBox(height: 18),
+                      Center(
+                        child: Text('Novo Testamento', style: estiloTitulo(24)),
+                      ),
+                      for (final g in grupos.skip(4)) ...[
+                        cabecalhoGrupo(g.$1, g.$3 - g.$2, g.$4),
+                        ...fileiras(livros.sublist(g.$2, g.$3), g.$4),
+                      ],
+                      const SizedBox(height: 8),
+                    ],
                   );
                 },
               ),
-              Row(
-                children: [
-                  Expanded(
-                    child: BotaoPrincipal(
-                      texto: 'Buscar',
-                      icone: Icons.search,
-                      altura: 52,
-                      cor: ShemaColors.azul,
-                      onPressed: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) =>
-                              _BuscaBibliaScreen(store: widget.store),
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: BotaoPrincipal(
-                      texto: 'Marcações',
-                      icone: Icons.bookmark,
-                      altura: 52,
-                      cor: ShemaColors.vinho,
-                      onPressed: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => _MarcacoesScreen(store: widget.store),
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: BotaoPrincipal(
-                      texto: 'Histórico',
-                      icone: Icons.history,
-                      altura: 52,
-                      cor: ShemaColors.oliva,
-                      onPressed: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => _HistoricoScreen(store: widget.store),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-          builder: (context, folgaTopo, folgaBase) => FutureBuilder<Biblia>(
-            future: _biblia,
-            builder: (context, foto) {
-              if (!foto.hasData) {
-                return const Center(child: CircularProgressIndicator());
-              }
-              final livros = foto.data!.livros;
-              // Bíblia organizada por seções (Cainã): cada grupo
-              // com cor própria, cabeçalho com contagem e livros
-              // em cards arredondados legíveis sobre o vitral.
-              final grupos = <(String, int, int, Color)>[
-                ('Pentateuco', 0, 5, ShemaColors.dourado),
-                ('Livros históricos', 5, 21, ShemaColors.azul),
-                ('Sapienciais', 21, 28, ShemaColors.oliva),
-                ('Profetas', 28, 46, ShemaColors.vinho),
-                ('Evangelhos e Atos', 46, 51, ShemaColors.tijolo),
-                ('Cartas', 51, 72, ShemaColors.azul),
-                ('Apocalipse', 72, 73, ShemaColors.dourado),
-              ];
-              Widget cabecalhoGrupo(String titulo, int qtd, Color cor) =>
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(2, 20, 2, 10),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 10,
-                          height: 28,
-                          decoration: BoxDecoration(
-                            color: cor,
-                            borderRadius: BorderRadius.circular(999),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(child: Text(titulo, style: estiloTitulo(21))),
-                        Selo(texto: '$qtd livros', cor: cor),
-                      ],
-                    ),
-                  );
-              Widget livroCard(LivroBiblia livro, Color cor) => Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: SizedBox(
-                  height: 58,
-                  child: ShemaCard(
-                    cor: cor,
-                    alpha: .34,
-                    bordaCor: cor.withValues(alpha: .75),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 4,
-                    ),
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) =>
-                            _CapitulosScreen(livro: livro, store: widget.store),
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        Selo(texto: livro.abrev, cor: cor),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Text(
-                            livro.nome,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w900,
-                              fontSize: 16.5,
-                            ),
-                          ),
-                        ),
-                        Text(
-                          '${livro.capitulos.length} cap.',
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w800,
-                            color: ShemaColors.areia,
-                          ),
-                        ),
-                        const SizedBox(width: 4),
-                        const Icon(Icons.chevron_right, size: 20),
-                      ],
-                    ),
-                  ),
-                ),
-              );
-              return ListView(
-                // Os livros passam atrás do título e dos
-                // botões flutuantes ao rolar.
-                padding: EdgeInsets.fromLTRB(
-                  18,
-                  folgaTopo,
-                  18,
-                  folgaBarraInferior,
-                ),
-                children: [
-                  Center(
-                    child: Text('Antigo Testamento', style: estiloTitulo(24)),
-                  ),
-                  for (final g in grupos.take(4)) ...[
-                    cabecalhoGrupo(g.$1, g.$3 - g.$2, g.$4),
-                    for (final livro in livros.sublist(g.$2, g.$3))
-                      livroCard(livro, g.$4),
-                  ],
-                  const SizedBox(height: 18),
-                  Center(
-                    child: Text('Novo Testamento', style: estiloTitulo(24)),
-                  ),
-                  for (final g in grupos.skip(4)) ...[
-                    cabecalhoGrupo(g.$1, g.$3 - g.$2, g.$4),
-                    for (final livro in livros.sublist(g.$2, g.$3))
-                      livroCard(livro, g.$4),
-                  ],
-                  const SizedBox(height: 8),
-                ],
-              );
-            },
-          ),
+            ),
+            _menuFlutuante(),
+          ],
         ),
       ),
     );
   }
+}
+
+/// Capa própria de cada livro: vitral desenhado a partir do
+/// código do livro — cacos, raios e cores únicos por livro,
+/// sem repetir imagem entre eles.
+class _CapaLivroPainter extends CustomPainter {
+  _CapaLivroPainter(this.livro, this.cor);
+  final LivroBiblia livro;
+  final Color cor;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    var semente = 0;
+    for (final c in livro.codigo.codeUnits) {
+      semente = semente * 31 + c;
+    }
+    double rnd(int i) {
+      var x = (semente + i * 2654435761) & 0x7fffffff;
+      x = (x ^ (x >> 13)) * 1274126177 & 0x7fffffff;
+      return ((x ^ (x >> 16)) & 0xffff) / 0xffff;
+    }
+
+    final rect = Offset.zero & size;
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Color.lerp(cor, const Color(0xFF101018), .35)!,
+            const Color(0xFF101018),
+            Color.lerp(cor, const Color(0xFF101018), .55)!,
+          ],
+        ).createShader(rect),
+    );
+    const cores = [
+      Color(0xFF7FC4E8),
+      Color(0xFFFFC21F),
+      Color(0xFFFF7A66),
+      Color(0xFF8FE8AC),
+    ];
+    // Cacos de vitral.
+    for (var i = 0; i < 26; i++) {
+      final cx = rnd(i) * size.width;
+      final cy = rnd(i + 40) * size.height;
+      final r = 7 + rnd(i + 80) * 20;
+      final p = Path()
+        ..moveTo(cx, cy - r)
+        ..lineTo(cx + r * .8, cy)
+        ..lineTo(cx, cy + r)
+        ..lineTo(cx - r * .8, cy)
+        ..close();
+      canvas.drawPath(
+        p,
+        Paint()..color = cores[(semente + i) % 4].withValues(alpha: .30),
+      );
+      canvas.drawPath(
+        p,
+        Paint()
+          ..color = const Color(0xFF0B0B0C).withValues(alpha: .55)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.4,
+      );
+    }
+    // Raios a partir do centro, atrás da abreviatura.
+    final centro = Offset(size.width / 2, size.height / 2);
+    final raio = Paint()
+      ..color = cor.withValues(alpha: .35)
+      ..strokeWidth = 2
+      ..strokeCap = StrokeCap.round;
+    for (var i = 0; i < 12; i++) {
+      final a = i * 3.14159265 / 6 + rnd(7);
+      canvas.drawLine(
+        centro,
+        centro +
+            Offset(size.width * .55 * _cos(a), size.height * .55 * _sin(a)),
+        raio,
+      );
+    }
+    canvas.drawCircle(
+      centro,
+      size.height * .34,
+      Paint()
+        ..color = cor.withValues(alpha: .75)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2,
+    );
+  }
+
+  double _sin(double a) {
+    var x = a % 6.2831853;
+    if (x > 3.14159265) x -= 6.2831853;
+    return x - x * x * x / 6 + x * x * x * x * x / 120;
+  }
+
+  double _cos(double a) => _sin(a + 1.5707963);
+
+  @override
+  bool shouldRepaint(_CapaLivroPainter old) =>
+      old.livro.codigo != livro.codigo || old.cor != cor;
 }
 
 class _CapitulosScreen extends StatefulWidget {

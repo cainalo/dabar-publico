@@ -6,8 +6,9 @@
 /// hebraica dalet (ד) — o traço do topo e a haste que desce, uma
 /// porta aberta — como o arco da gruta; dentro dela arde a chama da
 /// Palavra viva, na cor do tempo litúrgico, com uma cruz vazada,
-/// nascendo do livro aberto. Wordmark "dabar" em minúsculas
-/// serifadas, com o d inicial — o dalet — na cor do tempo.
+/// nascendo do livro aberto. Wordmark nova: no topo, só as
+/// iniciais VLD; na entrada, VERBUM LOGOS DABAR por extenso,
+/// com as iniciais nas cores do vitral.
 ///
 /// Variantes: símbolo, wordmark, logo completa, horizontal, ícone do
 /// app, selo circular e monocromáticas (marfim e tinta).
@@ -442,43 +443,408 @@ class _AparecidaPainter extends CustomPainter {
   bool shouldRepaint(_AparecidaPainter old) => false;
 }
 
-/// Wordmark "dabar": minúsculas serifadas, d (dalet) na cor do tempo.
-class MarcaWordmark extends StatelessWidget {
-  const MarcaWordmark({
+/// Cores do vitral da marca: azul, dourado e vermelho.
+class _VitralVld {
+  static const azul = Color(0xFF7FC4E8);
+  static const dourado = Color(0xFFFFC21F);
+  static const vermelho = Color(0xFFFF7A66);
+}
+
+/// Wordmark VLD desenhada como marca, não texto colorido:
+/// letras vetoriais próprias em vitral chumbado — o V é um
+/// livro aberto / cálice de cacos azuis, o L é uma vela
+/// dourada com chama-losango, o D é a porta (dalet) vermelha
+/// em arco. Contorno de chumbo escuro e fio de base comum
+/// ligando as três, como uma só peça de vitral.
+class MarcaWordmarkVld extends StatelessWidget {
+  const MarcaWordmarkVld({
     super.key,
-    this.tamanho = 34,
+    this.tamanho = 30,
     this.cor = MarcaCores.marfim,
-    this.corAcento = MarcaCores.dourado,
   });
 
   final double tamanho;
   final Color cor;
-  final Color corAcento;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: 'VLD',
+    child: SizedBox(
+      width: tamanho * 2.72,
+      height: tamanho * 1.34,
+      child: CustomPaint(painter: _WordmarkVldPainter()),
+    ),
+  );
+}
+
+class _WordmarkVldPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    // Grade da marca: 272 x 134 unidades.
+    final u = size.width / 272;
+    Offset p(double x, double y) => Offset(x * u, y * u);
+    const chumbo = Color(0xFF1A1208);
+
+    void peca(Path caminho, Color cor, {List<Path>? cacos}) {
+      final limites = caminho.getBounds();
+      canvas.drawPath(
+        caminho,
+        Paint()
+          ..shader = LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              Color.lerp(cor, Colors.white, .38)!,
+              cor,
+              Color.lerp(cor, Colors.black, .34)!,
+            ],
+            stops: const [0, .52, 1],
+          ).createShader(limites),
+      );
+      // Linhas de chumbo dos cacos internos.
+      if (cacos != null) {
+        canvas.save();
+        canvas.clipPath(caminho);
+        final linha = Paint()
+          ..color = chumbo.withValues(alpha: .65)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 3.2 * u;
+        for (final c in cacos) {
+          canvas.drawPath(c, linha);
+        }
+        canvas.restore();
+      }
+      canvas.drawPath(
+        caminho,
+        Paint()
+          ..color = chumbo
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 5 * u
+          ..strokeJoin = StrokeJoin.round,
+      );
+      // Filete dourado interno, como o douramento do vitral.
+      canvas.save();
+      canvas.clipPath(caminho);
+      canvas.drawPath(
+        caminho,
+        Paint()
+          ..color = MarcaCores.douradoClaro.withValues(alpha: .8)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 9 * u,
+      );
+      canvas.restore();
+    }
+
+    Path linha(List<(double, double)> pontos) {
+      final caminho = Path()..moveTo(pontos.first.$1 * u, pontos.first.$2 * u);
+      for (final q in pontos.skip(1)) {
+        caminho.lineTo(q.$1 * u, q.$2 * u);
+      }
+      return caminho;
+    }
+
+    // V — livro aberto: hastes grossas que descem à dobra
+    // central, serifas em cunha no topo.
+    final v = Path()
+      ..moveTo(p(4, 16).dx, p(4, 16).dy)
+      ..lineTo(p(30, 16).dx, p(30, 16).dy)
+      ..lineTo(p(47, 76).dx, p(47, 76).dy)
+      ..lineTo(p(64, 16).dx, p(64, 16).dy)
+      ..lineTo(p(90, 16).dx, p(90, 16).dy)
+      ..lineTo(p(58, 112).dx, p(58, 112).dy)
+      ..lineTo(p(36, 112).dx, p(36, 112).dy)
+      ..close();
+    peca(v, const Color(0xFF2E7FC2), cacos: [
+      linha([(18, 16), (42, 92)]),
+      linha([(76, 16), (54, 92)]),
+      linha([(12, 52), (82, 52)]),
+    ]);
+
+    // L — vela: fuste dourado com capitel, pé largo em cunha
+    // e chama-losango vermelha sobre o topo.
+    final l = Path()
+      ..moveTo(p(104, 16).dx, p(104, 16).dy)
+      ..lineTo(p(132, 16).dx, p(132, 16).dy)
+      ..lineTo(p(128, 88).dx, p(128, 88).dy)
+      ..lineTo(p(168, 88).dx, p(168, 88).dy)
+      ..lineTo(p(172, 112).dx, p(172, 112).dy)
+      ..lineTo(p(100, 112).dx, p(100, 112).dy)
+      ..close();
+    peca(l, const Color(0xFFF2A81C), cacos: [
+      linha([(104, 44), (130, 44)]),
+      linha([(102, 72), (128, 72)]),
+      linha([(128, 88), (146, 112)]),
+    ]);
+    final chama = Path()
+      ..moveTo(p(118, 0).dx, p(118, 0).dy)
+      ..cubicTo(p(132, 8).dx, p(132, 8).dy, p(130, 14).dx, p(130, 14).dy,
+          p(118, 15).dx, p(118, 15).dy)
+      ..cubicTo(p(106, 14).dx, p(106, 14).dy, p(104, 8).dx, p(104, 8).dy,
+          p(118, 0).dx, p(118, 0).dy)
+      ..close();
+    peca(chama, const Color(0xFFE8452C));
+
+    // D — dalet, a porta: fuste reto e bojo em arco ogival,
+    // com o vão da porta vazado.
+    final d = Path()
+      ..fillType = PathFillType.evenOdd
+      ..moveTo(p(184, 16).dx, p(184, 16).dy)
+      ..lineTo(p(216, 16).dx, p(216, 16).dy)
+      ..cubicTo(p(252, 22).dx, p(252, 22).dy, p(268, 44).dx, p(268, 44).dy,
+          p(268, 64).dx, p(268, 64).dy)
+      ..cubicTo(p(268, 90).dx, p(268, 90).dy, p(248, 108).dx, p(248, 108).dy,
+          p(216, 112).dx, p(216, 112).dy)
+      ..lineTo(p(184, 112).dx, p(184, 112).dy)
+      ..close()
+      ..moveTo(p(208, 40).dx, p(208, 40).dy)
+      ..lineTo(p(218, 40).dx, p(218, 40).dy)
+      ..cubicTo(p(238, 44).dx, p(238, 44).dy, p(244, 52).dx, p(244, 52).dy,
+          p(244, 64).dx, p(244, 64).dy)
+      ..cubicTo(p(244, 78).dx, p(244, 78).dy, p(236, 86).dx, p(236, 86).dy,
+          p(218, 88).dx, p(218, 88).dy)
+      ..lineTo(p(208, 88).dx, p(208, 88).dy)
+      ..close();
+    peca(d, const Color(0xFFC23B2E), cacos: [
+      linha([(184, 64), (268, 64)]),
+      linha([(232, 20), (252, 104)]),
+    ]);
+
+    // Fio de base comum ligando as três peças, com losangos.
+    final fio = Paint()
+      ..color = MarcaCores.douradoClaro
+      ..strokeWidth = 4 * u
+      ..strokeCap = StrokeCap.round;
+    canvas.drawLine(p(8, 124), p(264, 124), fio);
+    const cores = [_VitralVld.azul, _VitralVld.dourado, _VitralVld.vermelho];
+    for (var i = 0; i < 3; i++) {
+      final cx = [47.0, 136.0, 226.0][i];
+      final losango = Path()
+        ..moveTo(p(cx, 116).dx, p(cx, 116).dy)
+        ..lineTo(p(cx + 8, 124).dx, p(cx + 8, 124).dy)
+        ..lineTo(p(cx, 132).dx, p(cx, 132).dy)
+        ..lineTo(p(cx - 8, 124).dx, p(cx - 8, 124).dy)
+        ..close();
+      canvas.drawPath(losango, Paint()..color = cores[i]);
+      canvas.drawPath(
+        losango,
+        Paint()
+          ..color = chumbo
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.4 * u,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_WordmarkVldPainter old) => false;
+}
+
+/// Fio dourado com três losangos de vitral — sublinhado da
+/// wordmark por extenso da entrada.
+class _FioVitralPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final meio = size.height / 2;
+    final fio = Paint()
+      ..color = MarcaCores.douradoClaro.withValues(alpha: .85)
+      ..strokeWidth = size.height * 0.14
+      ..strokeCap = StrokeCap.round;
+    canvas.drawLine(Offset(0, meio), Offset(size.width, meio), fio);
+    const cores = [_VitralVld.azul, _VitralVld.dourado, _VitralVld.vermelho];
+    for (var i = 0; i < 3; i++) {
+      final cx = size.width * (0.22 + i * 0.28);
+      final r = size.height * 0.46;
+      final losango = Path()
+        ..moveTo(cx, meio - r)
+        ..lineTo(cx + r, meio)
+        ..lineTo(cx, meio + r)
+        ..lineTo(cx - r, meio)
+        ..close();
+      canvas.drawPath(losango, Paint()..color = cores[i]);
+      canvas.drawPath(
+        losango,
+        Paint()
+          ..color = const Color(0xFF2A1A08)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = size.height * 0.10,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_FioVitralPainter old) => false;
+}
+
+/// Wordmark da entrada: a marca VLD desenhada sobre o nome
+/// por extenso em marfim serifado espaçado, com o fio de
+/// losangos embaixo. Sem letras coloridas soltas.
+class MarcaWordmarkEntrada extends StatelessWidget {
+  const MarcaWordmarkEntrada({
+    super.key,
+    this.tamanho = 30,
+    this.cor = MarcaCores.marfim,
+  });
+
+  final double tamanho;
+  final Color cor;
 
   @override
   Widget build(BuildContext context) {
-    final estilo = TextStyle(
-      fontFamily: 'ShemaSerif',
-      fontSize: tamanho,
-      fontWeight: FontWeight.w700,
-      letterSpacing: tamanho * 0.01,
-      height: 1,
-      color: cor,
-    );
-    return RichText(
-      text: TextSpan(
-        style: estilo,
+    return Semantics(
+      label: 'Verbum Logos Dabar',
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          TextSpan(
-            text: 'd',
-            style: estilo.copyWith(color: corAcento),
+          MarcaWordmarkVld(tamanho: tamanho * 1.55),
+          SizedBox(height: tamanho * 0.34),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              'VERBUM LOGOS DABAR',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontFamily: 'ShemaSerif',
+                fontSize: tamanho,
+                fontWeight: FontWeight.w700,
+                letterSpacing: tamanho * 0.16,
+                height: 1.12,
+                color: cor,
+                shadows: const [Shadow(color: Color(0xCC000000), blurRadius: 7)],
+              ),
+            ),
           ),
-          const TextSpan(text: 'abar'),
+          SizedBox(height: tamanho * 0.28),
+          SizedBox(
+            width: tamanho * 7.2,
+            height: tamanho * 0.22,
+            child: CustomPaint(painter: _FioVitralPainter()),
+          ),
         ],
       ),
     );
   }
 }
+
+/// Arte da entrada: a rosácea VLD grande, sem arco em volta,
+/// com a wordmark por extenso embaixo. A moldura é a borda
+/// ornamentada da tela inteira ([BordaOrnamentadaTela]).
+class ArteEntradaVld extends StatelessWidget {
+  const ArteEntradaVld({super.key, this.tamanho = 252});
+
+  /// Diâmetro da rosácea; a wordmark acompanha embaixo.
+  final double tamanho;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ClipOval(
+          child: Image.asset(
+            'assets/marca/logo-vld.png',
+            width: tamanho,
+            height: tamanho,
+            fit: BoxFit.cover,
+          ),
+        ),
+        SizedBox(height: tamanho * 0.08),
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 342),
+          child: SizedBox(
+            width: tamanho * 1.35,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: MarcaWordmarkEntrada(tamanho: tamanho * 0.105),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Borda ornamentada da tela inteira (entrada): fio dourado
+/// duplo junto às bordas do celular, losangos de vitral nos
+/// cantos e ao longo das laterais, cantos reforçados.
+class BordaOrnamentadaTela extends StatelessWidget {
+  const BordaOrnamentadaTela({super.key});
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+    child: CustomPaint(painter: _BordaOrnamentadaPainter()),
+  );
+}
+
+class _BordaOrnamentadaPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    const cores = [_VitralVld.azul, _VitralVld.dourado, _VitralVld.vermelho];
+    void losango(Offset c, double r, Color cor) {
+      final p = Path()
+        ..moveTo(c.dx, c.dy - r)
+        ..lineTo(c.dx + r, c.dy)
+        ..lineTo(c.dx, c.dy + r)
+        ..lineTo(c.dx - r, c.dy)
+        ..close();
+      canvas.drawPath(p, Paint()..color = cor);
+      canvas.drawPath(
+        p,
+        Paint()
+          ..color = const Color(0xFF2A1A08)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1,
+      );
+    }
+
+    for (final (margem, largura, alfa) in [(10.0, 2.4, .95), (18.0, 1.1, .7)]) {
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(
+            margem,
+            margem,
+            size.width - margem * 2,
+            size.height - margem * 2,
+          ),
+          const Radius.circular(26),
+        ),
+        Paint()
+          ..color = MarcaCores.douradoClaro.withValues(alpha: alfa)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = largura,
+      );
+    }
+    // Cantos: losango maior com dois menores ao lado.
+    final cantos = [
+      const Offset(14, 14),
+      Offset(size.width - 14, 14),
+      Offset(14, size.height - 14),
+      Offset(size.width - 14, size.height - 14),
+    ];
+    for (var i = 0; i < cantos.length; i++) {
+      losango(cantos[i], 9, cores[i % 3]);
+      losango(cantos[i] + Offset(i.isEven ? 26 : -26, 0), 5, cores[(i + 1) % 3]);
+      losango(cantos[i] + Offset(0, i < 2 ? 26 : -26), 5, cores[(i + 2) % 3]);
+    }
+    // Losangos ao longo das bordas.
+    final nx = (size.width / 64).floor();
+    for (var i = 1; i < nx; i++) {
+      final x = size.width * i / nx;
+      losango(Offset(x, 14), 4.5, cores[i % 3]);
+      losango(Offset(x, size.height - 14), 4.5, cores[(i + 1) % 3]);
+    }
+    final ny = (size.height / 84).floor();
+    for (var i = 1; i < ny; i++) {
+      final y = size.height * i / ny;
+      losango(Offset(14, y), 4.5, cores[(i + 2) % 3]);
+      losango(Offset(size.width - 14, y), 4.5, cores[i % 3]);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_BordaOrnamentadaPainter old) => false;
+}
+
+/// Compatibilidade: a wordmark antiga virou a VLD do topo.
+typedef MarcaWordmark = MarcaWordmarkVld;
 
 /// Logo completa: símbolo sobre o wordmark, para abertura e capas.
 class MarcaLogo extends StatelessWidget {
@@ -508,22 +874,13 @@ class MarcaLogo extends StatelessWidget {
           ),
         ),
         SizedBox(height: tamanho * 0.08),
-        Text(
-          'Verbum Logos Dabar',
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            color: corTexto,
-            fontFamily: 'ShemaSerif',
-            fontSize: tamanho * 0.20,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
+        MarcaWordmarkEntrada(tamanho: tamanho * 0.145, cor: corTexto),
       ],
     );
   }
 }
 
-/// Logo horizontal: símbolo ao lado do wordmark, para o topo do app.
+/// Wordmark do topo do app: só as iniciais VLD.
 class MarcaLogoHorizontal extends StatelessWidget {
   const MarcaLogoHorizontal({
     super.key,
@@ -537,33 +894,8 @@ class MarcaLogoHorizontal extends StatelessWidget {
   final Color corTexto;
 
   @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(altura * 0.24),
-          child: Image.asset(
-            'assets/marca/logo-vld.png',
-            width: altura,
-            height: altura,
-            fit: BoxFit.cover,
-          ),
-        ),
-        SizedBox(width: altura * 0.28),
-        Text(
-          'Verbum Logos Dabar',
-          style: TextStyle(
-            color: corTexto,
-            fontFamily: 'ShemaSerif',
-            fontSize: altura * 0.52,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-      ],
-    );
-  }
+  Widget build(BuildContext context) =>
+      MarcaWordmarkVld(tamanho: altura * 0.72, cor: corTexto);
 }
 
 /// Ícone do app: quadrado arredondado da noite com o símbolo.
@@ -655,7 +987,7 @@ class FolhaDaMarca extends StatelessWidget {
             children: [
               rotulo('LOGO COMPLETA'),
               const Center(child: MarcaLogo(tamanho: 138)),
-              rotulo('HORIZONTAL · TOPO DO APP'),
+              rotulo('TOPO DO APP · SÓ VLD'),
               const MarcaLogoHorizontal(altura: 42),
               rotulo('SÍMBOLO · ÍCONE · SELO'),
               const Row(
@@ -671,7 +1003,6 @@ class FolhaDaMarca extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   _IconeFolha(IconePrincipal.liturgia, 'Liturgia'),
-                  _IconeFolha(IconePrincipal.preparacao, 'Preparação'),
                   _IconeFolha(IconePrincipal.oracoes, 'Orações'),
                   _IconeFolha(IconePrincipal.biblia, 'Bíblia'),
                 ],
@@ -685,13 +1016,13 @@ class FolhaDaMarca extends StatelessWidget {
                     corSol: MarcaCores.marfim,
                     corArco: MarcaCores.marfim,
                   ),
-                  MarcaWordmark(tamanho: 34, corAcento: MarcaCores.marfim),
+                  MarcaWordmarkVld(tamanho: 34),
                 ],
               ),
               const Spacer(),
               const Text(
-                'Dabar, a Palavra: o dalet como porta aberta da gruta, '
-                'a chama viva na cor do tempo nascendo do livro aberto.',
+                'Verbum Logos Dabar: a Palavra em vitral — azul, '
+                'dourado e vermelho, VLD no topo e por extenso na entrada.',
                 style: TextStyle(
                   color: MarcaCores.marfim,
                   fontWeight: FontWeight.w700,

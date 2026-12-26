@@ -1,1 +1,85 @@
-// Removido no clone 1.5.0: o app publico virou clone do Dabar pessoal sem Cantos.
+/// Acervo do perfil @dabar.catolico dentro do app público.
+///
+/// TODAS as publicações do perfil entram aqui, em versão mais
+/// completa que o carrossel: texto inteiro aprofundado, fontes e
+/// citações conferidas, capa no estilo novo alternando clara e
+/// escura, leitura corrida sem card.
+///
+/// Como o acervo cresce: a cada pacote aprovado e publicado em
+/// ~/workspace/dabar-instagram/fila/AAAA-MM-DD/, a publicação
+/// nova entra nesta lista (no topo da sua seção) com a versão
+/// completa feita a partir dos cards e da legenda aprovados,
+/// sem inventar fato nem citação. Liturgia diária e santo do
+/// dia têm páginas próprias no app e não viram artigo.
+library;
+
+class ArtigoPerfil {
+  const ArtigoPerfil({
+    required this.id,
+    required this.secao,
+    required this.kicker,
+    required this.titulo,
+    required this.citacao,
+    required this.referencia,
+    required this.clara,
+    required this.paragrafos,
+    this.capa,
+    this.data = '',
+  });
+
+  final String id;
+  final String secao;
+  final String kicker;
+  final String titulo;
+  final String citacao;
+  final String referencia;
+
+  /// Capa clara (marfim, texto escuro) ou escura (texto claro).
+  /// Alterna na ordem do acervo, como no feed.
+  final bool clara;
+  final List<String> paragrafos;
+
+  /// Imagem de capa gerada; sem ela, usa a capa padrão da seção.
+  final String? capa;
+  final String data;
+
+  /// Tags de tema para filtro/pesquisa no feed.
+  List<String> get tags => _tagsPorId[id] ?? [secao];
+
+  String get capaEfetiva =>
+      capa ??
+      (clara
+          ? 'assets/capas/palavra-clara.webp'
+          : 'assets/capas/lamparina-escura.webp');
+}
+
+const _tagsPorId = <String, List<String>>{
+  'presepio-nasceu-numa-gruta': ['Natal', 'Presépio', 'História'],
+  'a-luz-brilha-nas-trevas': ['Natal', 'Combate espiritual', 'Luz'],
+  'de-greccio-para-o-mundo': ['Natal', 'Presépio', 'São Francisco'],
+  'tres-perguntas-exame-de-consciencia': [
+    'Exame',
+    'Combate espiritual',
+    'Noite',
+  ],
+  'que-esta-paz-do-natal-cresca': ['Natal', 'Papa', 'Paz'],
+  'o-tripe-do-caminho': ['Caminho Neocatecumenal', 'Doutrina'],
+  'as-armas-sao-simples': ['Combate espiritual', 'Oração'],
+  'kalenda-e-urbi-et-orbi-natal-2026': ['Natal', 'Papa', 'Liturgia'],
+  '2026-12-21-maria-guardava-no-coracao': ['Maria', 'Oração', 'Natal'],
+  '2026-12-21-exame-de-consciencia-da-noite': [
+    'Exame',
+    'Noite',
+    'Combate espiritual',
+  ],
+  '2026-12-21-primeiros-cristaos': ['História', 'Comunidade'],
+  '2026-12-21-por-que-natal-25-de-dezembro': ['Natal', 'Doutrina', 'História'],
+  '2026-12-21-60-anos-do-caminho': ['Caminho Neocatecumenal', 'História'],
+  '2026-12-21-palomeras-altas-onde-tudo-comecou': [
+    'Caminho Neocatecumenal',
+    'História',
+  ],
+  '2026-12-21-comeca-o-dia-escutando': ['Palavra', 'Oração', 'Manhã'],
+  '2026-12-21-dabar-nao-e-so-palavra': ['Palavra', 'Doutrina'],
+  '2026-12-21-no-principio-era-a-palavra': ['Palavra', 'Natal', 'João'],
+};

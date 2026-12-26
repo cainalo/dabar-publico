@@ -371,12 +371,15 @@ void main() {
       });
       await abrirBiblia(tester);
       expect(find.text('Continuar · Lucas 1'), findsOneWidget);
+      // Buscar/Marcações/Histórico vivem no menu flutuante.
+      await tester.tap(find.bySemanticsLabel('Menu da Bíblia'));
+      await tester.pumpAndSettle();
       expect(find.text('Buscar'), findsOneWidget);
       expect(find.text('Marcações'), findsOneWidget);
       expect(find.text('Histórico'), findsOneWidget);
-      // Sem sobreposição: Antigo Testamento e Gênesis nascem
-      // abaixo dos botões, mesmo com o Continuar no topo.
-      final botoesBase = tester.getRect(find.text('Histórico')).bottom;
+      final botoesBase = tester
+          .getRect(find.text('Continuar · Lucas 1'))
+          .bottom;
       expect(
         tester.getRect(find.text('Antigo Testamento')).top,
         greaterThanOrEqualTo(botoesBase),
@@ -418,6 +421,8 @@ void main() {
         await BibliaMarcacoes.instancia.registrarLeitura(lucas15());
       });
       await abrirBiblia(tester);
+      await tester.tap(find.bySemanticsLabel('Menu da Bíblia'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Histórico'));
       await tester.pumpAndSettle();
       expect(find.text('Lucas 1'), findsOneWidget);
@@ -430,6 +435,8 @@ void main() {
 
     testWidgets('busca por referência e por palavra', (tester) async {
       await abrirBiblia(tester);
+      await tester.tap(find.bySemanticsLabel('Menu da Bíblia'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Buscar'));
       await assentar(tester);
       await tester.enterText(find.byType(TextField), 'Lucas 1,5');
@@ -444,6 +451,8 @@ void main() {
 
     testWidgets('busca por palavra encontra o versículo', (tester) async {
       await abrirBiblia(tester);
+      await tester.tap(find.bySemanticsLabel('Menu da Bíblia'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Buscar'));
       await assentar(tester);
       await tester.enterText(

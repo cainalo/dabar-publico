@@ -20,7 +20,6 @@ class _RankingScreenState extends State<RankingScreen> {
     ('festival', 'Festival'),
     ('desafio', 'Desafio'),
     ('mural', 'Mural'),
-    ('preparacao', 'Preparação'),
   ];
 
   @override

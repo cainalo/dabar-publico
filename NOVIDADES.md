@@ -1,6 +1,7 @@
 # Novidades
 
-Dabar-Version: 1.5.8+14
+Dabar-Version: 1.6.0+15
 Dabar-Novidades:
-- Terço que lê sozinho | Toque em Ouvir uma vez e o narrador lê cada oração ao trocar, sem clicar de novo. A oração sobe animada e a contagem da Ave Maria fica clara.
-- Fundo de vitral fixo | O vitral fica parado atrás de todas as páginas, sem faixa preta atrás da barra inferior. Bíblia organizada por seções e logo VLD em todo o app.
+- Conteúdo do perfil no app | As publicações do Verbum Logos Dabar em cards de imagem inteira; tocou, abre o texto aprofundado com fontes.
+- Bíblia com imagem de cada livro | Os 73 livros com cena própria da sua história, dois cards por fileira e menu flutuante de Buscar, Marcações e Histórico.
+- Nova entrada VLD | Logo e nome Verbum Logos Dabar sobre o vitral escurecido, wordmark própria no topo e rolagem sem corte.

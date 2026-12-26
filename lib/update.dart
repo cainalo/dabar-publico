@@ -1033,7 +1033,7 @@ class _CabecalhoAtualizacao extends StatelessWidget {
             alignment: Alignment.centerLeft,
             child: FittedBox(
               fit: BoxFit.scaleDown,
-              child: MarcaWordmark(tamanho: deitado ? 26 : 32, corAcento: cor),
+              child: MarcaWordmarkVld(tamanho: deitado ? 26 : 32),
             ),
           ),
         ),

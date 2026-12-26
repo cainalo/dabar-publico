@@ -18,6 +18,8 @@ import 'avatar.dart';
 import 'avisos.dart';
 import 'biblia.dart';
 import 'biblia_marcacoes.dart';
+import 'conteudo_acervo.dart';
+import 'conteudo_perfil.dart';
 import 'comentarios_biblia.dart';
 import 'escolha_leitura.dart';
 import 'icones_principais.dart';
@@ -49,6 +51,7 @@ part 'screens_oracoes.dart';
 part 'screens_sala.dart';
 part 'screens_progressao.dart';
 part 'screens_santo_perfil.dart';
+part 'screens_conteudo.dart';
 
 class AreaInfo {
   const AreaInfo({
@@ -132,13 +135,6 @@ const areasVisiveis = <AreaInfo>[
     pastel: ShemaColors.pastelAzul,
     icone: Icons.menu_book,
     imagemCapa: 'assets/capas/album.webp',
-  ),
-  AreaInfo(
-    id: 'preparacao',
-    nome: 'Preparação',
-    cor: ShemaColors.oliva,
-    pastel: ShemaColors.pastelOliva,
-    icone: Icons.checklist,
   ),
   AreaInfo(
     id: 'oracoes',
@@ -266,8 +262,8 @@ void _abrirAcaoTempo(
   }
   final areaId = switch (d.acao) {
     AcaoTempo.foto => 'mural',
-    AcaoTempo.preparacao => 'preparacao',
-    AcaoTempo.canto => 'preparacao',
+    AcaoTempo.preparacao => 'liturgia',
+    AcaoTempo.canto => 'liturgia',
     AcaoTempo.intencao => 'liturgia',
     AcaoTempo.silencio => null,
   };
@@ -283,16 +279,16 @@ void _abrirAcaoTempo(
 String _rotuloAcao(AcaoTempo acao) => switch (acao) {
   AcaoTempo.intencao => 'Partilhar intenção',
   AcaoTempo.foto => 'Partilhar foto',
-  AcaoTempo.preparacao => 'Preparar',
-  AcaoTempo.canto => 'Preparar',
+  AcaoTempo.preparacao => 'Liturgia do dia',
+  AcaoTempo.canto => 'Liturgia do dia',
   AcaoTempo.silencio => 'Silêncio',
 };
 
 IconData _iconeAcao(AcaoTempo acao) => switch (acao) {
   AcaoTempo.intencao => Icons.favorite,
   AcaoTempo.foto => Icons.photo_camera,
-  AcaoTempo.preparacao => Icons.checklist,
-  AcaoTempo.canto => Icons.checklist,
+  AcaoTempo.preparacao => Icons.menu_book,
+  AcaoTempo.canto => Icons.menu_book,
   AcaoTempo.silencio => Icons.nightlight,
 };
 
@@ -331,70 +327,46 @@ class AberturaShema extends StatelessWidget {
                   ShemaSom.instancia.vibrarLeve();
                   aoEntrar();
                 },
-          child: IlustracaoTelaInteira(
-            caminho: d.imagem,
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(24, 16, 24, deitado ? 14 : 30),
-              child: Column(
-                children: [
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: Selo(
-                      texto: '${d.nomeTempo} · ${d.nomeCor}',
-                      cor: d.paleta.acento,
-                      icone: Icons.circle,
-                    ),
-                  ),
-                  const Spacer(),
-                  MarcaWordmark(
-                    tamanho: deitado ? 34 : 46,
-                    corAcento: d.paleta.acento,
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    d.tituloCurto,
-                    textAlign: TextAlign.center,
-                    style: estiloTitulo(deitado ? 24 : 30),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    d.frase,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w700,
-                      color: ShemaColors.marfim,
-                      shadows: [
-                        Shadow(color: Color(0xB3000000), blurRadius: 6),
-                      ],
-                    ),
-                  ),
-                  SizedBox(height: deitado ? 12 : 22),
-                  if (aguardando)
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2.4,
-                            color: d.paleta.acentoClaro,
-                          ),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              IlustracaoTelaInteira(
+                caminho: d.imagem,
+                simbolo: false,
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(38, 30, 38, deitado ? 24 : 44),
+                  child: Column(
+                    children: [
+                      const Spacer(flex: 2),
+                      ArteEntradaVld(tamanho: deitado ? 170 : 252),
+                      const Spacer(flex: 3),
+                      if (aguardando)
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2.4,
+                                color: d.paleta.acentoClaro,
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Selo(texto: 'Preparando…', cor: d.paleta.acento),
+                          ],
+                        )
+                      else
+                        Selo(
+                          texto: 'Entrar',
+                          cor: d.paleta.acento,
+                          icone: Icons.touch_app,
                         ),
-                        const SizedBox(width: 10),
-                        Selo(texto: 'Preparando o Dabar', cor: d.paleta.acento),
-                      ],
-                    )
-                  else
-                    Selo(
-                      texto: 'Entrar',
-                      cor: d.paleta.acento,
-                      icone: Icons.touch_app,
-                    ),
-                ],
+                    ],
+                  ),
+                ),
               ),
-            ),
+            ],
           ),
         ),
       ),
@@ -635,7 +607,7 @@ Widget telaDaArea(ShemaStore store, AreaInfo area, {SalaSessao? sessao}) {
   return switch (area.id) {
     'liturgia' => LiturgiaScreen(store: store, sessao: sessao),
     'mural' => MuralScreen(store: store, sessao: sessao),
-    'preparacao' => PreparacaoScreen(store: store, sessao: sessao),
+    'preparacao' => LiturgiaScreen(store: store, sessao: sessao),
     'festival' => CompeticaoScreen(
       store: store,
       sessao: sessao,
@@ -653,7 +625,7 @@ Widget telaDaArea(ShemaStore store, AreaInfo area, {SalaSessao? sessao}) {
 // ---------------------------------------------------------------------------
 // Casca principal (revisão do Cainã, 2026-12-20): a página inicial é a
 // Liturgia Diária — não existe página "Início". Páginas principais:
-// Liturgia, Preparação, Orações e Bíblia, com gesto lateral
+// Liturgia, Orações e Bíblia, com gesto lateral
 // página. No topo não há barra: cada elemento flutua por si só (avatar,
 // logo, cor do tempo, sala, som). Embaixo, barra fina só com os ícones
 // exclusivos das páginas.
@@ -683,14 +655,14 @@ class _HomeScreenState extends State<HomeScreen> {
   /// casca reconstrói (troca de página, aviso da store): antes, cada
   /// `setState` da casca reconstruía todas as páginas vivas (milhares
   /// de elementos) no meio da animação. Cada página ouve a store por
-  /// conta própria onde precisa (Preparação) ou é conteúdo fixo
+  /// conta própria onde precisa ou é conteúdo fixo
   /// (Liturgia do dia, Bíblia); paleta e insets
   /// continuam chegando pelos widgets herdados.
   late List<Widget> _paginas = _criarPaginas();
 
   List<Widget> _criarPaginas() => [
     LiturgiaScreen(store: widget.store, data: widget.agora),
-    PreparacaoScreen(store: widget.store),
+    ConteudoScreen(store: widget.store),
     OracoesScreen(store: widget.store, agora: widget.agora),
     BibliaScreen(store: widget.store),
   ];
@@ -736,7 +708,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   static const _itens = <(String, IconePrincipal, Color)>[
     ('Liturgia', IconePrincipal.liturgia, ShemaColors.ceu),
-    ('Preparação', IconePrincipal.preparacao, ShemaColors.oliva),
+    ('Conteúdo', IconePrincipal.conteudo, ShemaColors.vinho),
     ('Orações', IconePrincipal.oracoes, ShemaColors.dourado),
     ('Bíblia', IconePrincipal.biblia, ShemaColors.terracota),
   ];
@@ -855,31 +827,6 @@ class _HomeScreenState extends State<HomeScreen> {
                           _cachePaginas,
                         ),
                         children: _paginas,
-                      ),
-                    ),
-                  ),
-                ),
-                // Sombra em degradê atrás do topo da casca
-                // (Cainã, 2026-12-21): logo, perfil e
-                // configurações sempre visíveis, com os cards
-                // passando por trás deles.
-                Positioned(
-                  top: 0,
-                  left: 0,
-                  right: 0,
-                  child: IgnorePointer(
-                    child: Container(
-                      height: inset.top + 104,
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [
-                            for (final alfa in const [.34, .25, .16, .07, 0.0])
-                              ShemaColors.fundoLimpo.withValues(alpha: alfa),
-                          ],
-                          stops: const [0, .28, .52, .76, 1],
-                        ),
                       ),
                     ),
                   ),

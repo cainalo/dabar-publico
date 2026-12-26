@@ -620,15 +620,11 @@ class SalaScreen extends StatelessWidget {
         ),
         const Spacer(),
         BotaoPrincipal(
-          texto: 'Ver a preparação',
-          icone: Icons.checklist,
+          texto: 'Ver a liturgia',
+          icone: Icons.menu_book,
           cor: ShemaColors.oliva,
-          onPressed: () => abrirArea(
-            context,
-            store,
-            areaPorId('preparacao'),
-            sessao: sessao,
-          ),
+          onPressed: () =>
+              abrirArea(context, store, areaPorId('liturgia'), sessao: sessao),
         ),
         if (sessao.souAnfitriao) ...[
           const SizedBox(height: 12),

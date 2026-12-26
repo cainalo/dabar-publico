@@ -270,8 +270,9 @@ void main() {
         ),
       );
       await tester.pump();
-      expect(find.text('Nasceu para nós'), findsOneWidget);
-      expect(find.text('Tempo do Natal · Branco'), findsOneWidget);
+      // Entrada só com logo e nome (Cainã, 2026-12-26).
+      expect(find.text('VERBUM LOGOS DABAR'), findsOneWidget);
+      expect(find.text('Nasceu para nós'), findsNothing);
       await tester.tap(find.text('Entrar'));
       expect(entrou, isTrue);
       expect(tester.takeException(), isNull);

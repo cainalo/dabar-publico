@@ -7,7 +7,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
-enum IconePrincipal { liturgia, preparacao, oracoes, biblia, studio }
+enum IconePrincipal { liturgia, preparacao, oracoes, biblia, studio, conteudo }
 
 class IconePrincipalDesenho extends StatelessWidget {
   const IconePrincipalDesenho({
@@ -157,6 +157,21 @@ class _IconePrincipalPainter extends CustomPainter {
           ..lineTo(s * 0.76, s * 0.98)
           ..lineTo(s * 0.76, s * 0.86);
         canvas.drawPath(fita, cheio);
+
+      case IconePrincipal.conteudo:
+        // Feed: card de publicação com imagem e linhas de texto.
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromLTWH(s * 0.18, s * 0.08, s * 0.64, s * 0.84),
+            Radius.circular(s * 0.12),
+          ),
+          traco,
+        );
+        canvas.drawLine(Offset(s*0.18,s*0.52),Offset(s*0.82,s*0.52),traco);
+        final losango=Path()..moveTo(s*0.50,s*0.18)..lineTo(s*0.62,s*0.30)..lineTo(s*0.50,s*0.42)..lineTo(s*0.38,s*0.30)..close();
+        canvas.drawPath(losango,cheio);
+        canvas.drawLine(Offset(s*0.32,s*0.66),Offset(s*0.68,s*0.66),traco);
+        canvas.drawLine(Offset(s*0.32,s*0.80),Offset(s*0.58,s*0.80),traco);
 
       case IconePrincipal.studio:
         // Cartão comemorativo com a estrela no meio.

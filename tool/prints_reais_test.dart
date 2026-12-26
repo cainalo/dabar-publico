@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:dabar/marca.dart';
 import 'package:dabar/oracoes.dart';
 import 'package:dabar/screens.dart';
 import 'package:dabar/sound.dart';
@@ -121,15 +122,36 @@ void main() {
             ],
           ),
         ),
+        home: AberturaShema(aoEntrar: () {}, agora: DateTime(2026, 12, 26)),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    await foto('00-entrada-vld-real.png');
+
+    await tester.pumpWidget(
+      MaterialApp(
+        key: UniqueKey(),
+        theme: shemaTheme(),
+        builder: (context, child) => RepaintBoundary(
+          key: chave,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              const FundoVitralFixo(),
+              FundoFixoScope(child: child ?? const SizedBox.shrink()),
+            ],
+          ),
+        ),
         home: HomeScreen(store: store, agora: DateTime(2026, 12, 26)),
       ),
     );
     await tester.pump(const Duration(milliseconds: 300));
     await foto('01-liturgia-real.png');
 
-    // Barra inferior: 4 ícones (Liturgia, Preparação, Orações, Bíblia).
+    // Barra inferior: 4 ícones (Liturgia, Conteúdo, Orações,
+    // Bíblia), sem Preparações.
     final nomes = [
-      '02-preparacao-real.png',
+      '02-conteudo-real.png',
       '03-oracoes-real.png',
       '04-biblia-real.png',
     ];
@@ -139,6 +161,16 @@ void main() {
         await tester.pump(const Duration(milliseconds: 50));
       }
       await foto(nomes[i - 1]);
+    }
+    // Menu flutuante da Bíblia aberto.
+    await tester.tap(find.byIcon(Icons.menu));
+    for (var j = 0; j < 20; j++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    await foto('04b-biblia-menu-flutuante-real.png');
+    await tester.tap(find.byIcon(Icons.close));
+    for (var j = 0; j < 10; j++) {
+      await tester.pump(const Duration(milliseconds: 50));
     }
     // Bíblia: abrir Gênesis (capítulos) e conferir ícones/logo.
     await tester.tap(find.text('Gênesis'));
@@ -156,6 +188,30 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
     }
     await foto('06-configuracoes-real.png');
+    // Conteúdo: abrir o primeiro artigo aprofundado.
+    await tester.pumpWidget(
+      MaterialApp(
+        key: UniqueKey(),
+        theme: shemaTheme(),
+        builder: (context, child) => RepaintBoundary(
+          key: chave,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              const FundoVitralFixo(),
+              FundoFixoScope(child: child ?? const SizedBox.shrink()),
+            ],
+          ),
+        ),
+        home: ConteudoScreen(store: store),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.text('O presépio nasceu numa gruta'));
+    for (var j = 0; j < 20; j++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    await foto('02b-artigo-conteudo-real.png');
     // Terço numa Ave Maria da dezena: contagem e Ouvir sempre.
     store.perfil.vozAutomaticaTerco = true;
     await tester.pumpWidget(
@@ -181,6 +237,29 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 300));
     await foto('07-terco-real.png');
+    // Folha da marca nova (wordmarks) para aprovação.
+    await tester.pumpWidget(
+      MaterialApp(
+        key: UniqueKey(),
+        theme: shemaTheme(),
+        builder: (context, child) => RepaintBoundary(
+          key: chave,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              const FundoVitralFixo(),
+              FundoFixoScope(child: child ?? const SizedBox.shrink()),
+            ],
+          ),
+        ),
+        home: const Scaffold(
+          backgroundColor: Colors.transparent,
+          body: Center(child: ArteEntradaVld(tamanho: 230)),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    await foto('08-wordmark-entrada-real.png');
     tester.takeException();
   });
 }
