@@ -25,11 +25,11 @@ void main() {
     double alfa(Color c) => c.a;
     // Topo com sombra de verdade atrás dos filtros, sem apagar
     // o card que passa por baixo.
-    expect(alfa(topo.colors.first), greaterThanOrEqualTo(.40));
-    expect(alfa(topo.colors.first), lessThanOrEqualTo(.48));
+    expect(alfa(topo.colors.first), greaterThanOrEqualTo(.25));
+    expect(alfa(topo.colors.first), lessThanOrEqualTo(.34));
     // Base um fio mais presente que o topo.
-    expect(alfa(base.colors.first), lessThanOrEqualTo(.62));
-    expect(alfa(topo.colors.first), lessThan(alfa(base.colors.first)));
+    expect(alfa(base.colors.first), lessThanOrEqualTo(.34));
+    expect(alfa(base.colors.first), lessThanOrEqualTo(.34)); // sem faixa preta
 
     for (final faixa in faixas) {
       // Transição espalhada: várias paradas, caindo aos poucos

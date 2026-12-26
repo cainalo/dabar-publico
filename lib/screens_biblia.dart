@@ -205,65 +205,83 @@ class _BibliaScreenState extends State<BibliaScreen> {
                 return const Center(child: CircularProgressIndicator());
               }
               final livros = foto.data!.livros;
-              // 46 livros do Antigo Testamento, 27 do Novo.
-              final antigo = livros.take(46).toList();
-              final novo = livros.skip(46).toList();
-              Widget secao(String titulo, List<LivroBiblia> lista) => Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
+              // Bíblia organizada por seções (Cainã): cada grupo
+              // com cor própria, cabeçalho com contagem e livros
+              // em cards arredondados legíveis sobre o vitral.
+              final grupos = <(String, int, int, Color)>[
+                ('Pentateuco', 0, 5, ShemaColors.dourado),
+                ('Livros históricos', 5, 21, ShemaColors.azul),
+                ('Sapienciais', 21, 28, ShemaColors.oliva),
+                ('Profetas', 28, 46, ShemaColors.vinho),
+                ('Evangelhos e Atos', 46, 51, ShemaColors.tijolo),
+                ('Cartas', 51, 72, ShemaColors.azul),
+                ('Apocalipse', 72, 73, ShemaColors.dourado),
+              ];
+              Widget cabecalhoGrupo(String titulo, int qtd, Color cor) =>
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(4, 14, 4, 8),
-                    child: Center(child: Text(titulo, style: estiloTitulo(21))),
-                  ),
-                  for (final livro in lista)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 7),
-                      child: SizedBox(
-                        height: 54,
-                        child: ShemaCard(
-                          // Teste do Cainã: livro em card
-                          // transparente sobre a caverna.
-                          alpha: .26,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 4,
-                          ),
-                          onTap: () => Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => _CapitulosScreen(
-                                livro: livro,
-                                store: widget.store,
-                              ),
-                            ),
-                          ),
-                          child: Row(
-                            children: [
-                              Selo(texto: livro.abrev),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Text(
-                                  livro.nome,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w900,
-                                    fontSize: 16,
-                                  ),
-                                ),
-                              ),
-                              Text(
-                                '${livro.capitulos.length}',
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w800,
-                                  color: ShemaColors.areia,
-                                ),
-                              ),
-                            ],
+                    padding: const EdgeInsets.fromLTRB(2, 20, 2, 10),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 10,
+                          height: 28,
+                          decoration: BoxDecoration(
+                            color: cor,
+                            borderRadius: BorderRadius.circular(999),
                           ),
                         ),
+                        const SizedBox(width: 10),
+                        Expanded(child: Text(titulo, style: estiloTitulo(21))),
+                        Selo(texto: '$qtd livros', cor: cor),
+                      ],
+                    ),
+                  );
+              Widget livroCard(LivroBiblia livro, Color cor) => Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: SizedBox(
+                  height: 58,
+                  child: ShemaCard(
+                    cor: cor,
+                    alpha: .34,
+                    bordaCor: cor.withValues(alpha: .75),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 4,
+                    ),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) =>
+                            _CapitulosScreen(livro: livro, store: widget.store),
                       ),
                     ),
-                ],
+                    child: Row(
+                      children: [
+                        Selo(texto: livro.abrev, cor: cor),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            livro.nome,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w900,
+                              fontSize: 16.5,
+                            ),
+                          ),
+                        ),
+                        Text(
+                          '${livro.capitulos.length} cap.',
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w800,
+                            color: ShemaColors.areia,
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        const Icon(Icons.chevron_right, size: 20),
+                      ],
+                    ),
+                  ),
+                ),
               );
               return ListView(
                 // Os livros passam atrás do título e dos
@@ -275,8 +293,23 @@ class _BibliaScreenState extends State<BibliaScreen> {
                   folgaBarraInferior,
                 ),
                 children: [
-                  secao('Antigo Testamento', antigo),
-                  secao('Novo Testamento', novo),
+                  Center(
+                    child: Text('Antigo Testamento', style: estiloTitulo(24)),
+                  ),
+                  for (final g in grupos.take(4)) ...[
+                    cabecalhoGrupo(g.$1, g.$3 - g.$2, g.$4),
+                    for (final livro in livros.sublist(g.$2, g.$3))
+                      livroCard(livro, g.$4),
+                  ],
+                  const SizedBox(height: 18),
+                  Center(
+                    child: Text('Novo Testamento', style: estiloTitulo(24)),
+                  ),
+                  for (final g in grupos.skip(4)) ...[
+                    cabecalhoGrupo(g.$1, g.$3 - g.$2, g.$4),
+                    for (final livro in livros.sublist(g.$2, g.$3))
+                      livroCard(livro, g.$4),
+                  ],
                   const SizedBox(height: 8),
                 ],
               );
@@ -346,6 +379,11 @@ class _CapitulosScreenState extends State<_CapitulosScreen> {
                               children: [
                                 for (var c = inicio; c < fim; c++)
                                   ShemaCard(
+                                    cor: ShemaColors.dourado,
+                                    alpha: .30,
+                                    bordaCor: ShemaColors.dourado.withValues(
+                                      alpha: .65,
+                                    ),
                                     padding: EdgeInsets.zero,
                                     onTap: () => _abrirCapitulo(
                                       context,

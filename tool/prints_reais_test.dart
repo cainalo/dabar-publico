@@ -1,0 +1,160 @@
+// Prints REAIS do app público renderizado pelo Flutter
+// (pedido do Cainã, 2026-12-26: nada de exemplo composto).
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:dabar/screens.dart';
+import 'package:dabar/sound.dart';
+import 'package:dabar/store.dart';
+import 'package:dabar/theme.dart';
+
+Future<void> _fontes() async {
+  const dir =
+      '/home/hatch/workspace/flutter-sdk/bin/cache/artifacts/material_fonts';
+  final familias = <String, List<String>>{
+    'Roboto': [
+      '$dir/Roboto-Regular.ttf',
+      '$dir/Roboto-Medium.ttf',
+      '$dir/Roboto-Bold.ttf',
+      '$dir/Roboto-Black.ttf',
+    ],
+    'MaterialIcons': ['$dir/MaterialIcons-Regular.otf'],
+    'ShemaSerif': [
+      'assets/fontes/NotoSerif-Bold.ttf',
+      'assets/fontes/NotoSerif-BoldItalic.ttf',
+    ],
+  };
+  for (final e in familias.entries) {
+    final loader = FontLoader(e.key);
+    var alguma = false;
+    for (final caminho in e.value) {
+      final f = File(caminho);
+      if (!f.existsSync()) continue;
+      loader.addFont(Future.value(ByteData.sublistView(await f.readAsBytes())));
+      alguma = true;
+    }
+    if (alguma) await loader.load();
+  }
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUpAll(() async {
+    await _fontes();
+    final mensageiro =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    mensageiro.setMockMethodCallHandler(
+      const MethodChannel('plugins.flutter.io/path_provider'),
+      (chamada) async => Directory.systemTemp.path,
+    );
+    for (final canal in [
+      'xyz.luan/audioplayers.global',
+      'xyz.luan/audioplayers',
+    ]) {
+      mensageiro.setMockMethodCallHandler(
+        MethodChannel(canal),
+        (chamada) async => null,
+      );
+    }
+    mensageiro.setMockStreamHandler(
+      const EventChannel('xyz.luan/audioplayers.global/events'),
+      MockStreamHandler.inline(onListen: (args, sink) {}),
+    );
+  });
+
+  testWidgets('prints reais vitral', (tester) async {
+    final dir = Directory('/home/hatch/workspace/dabar-publico-prints-reais')
+      ..createSync(recursive: true);
+    addTearDown(tester.view.reset);
+    final chave = GlobalKey();
+    // ignore: invalid_use_of_visible_for_testing_member
+    SharedPreferences.setMockInitialValues({});
+    final store = ShemaStore();
+    await store.carregar();
+    ShemaSom.instancia.ligado = false;
+
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    const inset = FakeViewPadding(top: 28, bottom: 48);
+    tester.view.padding = inset;
+    tester.view.viewPadding = inset;
+
+    Future<void> foto(String nome) async {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 900)),
+      );
+      for (var i = 0; i < 18; i++) {
+        await tester.pump(const Duration(milliseconds: 90));
+      }
+      await tester.pump();
+      var fronteira =
+          chave.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+      for (var i = 0; i < 30 && fronteira.debugNeedsPaint; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+        fronteira =
+            chave.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+      }
+      final futuro = fronteira.toImage(pixelRatio: 2);
+      await tester.runAsync(() async {
+        final imagem = await futuro;
+        final bytes = await imagem.toByteData(format: ui.ImageByteFormat.png);
+        File('${dir.path}/$nome').writeAsBytesSync(bytes!.buffer.asUint8List());
+      });
+    }
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: shemaTheme(),
+        builder: (context, child) => RepaintBoundary(
+          key: chave,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              const FundoVitralFixo(),
+              FundoFixoScope(child: child ?? const SizedBox.shrink()),
+            ],
+          ),
+        ),
+        home: HomeScreen(store: store, agora: DateTime(2026, 12, 26)),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    await foto('01-liturgia-real.png');
+
+    // Barra inferior: 4 ícones (Liturgia, Preparação, Orações, Bíblia).
+    final nomes = [
+      '02-preparacao-real.png',
+      '03-oracoes-real.png',
+      '04-biblia-real.png',
+    ];
+    for (var i = 1; i <= 3; i++) {
+      await tester.tapAt(Offset(390 * (i + 0.5) / 4, 844 - 92));
+      for (var j = 0; j < 20; j++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      await foto(nomes[i - 1]);
+    }
+    // Bíblia: abrir Gênesis (capítulos) e conferir ícones/logo.
+    await tester.tap(find.text('Gênesis'));
+    for (var j = 0; j < 20; j++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    await foto('05-biblia-capitulos-real.png');
+    // Voltar e abrir Configurações pelo ícone do topo.
+    await tester.tap(find.byIcon(Icons.arrow_back).first);
+    for (var j = 0; j < 20; j++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    await tester.tap(find.byIcon(Icons.settings).first);
+    for (var j = 0; j < 20; j++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    await foto('06-configuracoes-real.png');
+    tester.takeException();
+  });
+}

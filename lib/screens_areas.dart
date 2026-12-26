@@ -149,10 +149,8 @@ class _Vazio extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const SimboloShema(tamanho: 120),
-            const SizedBox(height: 14),
-            Icon(icone, size: 40, color: ShemaColors.terracota),
-            const SizedBox(height: 10),
+            const SimboloShema(tamanho: 84),
+            const SizedBox(height: 16),
             Text(
               texto,
               textAlign: TextAlign.center,

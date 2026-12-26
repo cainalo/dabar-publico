@@ -583,9 +583,13 @@ class MarcaIconeApp extends StatelessWidget {
         borderRadius: BorderRadius.circular(tamanho * 0.24),
       ),
       child: Center(
-        child: MarcaSimbolo(
-          tamanho: tamanho * 0.74,
-          corSol: corSol ?? MarcaCores.dourado,
+        child: ClipOval(
+          child: Image.asset(
+            'assets/marca/logo-vld.png',
+            width: tamanho * 0.86,
+            height: tamanho * 0.86,
+            fit: BoxFit.cover,
+          ),
         ),
       ),
     );
@@ -610,9 +614,13 @@ class MarcaSelo extends StatelessWidget {
         border: Border.all(color: MarcaCores.dourado, width: tamanho * 0.028),
       ),
       child: Center(
-        child: MarcaSimbolo(
-          tamanho: tamanho * 0.68,
-          corSol: corSol ?? MarcaCores.dourado,
+        child: ClipOval(
+          child: Image.asset(
+            'assets/marca/logo-vld.png',
+            width: tamanho * 0.92,
+            height: tamanho * 0.92,
+            fit: BoxFit.cover,
+          ),
         ),
       ),
     );

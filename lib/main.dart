@@ -40,11 +40,7 @@ Future<void> main() async {
 }
 
 class ShemaApp extends StatefulWidget {
-  const ShemaApp({
-    super.key,
-    required this.store,
-    this.checagemAbertura,
-  });
+  const ShemaApp({super.key, required this.store, this.checagemAbertura});
   final ShemaStore store;
 
   /// Só para teste: troca a checagem de tour/atualização da
@@ -177,7 +173,15 @@ class _ShemaAppState extends State<ShemaApp> with WidgetsBindingObserver {
       theme: shemaTheme(decoracao.paleta),
       builder: (context, child) => TemaLiturgicoScope(
         paleta: decoracao.paleta,
-        child: child ?? const SizedBox.shrink(),
+        // Um único vitral fixo atrás de todas as rotas/páginas:
+        // ao passar de página só os elementos mudam.
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            const FundoVitralFixo(),
+            FundoFixoScope(child: child ?? const SizedBox.shrink()),
+          ],
+        ),
       ),
       scaffoldMessengerKey: _mensageiro,
       navigatorKey: _navegador,

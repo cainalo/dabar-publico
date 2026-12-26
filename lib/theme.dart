@@ -23,7 +23,6 @@ import 'dart:ui' as ui;
 import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:material_ui/material_ui.dart';
 
-import 'marca.dart';
 
 class ShemaColors {
   /// Fundo base: quase preto azul-noite.
@@ -130,8 +129,8 @@ class DegradeRolagem extends StatelessWidget {
             colors: [
               for (final alfa
                   in topo
-                      ? const [.44, .32, .20, .09, 0.0]
-                      : const [.58, .43, .27, .12, 0.0])
+                      ? const [.30, .21, .13, .05, 0.0]
+                      : const [.30, .21, .13, .05, 0.0])
                 ShemaColors.fundoLimpo.withValues(alpha: alfa),
             ],
             stops: const [0, .24, .48, .72, 1],
@@ -721,7 +720,7 @@ ThemeData shemaTheme([PaletaLiturgica paleta = PaletaLiturgica.dourada]) {
     useMaterial3: true,
     brightness: Brightness.dark,
     scaffoldBackgroundColor: estiloLimpoAtivo
-        ? ShemaColors.fundoLimpo
+        ? Colors.transparent
         : ShemaColors.noite,
     colorScheme: ColorScheme.dark(
       primary: paleta.acento,
@@ -1659,8 +1658,14 @@ class SimboloShema extends StatelessWidget {
   final double tamanho;
   final Color? corSol;
   @override
-  Widget build(BuildContext context) =>
-      MarcaSimbolo(tamanho: tamanho, corSol: corSol ?? ShemaColors.dourado);
+  Widget build(BuildContext context) => ClipOval(
+    child: Image.asset(
+      'assets/marca/logo-vld.png',
+      width: tamanho,
+      height: tamanho,
+      fit: BoxFit.cover,
+    ),
+  );
 }
 
 /// Fundo de página: interior de caverna desenhado só com vetor em
@@ -1683,6 +1688,33 @@ class FundoFixoScope extends InheritedWidget {
       context.dependOnInheritedWidgetOfExactType<FundoFixoScope>() != null;
   @override
   bool updateShouldNotify(FundoFixoScope old) => false;
+}
+
+/// Vitral único e fixo atrás de todo o app: trocar de página
+/// muda só os elementos por cima, nunca o fundo.
+class FundoVitralFixo extends StatelessWidget {
+  const FundoVitralFixo({super.key});
+  @override
+  Widget build(BuildContext context) => const Stack(
+    fit: StackFit.expand,
+    children: [
+      Image(
+        image: AssetImage('assets/fundo/vitral-vld.jpg'),
+        fit: BoxFit.cover,
+        alignment: Alignment.topCenter,
+      ),
+      DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color(0x59000000), Color(0x73000000), Color(0x8C000000)],
+            stops: [0, 0.45, 1],
+          ),
+        ),
+      ),
+    ],
+  );
 }
 
 class FundoShema extends StatelessWidget {
@@ -1740,27 +1772,9 @@ class FundoShema extends StatelessWidget {
         // inteiro com a caverna do story 1, entrada um pouco
         // mais escura e véu preto para leitura, no lugar do
         // vetorizado. Aguardando aprovação pelos prints.
-        if (estiloLimpoAtivo) ...[
-          Image.asset(
-            'assets/fundo/vitral-vld.jpg',
-            fit: BoxFit.cover,
-            alignment: Alignment.topCenter,
-          ),
-          const DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  Color(0x59000000),
-                  Color(0x73000000),
-                  Color(0x8C000000),
-                ],
-                stops: [0, 0.45, 1],
-              ),
-            ),
-          ),
-        ] else
+        if (estiloLimpoAtivo)
+          const FundoVitralFixo()
+        else
           RepaintBoundary(
             child: CustomPaint(
               painter: _FundoPainter(

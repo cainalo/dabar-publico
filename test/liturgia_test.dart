@@ -154,18 +154,9 @@ void main() {
       expect(direita.right, greaterThan(350));
       expect(hoje.center.dx, closeTo(195, 2));
       expect(hoje.center.dy, closeTo(esquerda.center.dy, 2));
-      // O degradê passa por baixo das setas e da data: na pilha
-      // ele vem antes dos botões da base, nunca tampando.
-      final degrade = find.byKey(const ValueKey('degrade-base-rolagem'));
-      expect(degrade, findsOneWidget);
-      final pilha = tester.widget<Stack>(
-        find.ancestor(of: degrade, matching: find.byType(Stack)).first,
-      );
-      final indiceDegrade = pilha.children.indexWhere(
-        (filho) => filho.key == const ValueKey('degrade-base-rolagem'),
-      );
-      expect(indiceDegrade, greaterThanOrEqualTo(0));
-      expect(indiceDegrade, lessThan(pilha.children.length - 1));
+      // Sem faixa/degradê preto atrás das setas, da data e da
+      // barra inferior: o vitral fixo aparece inteiro (Cainã).
+      expect(find.byKey(const ValueKey('degrade-base-rolagem')), findsNothing);
       expect(tester.takeException(), isNull);
     });
   });

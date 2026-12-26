@@ -592,13 +592,17 @@ class AvatarJogador extends StatelessWidget {
                       // ornamentada embutida na imagem tratada.
                       DecoratedBox(
                         decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors:
-                                coresFundoImagemAvatar[estilo.fundoImagem] ??
-                                coresFundoImagemAvatar['dourado']!,
-                          ),
+                          color: snap.hasData ? null : const Color(0xFF17171A),
+                          gradient: snap.hasData
+                              ? LinearGradient(
+                                  begin: Alignment.topCenter,
+                                  end: Alignment.bottomCenter,
+                                  colors:
+                                      coresFundoImagemAvatar[estilo
+                                          .fundoImagem] ??
+                                      coresFundoImagemAvatar['dourado']!,
+                                )
+                              : null,
                         ),
                       ),
                       if (snap.hasData)
@@ -897,12 +901,7 @@ class _MolduraPainter extends CustomPainter {
               canvas.drawPath(
                 Path()
                   ..moveTo(0, w * 0.055)
-                  ..quadraticBezierTo(
-                    w * 0.02,
-                    -w * 0.01,
-                    0,
-                    -w * 0.07,
-                  ),
+                  ..quadraticBezierTo(w * 0.02, -w * 0.01, 0, -w * 0.07),
                 ramo,
               );
               for (var i = 0; i < 6; i++) {
@@ -941,12 +940,7 @@ class _MolduraPainter extends CustomPainter {
               canvas.drawPath(
                 Path()
                   ..moveTo(-w * 0.042, w * 0.012)
-                  ..quadraticBezierTo(
-                    -w * 0.042,
-                    w * 0.045,
-                    0,
-                    w * 0.045,
-                  )
+                  ..quadraticBezierTo(-w * 0.042, w * 0.045, 0, w * 0.045)
                   ..quadraticBezierTo(
                     w * 0.042,
                     w * 0.045,

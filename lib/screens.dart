@@ -837,25 +837,25 @@ class _HomeScreenState extends State<HomeScreen> {
                         .copyWith(scaffoldBackgroundColor: Colors.transparent),
                     child: FundoFixoScope(
                       child: PageView(
-                          controller: _controlador,
-                          onPageChanged: (p) {
-                            // Arrastar para o lado também faz o som
-                            // da troca de página, não só a barra.
-                            if (!_pelaBarra) {
-                              ShemaSom.instancia.tocar('abrir_area');
-                            }
-                            _pagina.value = p;
-                            // Página nova nasce com o cabeçalho à vista.
-                            cabecalhoPaginaVisivel.value = true;
-                          },
-                          // Vizinhas pré-construídas: o gesto só desliza
-                          // camadas prontas, sem construir página no meio.
-                          allowImplicitScrolling: true,
-                          scrollCacheExtent: ScrollCacheExtent.viewport(
-                            _cachePaginas,
-                          ),
-                          children: _paginas,
+                        controller: _controlador,
+                        onPageChanged: (p) {
+                          // Arrastar para o lado também faz o som
+                          // da troca de página, não só a barra.
+                          if (!_pelaBarra) {
+                            ShemaSom.instancia.tocar('abrir_area');
+                          }
+                          _pagina.value = p;
+                          // Página nova nasce com o cabeçalho à vista.
+                          cabecalhoPaginaVisivel.value = true;
+                        },
+                        // Vizinhas pré-construídas: o gesto só desliza
+                        // camadas prontas, sem construir página no meio.
+                        allowImplicitScrolling: true,
+                        scrollCacheExtent: ScrollCacheExtent.viewport(
+                          _cachePaginas,
                         ),
+                        children: _paginas,
+                      ),
                     ),
                   ),
                 ),
@@ -875,7 +875,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           begin: Alignment.topCenter,
                           end: Alignment.bottomCenter,
                           colors: [
-                            for (final alfa in const [.58, .44, .28, .13, 0.0])
+                            for (final alfa in const [.34, .25, .16, .07, 0.0])
                               ShemaColors.fundoLimpo.withValues(alpha: alfa),
                           ],
                           stops: const [0, .28, .52, .76, 1],

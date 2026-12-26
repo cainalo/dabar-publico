@@ -354,7 +354,9 @@ class _LiturgiaScreenState extends State<LiturgiaScreen> {
                 folgaBaseInicial: 170,
                 // Degradê da altura das setas/Hoje para baixo,
                 // atrás delas e da data (nunca tampando).
-                alturaDegradeBase: 152,
+                // Sem faixa preta atrás das setas/data/barra:
+                // o vitral fixo aparece inteiro (Cainã).
+                alturaDegradeBase: 0,
                 base: Row(
                   children: [
                     _chipDia(
