@@ -1,7 +1,7 @@
 name: dabar
-description: "Dabar — Palavra, Liturgia e vida da Igreja, do perfil @dabar.catolico para todos."
+description: "Verbum Logos Dabar — Palavra, Liturgia e vida da Igreja, do perfil @dabar.catolico para todos."
 publish_to: 'none'
-version: 1.0.0+1
+version: 1.2.0+3
 
 environment:
   sdk: ^3.14.2
@@ -16,6 +16,8 @@ dependencies:
   path_provider: ^2.1.7
   package_info_plus: ^10.2.2
   url_launcher: ^6.3.3
+  flutter_local_notifications: ^23.2.0
+  timezone: ^0.11.2
 
 dev_dependencies:
   flutter_test:
@@ -24,14 +26,11 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
-  # Os binários destas pastas (áudio, capas, fundo, Bíblia) e das
-  # fontes vão versionados em .b64 (assets/*_b64/) e são
-  # materializados nos caminhos abaixo pelo CI/local com
-  # tool/materializar_binarios.sh, antes do pub get.
   assets:
     - assets/audio/
     - assets/audio/oracoes_b64/
     - assets/capas/
+    - assets/marca/
     - assets/novidades_b64/
     - assets/fundo/
     - assets/santos_b64/

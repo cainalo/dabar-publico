@@ -1,8 +1,13 @@
-Dabar-Version: 1.0.0+1
+Dabar-Version: 1.2.0+3
 Dabar-Novidades:
-- O Dabar chegou | O app do @dabar.catolico para todos, sem conta e sem cadastro. | assets/novidades/inicio.webp
-- Liturgia de cada dia | As leituras completas do dia, com o texto da Bíblia do app. | assets/novidades/liturgia.webp
-- As publicações, mais completas | Todas as publicações do perfil em versão completa, para ler sem pressa. | assets/novidades/conteudo.webp
-- Bíblia com comentários | Os 73 livros com comentários, marcações, notas e busca no aparelho. | assets/novidades/biblia.webp
-- Orações e terço guiado | Orações em português e latim e o terço com pinturas clássicas. | assets/novidades/oracoes.webp
-- Santo do dia | Perfil completo: stories do dia a dia, momentos e a história inteira. | assets/novidades/santo.webp
+- Verbum Logos Dabar | Novo nome, logo VLD e luz de vitral sobre a caverna. | assets/novidades/feed-conteudo.webp
+- Sugestões | Mande sugestões, melhorias e erros em Configurações. | assets/novidades/feed-conteudo.webp
+- Conteúdo como feed | Cada publicação com sua própria arte grande, como no perfil. Toque e aprofunde. | assets/novidades/feed-conteudo.webp
+- Lectio Divina do dia | Ler, meditar, orar e contemplar o Evangelho da Liturgia de hoje, passo a passo. | assets/novidades/lectio.webp
+- Exame de consciência guiado | Pergunta por pergunta, antes de dormir, fechando com o ato de contrição. | assets/novidades/exame.webp
+- Combate espiritual | As armas simples, orações curtas e o exame, numa página só. | assets/novidades/combate.webp
+- Manhã e noite | Orações ao acordar e antes de dormir, em português e latim, com as duas vozes. | assets/novidades/rotina.webp
+- Catequese em stories | As publicações do perfil em telas cheias, um artigo de hoje por dia. | assets/novidades/catequese.webp
+- Caminho do santo | A jornada do santo do dia em passos, sem repetir bio, feed nem história. | assets/novidades/caminho-santo.webp
+- Lembretes opcionais | Liturgia e orações na hora que você escolher, sem conta. Nasce desligado. | assets/novidades/lembretes.webp
+- Busca e marcações mais profundas | Várias palavras, filtro por Testamento, palavra destacada e marcações por cor e livro. | assets/novidades/busca-biblia.webp
