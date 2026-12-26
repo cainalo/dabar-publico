@@ -300,7 +300,7 @@ void main() {
       );
       String? partilhado;
       tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-        const MethodChannel('br.com.cainalo.shema/partilha'),
+        const MethodChannel('br.com.dabarcatolico.dabar/partilha'),
         (chamada) async {
           partilhado = (chamada.arguments as Map)['texto'] as String;
           return true;
@@ -312,7 +312,7 @@ void main() {
           null,
         );
         tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-          const MethodChannel('br.com.cainalo.shema/partilha'),
+          const MethodChannel('br.com.dabarcatolico.dabar/partilha'),
           null,
         );
       });

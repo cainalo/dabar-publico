@@ -1123,7 +1123,7 @@ RoteiroCelebracao? decodificarRoteiroQr(String texto) {
   }
 }
 
-const _canalPartilha = MethodChannel('br.com.cainalo.shema/partilha');
+const _canalPartilha = MethodChannel('br.com.dabarcatolico.dabar/partilha');
 
 Future<bool> partilharImagemArte(String caminho, String texto) async {
   try {

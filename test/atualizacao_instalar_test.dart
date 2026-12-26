@@ -11,7 +11,7 @@ import 'package:dabar/update.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  const canal = MethodChannel('br.com.cainalo.shema/partilha');
+  const canal = MethodChannel('br.com.dabarcatolico.dabar/partilha');
 
   test('resultado do instalador não mistura permissão com erro', () {
     expect(resultadoInstalarDe('instalador'), ResultadoInstalar.instalador);
@@ -82,7 +82,7 @@ void main() {
     expect(chamadas.single.method, 'instalarApk');
     expect(
       (chamadas.single.arguments as Map)['caminho'],
-      endsWith('Shema-1.6.2+10.apk'),
+      endsWith('Dabar-1.6.2+10.apk'),
     );
 
     // Concedeu a permissão e voltou: sem novo toque, abre o instalador.

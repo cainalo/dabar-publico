@@ -335,7 +335,7 @@ class BibliaMarcacoes extends ChangeNotifier {
 Future<void> copiarCitacao(String citacao) =>
     Clipboard.setData(ClipboardData(text: citacao));
 
-const _canalPartilha = MethodChannel('br.com.cainalo.shema/partilha');
+const _canalPartilha = MethodChannel('br.com.dabarcatolico.dabar/partilha');
 
 /// Abre a folha de partilha do Android (ACTION_SEND) sem plugin novo.
 /// Devolve false onde não há folha (teste, outra plataforma) para a
