@@ -26,6 +26,12 @@ enum IconePrincipal {
   preparacao,
   cantos,
   studio,
+  lectio,
+  exame,
+  combate,
+  rotina,
+  catequese,
+  caminhoSanto,
 }
 
 class IconePrincipalDesenho extends StatelessWidget {
@@ -483,6 +489,149 @@ class _IconePrincipalPainter extends CustomPainter {
           Offset(s * 0.66, s * 0.76),
           traco,
         );
+
+      case IconePrincipal.lectio:
+        // Degraus da Lectio Divina subindo até a chama.
+        final degraus = Path()
+          ..moveTo(s * 0.10, s * 0.90)
+          ..lineTo(s * 0.34, s * 0.90)
+          ..lineTo(s * 0.34, s * 0.72)
+          ..lineTo(s * 0.56, s * 0.72)
+          ..lineTo(s * 0.56, s * 0.54)
+          ..lineTo(s * 0.78, s * 0.54)
+          ..lineTo(s * 0.78, s * 0.36)
+          ..lineTo(s * 0.92, s * 0.36);
+        canvas.drawPath(degraus, traco);
+        final chamaLectio = Path()
+          ..moveTo(s * 0.66, s * 0.06)
+          ..cubicTo(s * 0.78, s * 0.16, s * 0.80, s * 0.26, s * 0.73, s * 0.33)
+          ..cubicTo(s * 0.68, s * 0.38, s * 0.63, s * 0.38, s * 0.59, s * 0.33)
+          ..cubicTo(s * 0.52, s * 0.25, s * 0.56, s * 0.15, s * 0.66, s * 0.06)
+          ..close();
+        canvas.drawPath(chamaLectio, cheio);
+
+      case IconePrincipal.exame:
+        // Coração examinado à luz: contorno com a chama dentro.
+        final coracao = Path()
+          ..moveTo(s * 0.50, s * 0.88)
+          ..cubicTo(s * 0.14, s * 0.62, s * 0.12, s * 0.34, s * 0.30, s * 0.22)
+          ..cubicTo(s * 0.42, s * 0.14, s * 0.50, s * 0.22, s * 0.50, s * 0.30)
+          ..cubicTo(s * 0.50, s * 0.22, s * 0.58, s * 0.14, s * 0.70, s * 0.22)
+          ..cubicTo(s * 0.88, s * 0.34, s * 0.86, s * 0.62, s * 0.50, s * 0.88)
+          ..close();
+        canvas.drawPath(coracao, traco);
+        final chamaExame = Path()
+          ..moveTo(s * 0.50, s * 0.36)
+          ..cubicTo(s * 0.60, s * 0.46, s * 0.61, s * 0.55, s * 0.55, s * 0.61)
+          ..cubicTo(s * 0.51, s * 0.65, s * 0.48, s * 0.65, s * 0.45, s * 0.61)
+          ..cubicTo(s * 0.39, s * 0.54, s * 0.42, s * 0.45, s * 0.50, s * 0.36)
+          ..close();
+        canvas.drawPath(chamaExame, cheio);
+
+      case IconePrincipal.combate:
+        // Escudo com a cruz: as armas simples.
+        final escudo = Path()
+          ..moveTo(s * 0.50, s * 0.08)
+          ..cubicTo(s * 0.62, s * 0.16, s * 0.74, s * 0.18, s * 0.84, s * 0.18)
+          ..lineTo(s * 0.84, s * 0.48)
+          ..cubicTo(s * 0.84, s * 0.72, s * 0.68, s * 0.86, s * 0.50, s * 0.94)
+          ..cubicTo(s * 0.32, s * 0.86, s * 0.16, s * 0.72, s * 0.16, s * 0.48)
+          ..lineTo(s * 0.16, s * 0.18)
+          ..cubicTo(s * 0.26, s * 0.18, s * 0.38, s * 0.16, s * 0.50, s * 0.08)
+          ..close();
+        canvas.drawPath(escudo, traco);
+        canvas.drawLine(
+          Offset(s * 0.50, s * 0.30),
+          Offset(s * 0.50, s * 0.70),
+          traco,
+        );
+        canvas.drawLine(
+          Offset(s * 0.36, s * 0.44),
+          Offset(s * 0.64, s * 0.44),
+          traco,
+        );
+
+      case IconePrincipal.rotina:
+        // Sol nascendo e lua: acordar e dormir.
+        canvas.drawArc(
+          Rect.fromCircle(center: Offset(s * 0.38, s * 0.58), radius: s * 0.22),
+          math.pi,
+          math.pi,
+          false,
+          traco,
+        );
+        for (var i = 0; i < 5; i++) {
+          final ang = math.pi + i * math.pi / 4;
+          canvas.drawLine(
+            Offset(s * 0.38, s * 0.58) +
+                Offset(math.cos(ang), math.sin(ang)) * s * 0.30,
+            Offset(s * 0.38, s * 0.58) +
+                Offset(math.cos(ang), math.sin(ang)) * s * 0.40,
+            traco,
+          );
+        }
+        canvas.drawLine(
+          Offset(s * 0.06, s * 0.82),
+          Offset(s * 0.70, s * 0.82),
+          traco,
+        );
+        final lua = Path()
+          ..moveTo(s * 0.86, s * 0.14)
+          ..cubicTo(s * 0.70, s * 0.24, s * 0.66, s * 0.42, s * 0.76, s * 0.54)
+          ..cubicTo(s * 0.82, s * 0.60, s * 0.90, s * 0.62, s * 0.94, s * 0.58)
+          ..cubicTo(s * 0.84, s * 0.66, s * 0.68, s * 0.62, s * 0.60, s * 0.46)
+          ..cubicTo(s * 0.53, s * 0.30, s * 0.66, s * 0.16, s * 0.86, s * 0.14)
+          ..close();
+        canvas.drawPath(lua, cheio);
+
+      case IconePrincipal.catequese:
+        // Tela de story com a chama e as barrinhas de progresso.
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromLTWH(s * 0.22, s * 0.06, s * 0.56, s * 0.88),
+            Radius.circular(s * 0.14),
+          ),
+          traco,
+        );
+        canvas.drawLine(
+          Offset(s * 0.34, s * 0.20),
+          Offset(s * 0.48, s * 0.20),
+          traco,
+        );
+        canvas.drawLine(
+          Offset(s * 0.54, s * 0.20),
+          Offset(s * 0.68, s * 0.20),
+          Paint()
+            ..color = cor.withValues(alpha: 0.45)
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = s * 0.08
+            ..strokeCap = StrokeCap.round,
+        );
+        final chamaCatequese = Path()
+          ..moveTo(s * 0.50, s * 0.34)
+          ..cubicTo(s * 0.64, s * 0.48, s * 0.66, s * 0.62, s * 0.58, s * 0.71)
+          ..cubicTo(s * 0.53, s * 0.77, s * 0.47, s * 0.77, s * 0.42, s * 0.71)
+          ..cubicTo(s * 0.34, s * 0.61, s * 0.38, s * 0.47, s * 0.50, s * 0.34)
+          ..close();
+        canvas.drawPath(chamaCatequese, cheio);
+
+      case IconePrincipal.caminhoSanto:
+        // Caminho em curva subindo até a auréola.
+        final caminho = Path()
+          ..moveTo(s * 0.18, s * 0.94)
+          ..cubicTo(s * 0.18, s * 0.72, s * 0.62, s * 0.74, s * 0.62, s * 0.56)
+          ..cubicTo(s * 0.62, s * 0.42, s * 0.44, s * 0.40, s * 0.48, s * 0.30);
+        canvas.drawPath(caminho, traco);
+        canvas.drawOval(
+          Rect.fromCenter(
+            center: Offset(s * 0.52, s * 0.16),
+            width: s * 0.56,
+            height: s * 0.22,
+          ),
+          traco,
+        );
+        canvas.drawCircle(Offset(s * 0.18, s * 0.94), s * 0.055, cheio);
+        canvas.drawCircle(Offset(s * 0.62, s * 0.56), s * 0.045, cheio);
     }
   }
 

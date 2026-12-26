@@ -1,4 +1,5 @@
-/// Marca Dabar — opção 1 (dalet na caverna) vetorizada em código.
+/// Marca Verbum Logos Dabar — monograma VLD em vitral.
+/// Não usa a logo do Caminho Neocatecumenal.
 ///
 /// Dabar (דָּבָר) é a Palavra: a Palavra que Deus fala e que se
 /// cumpre, tema de catequese do Caminho. O símbolo desenha a letra
@@ -497,12 +498,25 @@ class MarcaLogo extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        MarcaSimbolo(tamanho: tamanho, corSol: corSol),
-        SizedBox(height: tamanho * 0.06),
-        MarcaWordmark(
-          tamanho: tamanho * 0.34,
-          cor: corTexto,
-          corAcento: corSol,
+        ClipRRect(
+          borderRadius: BorderRadius.circular(tamanho * 0.22),
+          child: Image.asset(
+            'assets/marca/logo-vld.png',
+            width: tamanho,
+            height: tamanho,
+            fit: BoxFit.cover,
+          ),
+        ),
+        SizedBox(height: tamanho * 0.08),
+        Text(
+          'Verbum Logos Dabar',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            color: corTexto,
+            fontFamily: 'ShemaSerif',
+            fontSize: tamanho * 0.20,
+            fontWeight: FontWeight.w700,
+          ),
         ),
       ],
     );
@@ -528,9 +542,25 @@ class MarcaLogoHorizontal extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        MarcaSimbolo(tamanho: altura * 0.95, corSol: corSol),
-        SizedBox(width: altura * 0.18),
-        MarcaWordmark(tamanho: altura * 0.62, cor: corTexto, corAcento: corSol),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(altura * 0.24),
+          child: Image.asset(
+            'assets/marca/logo-vld.png',
+            width: altura,
+            height: altura,
+            fit: BoxFit.cover,
+          ),
+        ),
+        SizedBox(width: altura * 0.28),
+        Text(
+          'Verbum Logos Dabar',
+          style: TextStyle(
+            color: corTexto,
+            fontFamily: 'ShemaSerif',
+            fontSize: altura * 0.52,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
       ],
     );
   }

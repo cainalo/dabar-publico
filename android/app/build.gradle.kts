@@ -45,6 +45,11 @@ android {
         // do segredo DABAR_PUBLICO_DEBUG_KEYSTORE_BASE64 (fail-closed:
         // sem segredo, nada é publicado) e confere a impressão
         // digital do certificado antes de publicar.
+        // A senha "android"/alias "androiddebugkey" abaixo é o
+        // padrão público da keystore de debug do Android — não é
+        // segredo. A proteção real é o ARQUIVO da keystore nunca
+        // sair do segredo do CI: quem tiver o arquivo assina como
+        // o Dabar, porque a senha é conhecida de todo mundo.
         create("dabar") {
             val keystore = file("signing/debug.keystore")
             if (keystore.exists()) {

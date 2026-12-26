@@ -1,5 +1,4 @@
-# Shemá: protege plugins de câmera/QR (ML Kit) e áudio do R8.
--keep class com.google.mlkit.** { *; }
--keep class com.google.android.gms.** { *; }
--dontwarn com.google.mlkit.**
+# Dabar público: sem câmera/QR. R8 desligado no build de
+# release (ver build.gradle.kts); se religar, conferir com o
+# log do R8 em mãos.
 -keep class io.flutter.** { *; }

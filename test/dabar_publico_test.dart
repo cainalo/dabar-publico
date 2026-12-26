@@ -156,4 +156,57 @@ void main() {
     expect(deveMostrarTour(versaoVista: '1.0.0+1', atual: '1.0.0+1'), isFalse);
     expect(deveMostrarTour(versaoVista: '1.0.0+1', atual: '1.0.1+2'), isTrue);
   });
+
+  test('atualização só baixa da release oficial, por HTTPS', () {
+    expect(
+      urlDownloadOficial(
+        'https://github.com/cainalo/dabar-publico/releases/download/'
+        'dabar-2/Dabar.apk',
+      ),
+      isTrue,
+    );
+    // Outro site, outro repo, outro arquivo e HTTP: recusados.
+    expect(urlDownloadOficial('https://exemplo.com/Dabar.apk'), isFalse);
+    expect(
+      urlDownloadOficial(
+        'https://github.com/outro/dabar-publico/releases/download/'
+        'dabar-2/Dabar.apk',
+      ),
+      isFalse,
+    );
+    expect(
+      urlDownloadOficial(
+        'https://github.com/cainalo/dabar-publico/releases/download/'
+        'dabar-2/Outro.apk',
+      ),
+      isFalse,
+    );
+    expect(
+      urlDownloadOficial(
+        'http://github.com/cainalo/dabar-publico/releases/download/'
+        'dabar-2/Dabar.apk',
+      ),
+      isFalse,
+    );
+    // Redirecionamento só para os endereços do GitHub.
+    expect(
+      redirecionamentoOficial(
+        Uri.parse('https://release-assets.githubusercontent.com/x'),
+      ),
+      isTrue,
+    );
+    expect(
+      redirecionamentoOficial(Uri.parse('https://exemplo.com/x')),
+      isFalse,
+    );
+    // Imagem de novidade da rede: só do próprio repositório.
+    expect(
+      imagemNovidadeOficial(
+        'https://raw.githubusercontent.com/cainalo/dabar-publico/'
+        'main/assets/novidades_b64/inicio.b64',
+      ),
+      isTrue,
+    );
+    expect(imagemNovidadeOficial('https://exemplo.com/inicio.webp'), isFalse);
+  });
 }

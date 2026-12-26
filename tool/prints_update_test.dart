@@ -13,8 +13,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Future<void> _fontes() async {
-  const dir =
-      '/home/hatch/workspace/flutter-sdk/bin/cache/artifacts/material_fonts';
+  final dir =
+      '${Platform.environment['HOME']}/workspace/flutter-sdk/bin/cache/artifacts/material_fonts';
   final familias = <String, List<String>>{
     'Roboto': [
       '$dir/Roboto-Regular.ttf',
@@ -50,14 +50,16 @@ void main() {
   setUpAll(_fontes);
 
   testWidgets('prints atualizacao e tour', (tester) async {
-    final dir = Directory('/home/hatch/workspace/dabar-publico-prints-update');
+    final dir = Directory(
+      '${Platform.environment['HOME']}/workspace/dabar-publico-prints-update',
+    );
     dir.createSync(recursive: true);
-    // Novidades reais do NOVIDADES.md da 1.0.0+1, pelo mesmo
+    // Novidades reais do NOVIDADES.md da 1.1.0+2, pelo mesmo
     // parser que lê o corpo da release.
     final novidades = novidadesDaRelease(
       File('NOVIDADES.md').readAsStringSync(),
     );
-    expect(novidades.length, 6);
+    expect(novidades.length, 8);
     final atualizacao = AtualizacaoInfo(
       versao: '1.0.0+1',
       urlDownload: 'https://example.invalid/Dabar.apk',

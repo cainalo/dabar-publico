@@ -13,6 +13,7 @@ const conteudoPerfilInicial = <ArtigoPerfil>[
     citacao: 'Quero representar o Menino nascido em Belém, para de algum modo ver com os olhos do corpo os incômodos que ele padeceu.',
     referencia: 'São Francisco de Assis, sobre o presépio de Greccio (1223)',
     clara: true,
+    capa: 'assets/capas/capa-presepio-nasceu-numa-gruta.webp',
     paragrafos: <String>[
       'Greccio, Itália, Natal de 1223. São Francisco de Assis chamou João, um homem daquela terra, e pediu-lhe que preparasse uma manjedoura com palha, um boi e um burro: “Quero representar o Menino nascido em Belém, para de algum modo ver com os olhos do corpo os incômodos que ele padeceu.”',
       'Na noite de Natal chegaram frades de vários lugares e o povo da região, com flores e tochas para iluminar a gruta. Francisco encontrou a manjedoura com palha, o boi e o burro — e mais nada. Não havia estátuas: o sacerdote celebrou a Eucaristia sobre a manjedoura, e o presépio foi formado e vivido por quem estava presente.',
@@ -29,6 +30,7 @@ const conteudoPerfilInicial = <ArtigoPerfil>[
     citacao: 'A luz brilha nas trevas, e as trevas não a venceram.',
     referencia: 'Jo 1,5',
     clara: false,
+    capa: 'assets/capas/capa-a-luz-brilha-nas-trevas.webp',
     paragrafos: <String>[
       'Sexta-feira lembra a Paixão — e o dia 25 de dezembro de 2026, uma sexta-feira, foi Natal. Não há contradição: o Menino da manjedoura nasceu para enfrentar as trevas, não para enfeitar dezembro.',
       'O Evangelho do Natal diz tudo numa frase: a luz brilha nas trevas, e as trevas não a venceram. Mas repara: a luz brilha nas trevas, não longe delas. O combate espiritual não é fugir do mundo; é deixar Cristo aceso dentro dele — e dentro de ti.',
@@ -44,6 +46,7 @@ const conteudoPerfilInicial = <ArtigoPerfil>[
     citacao: 'Todos à volta da gruta e repletos de alegria, sem qualquer distância entre o acontecimento que se realiza e as pessoas que participam no mistério.',
     referencia: 'Papa Francisco, Admirabile signum (2019)',
     clara: true,
+    capa: 'assets/capas/capa-de-greccio-para-o-mundo.webp',
     paragrafos: <String>[
       'Em 1223, em Greccio, São Francisco de Assis quis ver com os próprios olhos o Menino deitado na palha: manjedoura, palha, boi e burro, e a Missa celebrada na gruta. Daquela noite nasceu o presépio que hoje montamos em casa.',
       'Em 1291, Nicolau IV encomenda o presépio de mármore de Santa Maria Maior, em Roma.',
@@ -61,6 +64,7 @@ const conteudoPerfilInicial = <ArtigoPerfil>[
         'O exame de consciência é a faxina da gruta antes de o Menino entrar.',
     referencia: '@dabar.catolico, Combate espiritual, 25/12/2026',
     clara: false,
+    capa: 'assets/capas/capa-tres-perguntas-exame-de-consciencia.webp',
     paragrafos: <String>[
       'Antes da ceia de Natal, três perguntas para parar e olhar para dentro, sem pressa.',
       '1. Onde é que eu fechei a porta a Cristo neste ano — como a hospedaria de Belém, que não tinha lugar para ele?',
@@ -78,6 +82,7 @@ const conteudoPerfilInicial = <ArtigoPerfil>[
         'Que esta paz do Natal cresça e se espalhe, hoje, por todo o mundo.',
     referencia: 'Leão XIV, homilia da Missa da Noite de Natal, 24/12/2026',
     clara: true,
+    capa: 'assets/capas/capa-que-esta-paz-do-natal-cresca.webp',
     paragrafos: <String>[
       'Foi assim que Leão XIV terminou a homilia da Missa da Noite de Natal, na Basílica de São Pedro, a 24 de dezembro de 2026. O Papa disse que Deus respondeu “à busca de alegria, luz, liberdade, paz e vida” fazendo-se homem e companheiro de caminho, e que “o caminho da vida está na caridade, na humildade, no dom”.',
       'Na homilia, Leão XIV convidou ainda a imitar os pastores: deixar que o Sinal purifique olhos e coração, e servir Cristo “especialmente onde esta humanidade é ferida e humilhada”.',
@@ -95,6 +100,7 @@ const conteudoPerfilInicial = <ArtigoPerfil>[
     citacao: 'Palavra, Liturgia e Comunidade: três apoios, uma só vida cristã.',
     referencia: '@dabar.catolico, 22/12/2026',
     clara: false,
+    capa: 'assets/capas/capa-o-tripe-do-caminho.webp',
     paragrafos: <String>[
       'Muita gente pergunta o que sustenta a vida de uma comunidade do Caminho Neocatecumenal ao longo de tantos anos. A resposta é simples e profunda: três apoios que se seguram uns aos outros. Sem um deles, a fé manca.',
       'A Palavra que chama: no Caminho, a Palavra não é informação sobre Deus: é Deus falando hoje, na história concreta de cada um. Escutada em comunidade, ela ilumina a vida, corrige, consola e põe a pessoa a caminho. Por isso a celebração da Palavra prepara a Eucaristia: primeiro Deus fala, depois nós respondemos.',
@@ -111,6 +117,7 @@ const conteudoPerfilInicial = <ArtigoPerfil>[
     citacao: 'Feliz Natal — com a luz acesa.',
     referencia: '@dabar.catolico, Combate espiritual, 25/12/2026',
     clara: true,
+    capa: 'assets/capas/capa-as-armas-sao-simples.webp',
     paragrafos: <String>[
       'Confissão: deixar que a luz entre onde a treva se escondeu. O pecado escondido, aquilo que ninguém vê, mas que apaga a luz por dentro, pede confissão, não maquiagem.',
       'Eucaristia: o Verbo que se fez carne continua a dar-se como alimento; quem comunga não luta sozinho.',
@@ -127,6 +134,7 @@ const conteudoPerfilInicial = <ArtigoPerfil>[
     citacao: 'À cidade e ao mundo.',
     referencia: 'Urbi et Orbi, bênção de Natal de Leão XIV, 25/12/2026',
     clara: false,
+    capa: 'assets/capas/capa-kalenda-e-urbi-et-orbi-natal-2026.webp',
     paragrafos: <String>[
       'No Natal de 2026, o programa das celebrações presididas pelo Papa Leão XIV foi este, em horário de Brasília: a 24 de dezembro, às 18h, a Missa da Noite de Natal na Basílica de São Pedro (22h de Roma); a 25 de dezembro, às 6h, a Missa do Dia; e, às 8h, a mensagem de Natal com a bênção Urbi et Orbi, da sacada central da basílica.',
       'Antes da Missa da Noite, às 17h40 de Brasília (21h40 de Roma), o canto da Kalenda: o anúncio solene que percorre a história inteira — da criação do mundo, passando por Abraão, Moisés e Davi — até chegar a Belém.',
@@ -146,6 +154,7 @@ const conteudo21Dez = <ArtigoPerfil>[
     citacao: 'Maria guardava todas estas coisas, meditando-as no seu coração.',
     referencia: 'Lucas 2,19',
     clara: true,
+    capa: 'assets/capas/capa-2026-12-21-maria-guardava-no-coracao.webp',
     paragrafos: [
       'Maria não entendeu tudo de uma vez. Diante do nascimento de Jesus, da chegada dos pastores e dos sinais que cercavam aquela criança, ela não exigiu uma explicação imediata para cada acontecimento. Fez o que a fé faz quando a Palavra ainda está se desdobrando: guardou tudo no coração.',
       'Guardar não é o mesmo que esquecer, nem é uma forma de fugir da realidade. Maria conservava os fatos, meditava neles e deixava que Deus os explicasse com o tempo. A escuta dela era ativa: recebia, permanecia e permitia que o sentido amadurecesse sem forçar uma resposta apressada.',
@@ -162,6 +171,7 @@ const conteudo21Dez = <ArtigoPerfil>[
     citacao: 'Sonda-me, ó Deus, e conhece o meu coração.',
     referencia: 'Salmo 138,23',
     clara: false,
+    capa: 'assets/capas/capa-2026-12-21-exame-de-consciencia-da-noite.webp',
     paragrafos: [
       'O exame de consciência é uma prática simples, mas capaz de mudar a vida. Antes de dormir, em silêncio, passamos o dia diante de Deus, sem pressa e sem máscaras. Não se trata de montar uma lista fria de erros, e sim de reconhecer onde Deus esteve, onde fugimos, pelo que devemos agradecer e onde precisamos pedir perdão.',
       'As perguntas são diretas: onde Ele esteve hoje? Onde eu fugi? Pelo que agradeço? Onde peço perdão? Respondidas com verdade, elas impedem que o dia termine no automático. A gratidão reconhece os dons recebidos; o arrependimento nomeia as quedas; a escuta devolve cada acontecimento ao seu lugar diante de Deus.',
@@ -178,6 +188,7 @@ const conteudo21Dez = <ArtigoPerfil>[
     citacao: 'A multidão dos fiéis era um só coração e uma só alma.',
     referencia: 'Atos dos Apóstolos 4,32',
     clara: true,
+    capa: 'assets/capas/capa-2026-12-21-primeiros-cristaos.webp',
     paragrafos: [
       'Antes de haver igrejas de pedra, havia comunidades. Os primeiros cristãos se reuniam nas casas, escutavam a Palavra, partiam o pão, rezavam juntos e partilhavam os bens. A fé não era vivida como um assunto privado, guardado apenas dentro de cada pessoa, mas como uma vida comum que se aprendia caminhando com os outros.',
       'Era uma iniciação. Ninguém nascia pronto: aprendia-se a ser cristão escutando, celebrando e vivendo junto. A comunidade não era um acessório da fé, mas o lugar onde a Palavra era recebida, onde a oração sustentava a perseverança e onde a partilha tornava visível aquilo que se acreditava.',
@@ -194,6 +205,7 @@ const conteudo21Dez = <ArtigoPerfil>[
     citacao: 'Eu sou a luz do mundo.',
     referencia: 'João 8,12',
     clara: false,
+    capa: 'assets/capas/capa-2026-12-21-por-que-natal-25-de-dezembro.webp',
     paragrafos: [
       'Não sabemos o dia exato do nascimento de Jesus, e a Igreja nunca escondeu isso. A celebração do Natal em 25 de dezembro não depende de fingir uma certeza que não temos; a data foi escolhida com um sentido, e é esse sentido que a liturgia coloca diante de nós.',
       'No inverno do hemisfério norte, é o tempo em que os dias param de encurtar e a luz volta a crescer. A Igreja celebra aí o nascimento da Luz do mundo. A natureza, no seu ritmo, torna-se sinal: quando a escuridão parece ter vencido, a luz começa de novo a avançar.',
@@ -210,6 +222,7 @@ const conteudo21Dez = <ArtigoPerfil>[
     citacao: 'Grandes coisas fez o Senhor por nós; por isso estamos alegres.',
     referencia: 'Salmo 125,3',
     clara: true,
+    capa: 'assets/capas/capa-2026-12-21-60-anos-do-caminho.webp',
     paragrafos: [
       'O Caminho Neocatecumenal começou em 1964, nas barracas de Palomeras Altas, em Madri. Os 60 anos foram completados em 2024; a Eucaristia de comemoração, adiada de 2025, foi celebrada em 30 de maio de 2026 na Catedral da Almudena, em Madri. Na ocasião, Kiko Argüello falou de “mais de 60 anos” de história — uma história que começou pequena e que, ao longo de mais de seis décadas, alcançou comunidades em muitos lugares.',
       'Mais de sessenta anos de comunidades escutando a Palavra, celebrando a Eucaristia e aprendendo, passo a passo, a viver como cristãos adultos na fé. O centro dessa história não é uma estrutura, mas um caminho de iniciação: pessoas que, dentro da Igreja, vão sendo conduzidas à conversão e a uma fé amadurecida.',
@@ -226,6 +239,7 @@ const conteudo21Dez = <ArtigoPerfil>[
     citacao: 'Eram perseverantes no ensino dos apóstolos, na comunhão, na fração do pão e nas orações.',
     referencia: 'Atos dos Apóstolos 2,42',
     clara: false,
+    capa: 'assets/capas/capa-2026-12-21-palomeras-altas-onde-tudo-comecou.webp',
     paragrafos: [
       '1964, barracas de Palomeras Altas, Madri. Kiko Argüello, um jovem pintor, foi viver entre os pobres, numa barraca. Ali conheceu Carmen Hernández. Não foi um plano desenhado num escritório, mas um encontro nascido no meio da pobreza, onde o Evangelho começou a ser anunciado a quem vivia na margem.',
       'No meio daquela pobreza, anunciando o Evangelho, nasceu uma comunidade que começou a viver como os primeiros cristãos. A Palavra escutada, a vida partilhada e a celebração foram formando um povo novo, gente simples que descobria, passo a passo, o que significa ser cristão.',
@@ -242,6 +256,7 @@ const conteudo21Dez = <ArtigoPerfil>[
     citacao: 'A fé vem da escuta, e a escuta, da Palavra de Cristo.',
     referencia: 'Romanos 10,17',
     clara: true,
+    capa: 'assets/capas/capa-2026-12-21-comeca-o-dia-escutando.webp',
     paragrafos: [
       'Começa o dia escutando. Todos os dias, a Liturgia traz a primeira leitura, o salmo e o Evangelho, com o santo do dia. Não é um texto escolhido pelo nosso gosto ou pelo nosso estado de ânimo: é a Palavra que a Igreja inteira escuta naquele dia, na missa do mundo inteiro.',
       'A primeira leitura apresenta a Palavra que a Igreja escuta hoje; o salmo é a resposta do coração, que aprende a rezar com as palavras que Deus mesmo oferece; o Evangelho coloca diante de nós Cristo, centro de toda a escuta. E o santo do dia mostra que essa Palavra, acolhida, produz frutos concretos em vidas reais.',
@@ -258,6 +273,7 @@ const conteudo21Dez = <ArtigoPerfil>[
     citacao: 'Haja luz.',
     referencia: 'Gênesis 1,3',
     clara: false,
+    capa: 'assets/capas/capa-2026-12-21-dabar-nao-e-so-palavra.webp',
     paragrafos: [
       'Dabar não é só “palavra” no dicionário. No Caminho Neocatecumenal há uma catequese sobre o Dabar: na Bíblia, a Palavra de Deus não é um discurso, é um acontecimento. Quando Deus fala, algo acontece; a sua Palavra não apenas informa sobre a realidade, ela a cria e a transforma.',
       'Deus diz “haja luz”, e a luz existe. Deus chama Abraão, e uma história começa. Nos dois casos, a Palavra não fica no ar como uma ideia: ela produz existência, põe uma pessoa a caminho, abre um futuro que antes não estava ali. A Palavra cria, chama e se cumpre.',
@@ -274,6 +290,7 @@ const conteudo21Dez = <ArtigoPerfil>[
     citacao: 'No princípio era a Palavra.',
     referencia: 'João 1,1',
     clara: true,
+    capa: 'assets/capas/capa-2026-12-21-no-principio-era-a-palavra.webp',
     paragrafos: [
       '“No princípio era a Palavra” (Jo 1,1). Dabar, em hebraico, é a Palavra que cria e cumpre: Deus fala, e aquilo que Ele diz acontece. Não é uma ideia bonita, mas uma Palavra viva, que chama, corrige, consola e faz história.',
       'Tudo começa na escuta dessa Palavra. A Liturgia de cada dia, o Caminho Neocatecumenal, a doutrina da Igreja explicada em linguagem simples, a história da Igreja, os santos no dia deles e o combate espiritual de cada dia são caminhos diferentes de uma mesma atitude: deixar que Deus fale primeiro.',

@@ -203,29 +203,44 @@ class Biblia {
   List<({Versiculo versiculo, String normalizado})>? _indiceBusca;
 
   /// Busca por palavras no texto inteiro, sem acento nem caixa.
-  /// Devolve no máximo [limite] versículos e o total encontrado.
+  /// Várias palavras: o versículo precisa ter todas; quem traz a
+  /// frase exata vem primeiro. Devolve no máximo [limite]
+  /// versículos e o total encontrado.
   ({List<Versiculo> versiculos, int total}) buscarTexto(
     String termo, {
     int limite = 200,
   }) {
     final busca = normalizarTexto(termo).trim();
     if (busca.length < 2) return (versiculos: const [], total: 0);
+    final palavras = busca
+        .split(RegExp(r'\s+'))
+        .where((p) => p.length >= 2)
+        .toList();
+    if (palavras.isEmpty) return (versiculos: const [], total: 0);
     _indiceBusca ??= [
       for (final livro in livros)
         for (var c = 1; c <= livro.capitulos.length; c++)
           for (final v in livro.versiculosDoCapitulo(c))
             (versiculo: v, normalizado: normalizarTexto(v.texto)),
     ];
-    final achados = <Versiculo>[];
-    var total = 0;
+    final fraseExata = <Versiculo>[];
+    final todasPalavras = <Versiculo>[];
     for (final item in _indiceBusca!) {
       if (item.normalizado.contains(busca)) {
-        total++;
-        if (achados.length < limite) achados.add(item.versiculo);
+        fraseExata.add(item.versiculo);
+      } else if (palavras.length > 1 &&
+          palavras.every(item.normalizado.contains)) {
+        todasPalavras.add(item.versiculo);
       }
     }
-    return (versiculos: achados, total: total);
+    final achados = [...fraseExata, ...todasPalavras];
+    return (versiculos: achados.take(limite).toList(), total: achados.length);
   }
+
+  /// Índice do livro na ordem da Bíblia (0–45 Antigo Testamento,
+  /// 46–72 Novo), para filtrar a busca por Testamento.
+  int indiceDoLivro(String livroCodigo) =>
+      livros.indexWhere((livro) => livro.codigo == livroCodigo);
 
   /// Resolve uma referência litúrgica ("Jz 13,2-7.24-25a",
   /// "Sl 70(71),3-4a.5-6ab", "Lc 1,5-25"), com o nome do livro

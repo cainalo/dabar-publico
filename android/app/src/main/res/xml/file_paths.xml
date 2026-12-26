@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths>
-    <files-path name="documentos" path="." />
-    <!-- getApplicationDocumentsDirectory() no Android é a pasta
-         app_flutter, irmã de files/ — sem esta raiz o FileProvider
-         lança "Failed to find configured root" e nem o instalador da
-         atualização nem a partilha da arte abrem. -->
-    <files-path name="flutter" path="../app_flutter/" />
-    <cache-path name="cache" path="." />
+    <!-- Só a pasta da atualização: é o único arquivo que o Dabar
+         entrega a outro app (o instalador do Android, com o APK
+         baixado). getApplicationDocumentsDirectory() no Android é
+         a pasta app_flutter, irmã de files/ — daí o ../ .
+         Nada de files/ ou cache/ inteiros: marcações, notas e
+         preferências nunca saem por aqui. -->
+    <files-path name="atualizacao" path="../app_flutter/atualizacao/" />
 </paths>

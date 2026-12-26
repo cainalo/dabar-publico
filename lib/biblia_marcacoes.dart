@@ -331,6 +331,47 @@ class BibliaMarcacoes extends ChangeNotifier {
   }
 }
 
+/// Filtra marcações por palavra (texto, nota, livro ou
+/// referência, sem acento nem caixa) e por cor. Função pura,
+/// para a página de marcações organizar sem recarregar a Bíblia.
+List<MarcacaoVersiculo> filtrarMarcacoes(
+  List<MarcacaoVersiculo> lista, {
+  String busca = '',
+  CorMarcacao? cor,
+}) {
+  final termo = normalizarTexto(busca).trim();
+  return [
+    for (final m in lista)
+      if ((cor == null || m.cor == cor) &&
+          (termo.isEmpty ||
+              normalizarTexto(
+                '${m.texto} ${m.nota} ${m.livroNome} ${m.referencia}',
+              ).contains(termo)))
+        m,
+  ];
+}
+
+/// Agrupa marcações por livro, na ordem em que os livros
+/// aparecem na lista, versículos em ordem de capítulo.
+List<(String, List<MarcacaoVersiculo>)> agruparMarcacoesPorLivro(
+  List<MarcacaoVersiculo> lista,
+) {
+  final grupos = <String, List<MarcacaoVersiculo>>{};
+  for (final m in lista) {
+    grupos.putIfAbsent(m.livroNome, () => []).add(m);
+  }
+  return [
+    for (final entrada in grupos.entries)
+      (
+        entrada.key,
+        entrada.value..sort((a, b) {
+          final capitulo = a.capitulo.compareTo(b.capitulo);
+          return capitulo != 0 ? capitulo : a.numero.compareTo(b.numero);
+        }),
+      ),
+  ];
+}
+
 /// Copia a citação para a área de transferência do sistema.
 Future<void> copiarCitacao(String citacao) =>
     Clipboard.setData(ClipboardData(text: citacao));

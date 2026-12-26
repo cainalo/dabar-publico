@@ -52,27 +52,25 @@ app.*.map.json
 /android/app/signing/
 **/*.keystore
 **/*.jks
+**/*.pem
+**/*.key
 key.properties
+.env
+.env.*
 
 # Prints das novidades materializados pelo CI a partir do b64.
 /assets/novidades/
 
+# Metadados locais de geração de imagem (contêm identificadores
+# internos da ferramenta): nunca vão ao repo nem ao APK. A imagem
+# final entra com o nome definitivo, sem o .json ao lado.
+assets/**/media-generation-*.json
+
 # Artefatos de release gerados no CI/local.
 release-notes.md
-/Dabar.apk
+*.apk
+*.aab
 
 # Conteúdo segurado fora do app (pacote não publicado): não entra
 # no repositório público.
 conteudo-segurado-*.md
-
-# Binários materializados pelo CI/local a partir dos .b64
-# versionados (tool/materializar_binarios.sh): o repositório só
-# recebe UTF-8, então o binário em si nunca entra no git.
-/assets/audio/*.ogg
-/assets/biblia/*.gz
-/assets/capas/*.webp
-/assets/fundo/*.png
-/assets/fundo/*.webp
-/assets/fontes/*.ttf
-/android/app/src/main/res/mipmap-*/ic_launcher.png
-/android/app/src/main/res/drawable-nodpi/ic_launcher_foreground.png

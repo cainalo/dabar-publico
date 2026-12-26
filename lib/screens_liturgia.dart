@@ -432,6 +432,21 @@ class _LiturgiaScreenState extends State<LiturgiaScreen> {
                             _antifonas(l),
                             const SizedBox(height: 12),
                             _reflexao(l),
+                            const SizedBox(height: 16),
+                            BotaoPrincipal(
+                              texto: 'Lectio Divina',
+                              iconeDabar: IconePrincipal.lectio,
+                              cor: ShemaColors.vinho,
+                              altura: 54,
+                              onPressed: () => Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => LectioScreen(
+                                    store: widget.store,
+                                    data: _data,
+                                  ),
+                                ),
+                              ),
+                            ),
                           ],
                         );
                       },

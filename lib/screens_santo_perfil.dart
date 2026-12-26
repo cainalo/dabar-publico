@@ -76,8 +76,12 @@ class HistoriaSantoScreen extends StatefulWidget {
     super.key,
     required this.decoracao,
     this.santoNome,
+    this.store,
   });
   final DecoracaoTempo decoracao;
+
+  /// Para abrir o caminho do santo em passos.
+  final ShemaStore? store;
 
   /// Abre direto neste santo (print/teste); no app vale o do dia.
   final String? santoNome;
@@ -558,6 +562,24 @@ class _HistoriaSantoScreenState extends State<HistoriaSantoScreen> {
                                     ),
                                   ),
                               ],
+                            ),
+                          ),
+                        ],
+                        if (widget.store != null) ...[
+                          const SizedBox(height: 18),
+                          BotaoPrincipal(
+                            texto: 'Caminho do santo',
+                            iconeDabar: IconePrincipal.caminhoSanto,
+                            cor: d.paleta.acento,
+                            altura: 52,
+                            onPressed: () => Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => CaminhoSantoScreen(
+                                  store: widget.store!,
+                                  decoracao: d,
+                                  santoNome: nome,
+                                ),
+                              ),
                             ),
                           ),
                         ],

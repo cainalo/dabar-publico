@@ -43,6 +43,50 @@ import 'theme.dart';
 const urlVersao =
     'https://api.github.com/repos/cainalo/dabar-publico/releases/latest';
 
+/// O APK só pode vir da release oficial deste repositório, por
+/// HTTPS: `github.com/cainalo/dabar-publico/releases/download/
+/// TAG/Dabar.apk`. Qualquer outro endereço — outro site, outro
+/// repositório, outro arquivo, HTTP — é recusado, mesmo que venha
+/// dentro da resposta da API. Quem confere a assinatura e a versão
+/// na instalação é o próprio Android: APK com assinatura
+/// diferente da instalada não instala por cima.
+bool urlDownloadOficial(String url) {
+  final uri = Uri.tryParse(url);
+  if (uri == null || uri.scheme != 'https' || uri.host != 'github.com') {
+    return false;
+  }
+  final partes = uri.pathSegments;
+  return partes.length == 6 &&
+      partes[0] == 'cainalo' &&
+      partes[1] == 'dabar-publico' &&
+      partes[2] == 'releases' &&
+      partes[3] == 'download' &&
+      partes[4].isNotEmpty &&
+      partes[5] == 'Dabar.apk';
+}
+
+/// Endereços para onde o GitHub pode redirecionar o download do
+/// arquivo da release. Redirecionamento para fora desta lista
+/// (ou para HTTP) aborta o download.
+bool redirecionamentoOficial(Uri uri) =>
+    uri.scheme == 'https' &&
+    const {
+      'github.com',
+      'objects.githubusercontent.com',
+      'release-assets.githubusercontent.com',
+    }.contains(uri.host);
+
+/// Imagem de novidade vinda da rede: só do próprio repositório.
+/// Endereço qualquer no corpo da release não vira pedido de rede
+/// (nada de imagem de terceiro rastreando quem abre o app).
+bool imagemNovidadeOficial(String url) {
+  final uri = Uri.tryParse(url);
+  return uri != null &&
+      uri.scheme == 'https' &&
+      uri.host == 'raw.githubusercontent.com' &&
+      uri.path.startsWith('/cainalo/dabar-publico/');
+}
+
 class AtualizacaoInfo {
   const AtualizacaoInfo({
     required this.versao,
@@ -176,18 +220,48 @@ Future<File> baixarApkAtualizacao(
   File destino, {
   void Function(int recebido, int total)? aoProgresso,
 }) async {
+  if (!urlDownloadOficial(url)) {
+    throw const FormatException('endereço de atualização recusado');
+  }
   final parcial = File('${destino.path}.part');
   final cliente = HttpClient()..connectionTimeout = const Duration(seconds: 20);
   try {
-    final requisicao = await cliente.getUrl(Uri.parse(url));
-    requisicao.headers.set('User-Agent', 'Dabar-Android');
-    // followRedirects é o padrão: github.com → arquivo da release.
-    final resposta = await requisicao.close();
-    if (resposta.statusCode != 200) {
-      await resposta.drain<void>();
-      throw HttpException('HTTP ${resposta.statusCode}', uri: Uri.parse(url));
+    // Redirecionamento seguido à mão, só para os endereços
+    // oficiais do GitHub (redirecionamentoOficial).
+    var endereco = Uri.parse(url);
+    HttpClientResponse? resposta;
+    for (var salto = 0; salto < 6; salto++) {
+      final requisicao = await cliente.getUrl(endereco);
+      requisicao.followRedirects = false;
+      requisicao.headers.set('User-Agent', 'Dabar-Android');
+      final r = await requisicao.close();
+      if (r.isRedirect) {
+        final destinoSalto = r.headers.value(HttpHeaders.locationHeader);
+        await r.drain<void>();
+        if (destinoSalto == null) {
+          throw HttpException('redirecionamento sem destino', uri: endereco);
+        }
+        endereco = endereco.resolve(destinoSalto);
+        if (!redirecionamentoOficial(endereco)) {
+          throw const FormatException('redirecionamento recusado');
+        }
+        continue;
+      }
+      resposta = r;
+      break;
+    }
+    if (resposta == null || resposta.statusCode != 200) {
+      await resposta?.drain<void>();
+      throw HttpException('HTTP ${resposta?.statusCode}', uri: Uri.parse(url));
     }
     final total = resposta.contentLength;
+    // Teto de sanidade: atualização de verdade tem dezenas de MB;
+    // arquivo gigante não enche o aparelho.
+    const tetoBytes = 400 * 1024 * 1024;
+    if (total > tetoBytes) {
+      await resposta.drain<void>();
+      throw const FormatException('arquivo de atualização grande demais');
+    }
     var recebido = 0;
     final primeiros = <int>[];
     final saida = parcial.openWrite();
@@ -195,6 +269,9 @@ Future<File> baixarApkAtualizacao(
       await for (final pedaco in resposta) {
         if (primeiros.length < 4) primeiros.addAll(pedaco.take(4));
         recebido += pedaco.length;
+        if (recebido > tetoBytes) {
+          throw const FormatException('arquivo de atualização grande demais');
+        }
         saida.add(pedaco);
         aoProgresso?.call(recebido, total);
       }
@@ -248,7 +325,7 @@ Future<AtualizacaoInfo?> buscarReleasePublicaGithub() async {
         url = mapa['browser_download_url'] as String?;
       }
     }
-    if (url == null) return null;
+    if (url == null || !urlDownloadOficial(url)) return null;
     var novidades = novidadesDaRelease(texto);
     if (novidades.isEmpty) {
       // Reserva: se o corpo da release vier sem novidades, busca
@@ -1232,7 +1309,7 @@ class _ImagemNovidadeState extends State<_ImagemNovidade> {
     // Print de tela em pé: inteiro, sem cortar as bordas. Deitado,
     // preenche a moldura larga com o miolo da tela.
     const ajustePrint = BoxFit.contain;
-    if (caminho.startsWith('https://')) {
+    if (imagemNovidadeOficial(caminho)) {
       return ColoredBox(
         color: ShemaColors.fundoLimpo,
         child: Image.network(
@@ -1286,6 +1363,7 @@ class _ImagemNovidadeState extends State<_ImagemNovidade> {
 /// no GitHub para a prévia.
 Future<Uint8List?> _buscaPrintNovidade(String caminho) async {
   final nome = caminho.split('/').last.replaceAll('.webp', '.b64');
+  if (!RegExp(r'^[a-z0-9-]+\.b64$').hasMatch(nome)) return null;
   // Versão nova: o print vai embutido em base64 e abre sem internet.
   try {
     final embutido = await rootBundle.loadString('assets/novidades_b64/$nome');

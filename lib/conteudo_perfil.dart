@@ -43,9 +43,43 @@ class ArtigoPerfil {
   final String? capa;
   final String data;
 
+  /// Tags de tema para filtro/pesquisa no feed.
+  List<String> get tags => _tagsPorId[id] ?? [secao];
+
   String get capaEfetiva =>
       capa ??
       (clara
           ? 'assets/capas/palavra-clara.webp'
           : 'assets/capas/lamparina-escura.webp');
 }
+
+const _tagsPorId = <String, List<String>>{
+  'presepio-nasceu-numa-gruta': ['Natal', 'Presépio', 'História'],
+  'a-luz-brilha-nas-trevas': ['Natal', 'Combate espiritual', 'Luz'],
+  'de-greccio-para-o-mundo': ['Natal', 'Presépio', 'São Francisco'],
+  'tres-perguntas-exame-de-consciencia': [
+    'Exame',
+    'Combate espiritual',
+    'Noite',
+  ],
+  'que-esta-paz-do-natal-cresca': ['Natal', 'Papa', 'Paz'],
+  'o-tripe-do-caminho': ['Caminho Neocatecumenal', 'Doutrina'],
+  'as-armas-sao-simples': ['Combate espiritual', 'Oração'],
+  'kalenda-e-urbi-et-orbi-natal-2026': ['Natal', 'Papa', 'Liturgia'],
+  '2026-12-21-maria-guardava-no-coracao': ['Maria', 'Oração', 'Natal'],
+  '2026-12-21-exame-de-consciencia-da-noite': [
+    'Exame',
+    'Noite',
+    'Combate espiritual',
+  ],
+  '2026-12-21-primeiros-cristaos': ['História', 'Comunidade'],
+  '2026-12-21-por-que-natal-25-de-dezembro': ['Natal', 'Doutrina', 'História'],
+  '2026-12-21-60-anos-do-caminho': ['Caminho Neocatecumenal', 'História'],
+  '2026-12-21-palomeras-altas-onde-tudo-comecou': [
+    'Caminho Neocatecumenal',
+    'História',
+  ],
+  '2026-12-21-comeca-o-dia-escutando': ['Palavra', 'Oração', 'Manhã'],
+  '2026-12-21-dabar-nao-e-so-palavra': ['Palavra', 'Doutrina'],
+  '2026-12-21-no-principio-era-a-palavra': ['Palavra', 'Natal', 'João'],
+};

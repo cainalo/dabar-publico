@@ -44,7 +44,10 @@ class MainActivity : FlutterActivity() {
                         "partilharImagem" -> {
                             val caminho = chamada.argument<String>("caminho").orEmpty()
                             val texto = chamada.argument<String>("texto").orEmpty()
-                            val arquivo = File(caminho)
+                            val arquivo = arquivoInterno(caminho) ?: run {
+                                resultado.success(false)
+                                return@setMethodCallHandler
+                            }
                             val uri: Uri = FileProvider.getUriForFile(
                                 this,
                                 "$packageName.fileprovider",
@@ -269,8 +272,32 @@ class MainActivity : FlutterActivity() {
      * o app tenta de novo sozinho) ou "erro". Nunca abre navegador
      * nem página externa.
      */
+    /**
+     * Arquivo dentro da área privada do app (canônico, sem `..`
+     * escapando para fora). Fora daí, nada é partilhado nem
+     * instalado por este canal.
+     */
+    private fun arquivoInterno(caminho: String): File? {
+        val arquivo = File(caminho).canonicalFile
+        val raiz = filesDir.parentFile?.canonicalFile ?: return null
+        return if (arquivo.path.startsWith(raiz.path + File.separator)) {
+            arquivo
+        } else {
+            null
+        }
+    }
+
     private fun instalarApk(caminho: String): String {
-        val arquivo = File(caminho)
+        val arquivo = arquivoInterno(caminho)
+        // Só o APK que o próprio Dabar baixou para a pasta de
+        // atualização — nunca um caminho qualquer vindo do Dart.
+        if (arquivo == null ||
+            arquivo.parentFile?.name != "atualizacao" ||
+            !arquivo.name.endsWith(".apk", ignoreCase = true)
+        ) {
+            Log.e("Dabar", "instalarApk: caminho recusado")
+            return "erro"
+        }
         if (!arquivo.exists()) {
             Log.e("Dabar", "instalarApk: arquivo sumiu: $caminho")
             return "erro"

@@ -20,7 +20,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 # assets/<nome>_b64/<arquivo>.b64 -> assets/<nome>/<arquivo>
-for par in audio biblia capas fundo fontes; do
+for par in audio biblia capas fundo fontes marca; do
   mkdir -p "assets/$par"
   for f in "assets/${par}_b64"/*.b64; do
     [ -e "$f" ] || continue
