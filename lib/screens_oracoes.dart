@@ -151,8 +151,7 @@ class _OracoesScreenState extends State<OracoesScreen> {
               ),
               child: Column(
                 children: [
-                  // Sem título com o nome da página no topo (Cainã,
-                  // 25/12/2026 15:37): o terço é o conteúdo, direto.
+                  const Cabecalho(titulo: 'Orações', voltar: false),
                   Expanded(
                     child: deitado
                         ? Row(
@@ -227,11 +226,16 @@ class _HeroiTerco extends StatelessWidget {
     // dois botões estouravam a altura do card.
     final conteudo = Row(
       children: [
-        Image.asset(
-          'assets/fundo/aparecida.png',
-          width: (deitado ? 76 : 104) * 0.82,
-          height: deitado ? 76 : 104,
-          fit: BoxFit.contain,
+        AvatarJogador(
+          estilo: store.perfil.estilo.copyWith(
+            personagem: 'peregrina',
+            cor: 2,
+            roupa: 1,
+            acessorio: 'terco',
+            moldura: 'contas',
+          ),
+          tamanho: deitado ? 76 : 104,
+          animado: true,
         ),
         SizedBox(width: deitado ? 10 : 14),
         Expanded(
@@ -259,7 +263,7 @@ class _HeroiTerco extends StatelessWidget {
               SizedBox(height: deitado ? 8 : 12),
               BotaoPrincipal(
                 texto: continuar ? 'Continuar' : 'Começar',
-                iconeDabar: IconePrincipal.oracoes,
+                icone: Icons.play_arrow,
                 cor: ShemaColors.vinho,
                 altura: deitado ? 46 : 52,
                 onPressed: () => Navigator.of(context).push(
@@ -268,6 +272,8 @@ class _HeroiTerco extends StatelessWidget {
                   ),
                 ),
               ),
+              const SizedBox(height: 8),
+              _BotaoIntencoes(store: store),
             ],
           ),
         ),
@@ -285,6 +291,872 @@ class _HeroiTerco extends StatelessWidget {
       elevacao: estilo == EstiloCardsOracoes.transparente ? .22 : 1,
       padding: EdgeInsets.all(deitado ? 14 : 16),
       child: conteudo,
+    );
+  }
+}
+
+/// Botão das intenções do terço, fora do terço, na página de
+/// Orações: o que ele anota aqui aparece depois do primeiro
+/// mistério, em todo terço, até marcar como já foi ou excluir.
+class _BotaoIntencoes extends StatelessWidget {
+  const _BotaoIntencoes({required this.store});
+
+  final ShemaStore store;
+
+  @override
+  Widget build(BuildContext context) {
+    final ativas = store.perfil.intencoesAtivas.length;
+    return Vidro(
+      raio: BorderRadius.circular(999),
+      elevacao: .8,
+      child: TextButton.icon(
+        icon: const Icon(Icons.favorite, size: 22),
+        label: Text(
+          ativas == 0 ? 'Minhas intenções' : 'Minhas intenções · $ativas',
+          style: const TextStyle(fontWeight: FontWeight.w900),
+        ),
+        style: TextButton.styleFrom(
+          foregroundColor: ShemaColors.douradoClaro,
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        ),
+        onPressed: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => IntencoesTercoScreen(store: store),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CategoriaIntencao {
+  const _CategoriaIntencao(this.id, this.nome, this.icone, this.cor);
+
+  final String id;
+  final String nome;
+  final IconData icone;
+  final Color cor;
+
+  String get imagem => 'assets/intencoes/$id.webp';
+}
+
+const _categoriasIntencao = <_CategoriaIntencao>[
+  _CategoriaIntencao('familia', 'Família', Icons.home, ShemaColors.vinho),
+  _CategoriaIntencao('saude', 'Saúde', Icons.favorite, ShemaColors.oliva),
+  _CategoriaIntencao(
+    'fe',
+    'Fé e conversão',
+    Icons.local_fire_department,
+    ShemaColors.dourado,
+  ),
+  _CategoriaIntencao(
+    'trabalho-estudos',
+    'Trabalho e estudos',
+    Icons.menu_book,
+    ShemaColors.ceu,
+  ),
+  _CategoriaIntencao(
+    'comunidade',
+    'Comunidade',
+    Icons.groups,
+    ShemaColors.terracota,
+  ),
+  _CategoriaIntencao(
+    'gratidao',
+    'Gratidão',
+    Icons.wb_sunny,
+    ShemaColors.dourado,
+  ),
+  _CategoriaIntencao(
+    'almas',
+    'Almas',
+    Icons.nightlight_round,
+    Color(0xFF9B8CFF),
+  ),
+  _CategoriaIntencao(
+    'paz-protecao',
+    'Paz e proteção',
+    Icons.shield,
+    ShemaColors.azul,
+  ),
+];
+
+const _coresIntencao = <Color>[
+  ShemaColors.dourado,
+  ShemaColors.vinho,
+  ShemaColors.ceu,
+  ShemaColors.oliva,
+  ShemaColors.terracota,
+  Color(0xFF9B8CFF),
+];
+
+_CategoriaIntencao _categoriaIntencao(String id) => _categoriasIntencao
+    .firstWhere((c) => c.id == id, orElse: () => _categoriasIntencao.first);
+
+String _imagemIntencao(String id) =>
+    'assets/intencoes/${_categoriaIntencao(id).id}.webp';
+
+/// Feed das intenções: cartões grandes com imagem, categoria e cor,
+/// para anotar e personalizar. As ativas continuam aparecendo no
+/// terço depois do primeiro mistério, até marcar como já foi.
+class IntencoesTercoScreen extends StatefulWidget {
+  const IntencoesTercoScreen({super.key, required this.store});
+
+  final ShemaStore store;
+
+  @override
+  State<IntencoesTercoScreen> createState() => _IntencoesTercoScreenState();
+}
+
+class _IntencoesTercoScreenState extends State<IntencoesTercoScreen> {
+  String _filtro = 'todas';
+
+  /// Mesma regra dos Cantos: filtros escondidos, botão redondo
+  /// embaixo à esquerda mostra/esconde no topo abaixo do título.
+  bool _filtrosVisiveis = false;
+
+  Future<void> _abrirEditor([IntencaoTerco? intencao]) async {
+    final guardou = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
+        builder: (_) =>
+            _EditorIntencaoScreen(store: widget.store, intencao: intencao),
+      ),
+    );
+    if (guardou == true && mounted) setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tamanho = MediaQuery.sizeOf(context);
+    final deitado = tamanho.width > tamanho.height;
+    final todas = widget.store.perfil.intencoesTerco;
+    final visiveis = [
+      for (final intencao in todas)
+        if (_filtro == 'todas' || intencao.categoria == _filtro) intencao,
+    ];
+
+    Widget cartao(IntencaoTerco intencao) => _CartaoIntencao(
+      intencao: intencao,
+      compacto: deitado,
+      onFeita: () {
+        intencao.feita = !intencao.feita;
+        widget.store.atualizar();
+        setState(() {});
+      },
+      onEditar: () => _abrirEditor(intencao),
+      onExcluir: () {
+        todas.remove(intencao);
+        widget.store.atualizar();
+        setState(() {});
+      },
+    );
+
+    return Scaffold(
+      body: FundoShema(
+        corCeu: ShemaColors.pastelVinho,
+        seguroTopo: false,
+        child: Stack(
+          children: [
+            RolagemFlutuante(
+              // Respiro entre categorias e o primeiro cartão:
+              // nada grudado nem cortado parado (Cainã).
+              respiroTopo: 16,
+              folgaTopoInicial: 260,
+              topo: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Cabecalho(
+                    titulo: 'Minhas intenções',
+                    acao: IconButton(
+                      key: const ValueKey('nova-intencao'),
+                      icon: const Icon(Icons.add_circle, size: 32),
+                      tooltip: 'Nova intenção',
+                      color: ShemaColors.douradoClaro,
+                      onPressed: () => _abrirEditor(),
+                    ),
+                  ),
+                  // Categorias escondidas até tocar no botão redondo
+                  // embaixo à esquerda; aparecem no topo, em UMA
+                  // linha com rolagem horizontal.
+                  if (_filtrosVisiveis)
+                    FiltrosUmaLinha(
+                      children: [
+                        _FiltroIntencao(
+                          rotulo: 'Todas',
+                          icone: Icons.favorite,
+                          cor: ShemaColors.dourado,
+                          selecionado: _filtro == 'todas',
+                          onTap: () => setState(() => _filtro = 'todas'),
+                        ),
+                        for (final categoria in _categoriasIntencao)
+                          _FiltroIntencao(
+                            key: ValueKey('filtro-${categoria.id}'),
+                            rotulo: categoria.nome,
+                            icone: categoria.icone,
+                            cor: categoria.cor,
+                            selecionado: _filtro == categoria.id,
+                            onTap: () => setState(() => _filtro = categoria.id),
+                          ),
+                      ],
+                    ),
+                ],
+              ),
+              builder: (context, folgaTopo, folgaBase) => visiveis.isEmpty
+                  ? _FeedIntencoesVazio(onNova: () => _abrirEditor())
+                  : deitado
+                  ? GridView.builder(
+                      padding: EdgeInsets.fromLTRB(
+                        18,
+                        folgaTopo,
+                        18,
+                        folgaBarraInferior,
+                      ),
+                      gridDelegate:
+                          const SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: 2,
+                            crossAxisSpacing: 16,
+                            mainAxisSpacing: 16,
+                            mainAxisExtent: 438,
+                          ),
+                      itemCount: visiveis.length,
+                      itemBuilder: (_, i) => cartao(visiveis[i]),
+                    )
+                  : ListView.separated(
+                      padding: EdgeInsets.fromLTRB(
+                        18,
+                        folgaTopo,
+                        18,
+                        folgaBarraInferior,
+                      ),
+                      itemCount: visiveis.length,
+                      separatorBuilder: (_, _) => const SizedBox(height: 18),
+                      itemBuilder: (_, i) => cartao(visiveis[i]),
+                    ),
+            ),
+            Positioned(
+              left: 18,
+              bottom: baseBotoesFlutuantes,
+              child: BotaoFiltrosRedondo(
+                visiveis: _filtrosVisiveis,
+                onTap: () =>
+                    setState(() => _filtrosVisiveis = !_filtrosVisiveis),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _FiltroIntencao extends StatelessWidget {
+  const _FiltroIntencao({
+    super.key,
+    required this.rotulo,
+    required this.icone,
+    required this.cor,
+    required this.selecionado,
+    required this.onTap,
+  });
+
+  final String rotulo;
+  final IconData icone;
+  final Color cor;
+  final bool selecionado;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    // A tag ocupa a coluna inteira da fileira simétrica, com o
+    // conteúdo centrado; o FittedBox só encolhe o rótulo longo
+    // (Trabalho e estudos) em vez de cortar.
+    return Material(
+      color: selecionado
+          ? cor
+          : ShemaColors.superficieLimpa.withValues(alpha: .88),
+      borderRadius: BorderRadius.circular(999),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(999),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  icone,
+                  size: 19,
+                  color: selecionado ? corTextoSobre(cor) : cor,
+                ),
+                const SizedBox(width: 7),
+                Text(
+                  rotulo,
+                  maxLines: 1,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w900,
+                    color: selecionado
+                        ? corTextoSobre(cor)
+                        : ShemaColors.marfim,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _FeedIntencoesVazio extends StatelessWidget {
+  const _FeedIntencoesVazio({required this.onNova});
+
+  final VoidCallback onNova;
+
+  @override
+  Widget build(BuildContext context) {
+    final deitado =
+        MediaQuery.sizeOf(context).width > MediaQuery.sizeOf(context).height;
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.only(bottom: folgaBarraInferior),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(28),
+              child: Image.asset(
+                'assets/intencoes/fe.webp',
+                width: deitado ? 300 : 330,
+                height: deitado ? 190 : 300,
+                fit: BoxFit.cover,
+              ),
+            ),
+            const SizedBox(height: 18),
+            Text(
+              'Nenhuma intenção aqui',
+              textAlign: TextAlign.center,
+              style: estiloTitulo(26),
+            ),
+            const SizedBox(height: 16),
+            SizedBox(
+              width: 250,
+              child: BotaoPrincipal(
+                texto: 'Nova intenção',
+                icone: Icons.add,
+                cor: ShemaColors.vinho,
+                onPressed: onNova,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Cartão grande da intenção: imagem, selo da categoria, faixa na
+/// cor escolhida, texto em serifada e ações. Já foi deixa a
+/// imagem em cinza, o texto riscado e o selo no canto.
+class _CartaoIntencao extends StatelessWidget {
+  const _CartaoIntencao({
+    required this.intencao,
+    this.compacto = false,
+    this.alturaImagem,
+    this.mostrarAcoes = true,
+    this.onFeita,
+    this.onEditar,
+    this.onExcluir,
+  });
+
+  final IntencaoTerco intencao;
+  final bool compacto;
+  final double? alturaImagem;
+  final bool mostrarAcoes;
+  final VoidCallback? onFeita;
+  final VoidCallback? onEditar;
+  final VoidCallback? onExcluir;
+
+  @override
+  Widget build(BuildContext context) {
+    final categoria = _categoriaIntencao(intencao.categoria);
+    final cor =
+        _coresIntencao[intencao.cor.clamp(0, _coresIntencao.length - 1)];
+    final feita = intencao.feita;
+    Widget imagem = Image.asset(
+      _imagemIntencao(intencao.imagem),
+      height: alturaImagem ?? (compacto ? 190 : 235),
+      width: double.infinity,
+      fit: BoxFit.cover,
+    );
+    if (feita) {
+      imagem = ColorFiltered(
+        colorFilter: const ColorFilter.matrix([
+          .2126, .7152, .0722, 0, 0, //
+          .2126, .7152, .0722, 0, 0, //
+          .2126, .7152, .0722, 0, 0, //
+          0, 0, 0, 1, 0,
+        ]),
+        child: imagem,
+      );
+    }
+    Widget selo(IconData icone, String texto) => Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      decoration: BoxDecoration(
+        color: cor,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icone, size: 19, color: corTextoSobre(cor)),
+          const SizedBox(width: 7),
+          Text(
+            texto,
+            style: TextStyle(
+              fontWeight: FontWeight.w900,
+              color: corTextoSobre(cor),
+            ),
+          ),
+        ],
+      ),
+    );
+    Widget acao(
+      IconData icone,
+      String texto,
+      VoidCallback? onTap, {
+      bool destaque = false,
+    }) => Material(
+      color: destaque
+          ? cor
+          : Color.lerp(ShemaColors.superficieLimpa, cor, .28)!,
+      borderRadius: BorderRadius.circular(999),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(999),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                icone,
+                size: 20,
+                color: destaque ? corTextoSobre(cor) : ShemaColors.marfim,
+              ),
+              const SizedBox(width: 8),
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    texto,
+                    maxLines: 1,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w900,
+                      color: destaque ? corTextoSobre(cor) : ShemaColors.marfim,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(28),
+      child: Container(
+        color: ShemaColors.superficieLimpa,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Stack(
+              children: [
+                imagem,
+                Positioned(
+                  left: 16,
+                  bottom: 14,
+                  child: selo(categoria.icone, categoria.nome),
+                ),
+                if (feita)
+                  Positioned(
+                    right: 16,
+                    top: 14,
+                    child: selo(Icons.check_circle, 'Já foi'),
+                  ),
+              ],
+            ),
+            Container(height: 4, color: cor),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
+              child: Column(
+                children: [
+                  Text(
+                    intencao.texto.trim().isEmpty
+                        ? 'Sua intenção'
+                        : intencao.texto.trim(),
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontFamily: 'ShemaSerif',
+                      fontSize: compacto ? 22 : 26,
+                      fontWeight: FontWeight.w700,
+                      height: 1.25,
+                      color: feita ? ShemaColors.areia : ShemaColors.marfim,
+                      decoration: feita
+                          ? TextDecoration.lineThrough
+                          : TextDecoration.none,
+                    ),
+                  ),
+                  if (mostrarAcoes) ...[
+                    const SizedBox(height: 18),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: acao(
+                            feita ? Icons.undo : Icons.check_circle_outline,
+                            feita ? 'Desmarcar' : 'Já foi',
+                            onFeita,
+                            destaque: !feita,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: acao(
+                            Icons.palette_outlined,
+                            'Personalizar',
+                            onEditar,
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: 'Excluir intenção',
+                          icon: const Icon(Icons.delete_outline),
+                          color: ShemaColors.douradoClaro,
+                          onPressed: onExcluir,
+                        ),
+                      ],
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _MiniaturaImagemIntencao extends StatelessWidget {
+  const _MiniaturaImagemIntencao({
+    required this.opcao,
+    required this.selecionada,
+    required this.onTap,
+  });
+
+  final _CategoriaIntencao opcao;
+  final bool selecionada;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      selected: selecionada,
+      label: 'Imagem ${opcao.nome}',
+      child: GestureDetector(
+        key: ValueKey('imagem-${opcao.id}'),
+        onTap: onTap,
+        child: Container(
+          height: 118,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: selecionada ? ShemaColors.dourado : Colors.transparent,
+              width: 3,
+            ),
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(17),
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                Image.asset(opcao.imagem, fit: BoxFit.cover),
+                if (selecionada)
+                  Positioned(
+                    right: 8,
+                    top: 8,
+                    child: Container(
+                      padding: const EdgeInsets.all(4),
+                      decoration: const BoxDecoration(
+                        color: ShemaColors.dourado,
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.check,
+                        size: 17,
+                        color: ShemaColors.tinta,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Editor do cartão: prévia ao vivo, texto, categoria, imagem e
+/// cor. Guardar devolve `true` para o feed se atualizar.
+class _EditorIntencaoScreen extends StatefulWidget {
+  const _EditorIntencaoScreen({required this.store, this.intencao});
+
+  final ShemaStore store;
+  final IntencaoTerco? intencao;
+
+  @override
+  State<_EditorIntencaoScreen> createState() => _EditorIntencaoScreenState();
+}
+
+class _EditorIntencaoScreenState extends State<_EditorIntencaoScreen> {
+  late final TextEditingController _controlador = TextEditingController(
+    text: widget.intencao?.texto ?? '',
+  );
+  late String _categoria = widget.intencao?.categoria ?? 'familia';
+  late String _imagem = widget.intencao?.imagem ?? _categoria;
+  late int _cor = widget.intencao?.cor ?? 0;
+  bool _semTexto = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _controlador.addListener(_aoDigitar);
+  }
+
+  void _aoDigitar() {
+    if (mounted) setState(() => _semTexto = false);
+  }
+
+  @override
+  void dispose() {
+    _controlador.removeListener(_aoDigitar);
+    _controlador.dispose();
+    super.dispose();
+  }
+
+  IntencaoTerco get _previa => IntencaoTerco(
+    texto: _controlador.text,
+    feita: widget.intencao?.feita ?? false,
+    categoria: _categoria,
+    imagem: _imagem,
+    cor: _cor,
+  );
+
+  void _guardar() {
+    final texto = _controlador.text.trim();
+    if (texto.isEmpty) {
+      setState(() => _semTexto = true);
+      return;
+    }
+    final existente = widget.intencao;
+    if (existente == null) {
+      widget.store.perfil.intencoesTerco.insert(
+        0,
+        IntencaoTerco(
+          texto: texto,
+          categoria: _categoria,
+          imagem: _imagem,
+          cor: _cor,
+        ),
+      );
+    } else {
+      existente
+        ..texto = texto
+        ..categoria = _categoria
+        ..imagem = _imagem
+        ..cor = _cor;
+    }
+    widget.store.atualizar();
+    Navigator.of(context).pop(true);
+  }
+
+  Widget _tituloSecao(String texto) => Padding(
+    padding: const EdgeInsets.only(top: 24, bottom: 12),
+    child: Align(
+      alignment: Alignment.centerLeft,
+      child: Text(texto, style: estiloTitulo(24)),
+    ),
+  );
+
+  Widget _controles() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Vidro(
+          raio: BorderRadius.circular(28),
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+          child: TextField(
+            key: const ValueKey('campo-intencao'),
+            controller: _controlador,
+            minLines: 3,
+            maxLines: 5,
+            textInputAction: TextInputAction.newline,
+            decoration: InputDecoration(
+              hintText: 'Escreva sua intenção',
+              border: InputBorder.none,
+              errorText: _semTexto ? 'Escreva a intenção' : null,
+            ),
+            style: const TextStyle(
+              fontSize: 19,
+              height: 1.35,
+              fontWeight: FontWeight.w700,
+              color: ShemaColors.marfim,
+            ),
+          ),
+        ),
+        _tituloSecao('Categoria'),
+        // Tags simétricas preenchendo a largura antes de quebrar.
+        TagsSimetricas(
+          larguraMinima: 132,
+          children: [
+            for (final categoria in _categoriasIntencao)
+              _FiltroIntencao(
+                key: ValueKey('categoria-${categoria.id}'),
+                rotulo: categoria.nome,
+                icone: categoria.icone,
+                cor: categoria.cor,
+                selecionado: _categoria == categoria.id,
+                onTap: () => setState(() {
+                  _categoria = categoria.id;
+                  _imagem = categoria.id;
+                }),
+              ),
+          ],
+        ),
+        _tituloSecao('Imagem'),
+        TagsSimetricas(
+          larguraMinima: 72,
+          espaco: 11,
+          espacoFileiras: 11,
+          children: [
+            for (var i = 0; i < _categoriasIntencao.length; i++)
+              _MiniaturaImagemIntencao(
+                opcao: _categoriasIntencao[i],
+                selecionada: _imagem == _categoriasIntencao[i].id,
+                onTap: () =>
+                    setState(() => _imagem = _categoriasIntencao[i].id),
+              ),
+          ],
+        ),
+        _tituloSecao('Cor'),
+        TagsSimetricas(
+          larguraMinima: 46,
+          espaco: 10,
+          children: [
+            for (var i = 0; i < _coresIntencao.length; i++)
+              Semantics(
+                button: true,
+                label: 'Cor ${i + 1}',
+                child: GestureDetector(
+                  key: ValueKey('cor-intencao-$i'),
+                  onTap: () => setState(() => _cor = i),
+                  child: Center(
+                    child: Container(
+                      width: 46,
+                      height: 46,
+                      decoration: BoxDecoration(
+                        color: _coresIntencao[i],
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: _cor == i
+                              ? ShemaColors.marfim
+                              : Colors.transparent,
+                          width: 3,
+                        ),
+                      ),
+                      child: _cor == i
+                          ? Icon(
+                              Icons.check,
+                              color: corTextoSobre(_coresIntencao[i]),
+                            )
+                          : null,
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tamanho = MediaQuery.sizeOf(context);
+    final deitado = tamanho.width > tamanho.height;
+    return Scaffold(
+      body: FundoShema(
+        corCeu: ShemaColors.pastelVinho,
+        seguroTopo: false,
+        child: RolagemFlutuante(
+          folgaTopoInicial: 90,
+          folgaBaseInicial: 110,
+          topo: Cabecalho(
+            titulo: widget.intencao == null
+                ? 'Nova intenção'
+                : 'Personalizar intenção',
+          ),
+          base: BotaoPrincipal(
+            texto: 'Guardar intenção',
+            icone: Icons.favorite,
+            cor: ShemaColors.vinho,
+            onPressed: _guardar,
+          ),
+          builder: (context, folgaTopo, folgaBase) => deitado
+              ? Padding(
+                  padding: EdgeInsets.fromLTRB(18, folgaTopo, 18, 0),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        flex: 5,
+                        child: SingleChildScrollView(
+                          padding: EdgeInsets.only(bottom: folgaBase),
+                          child: _CartaoIntencao(
+                            intencao: _previa,
+                            compacto: true,
+                            alturaImagem: 116,
+                            mostrarAcoes: false,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 20),
+                      Expanded(
+                        flex: 6,
+                        child: SingleChildScrollView(
+                          padding: EdgeInsets.only(bottom: folgaBase),
+                          child: _controles(),
+                        ),
+                      ),
+                    ],
+                  ),
+                )
+              : ListView(
+                  padding: EdgeInsets.fromLTRB(18, folgaTopo, 18, folgaBase),
+                  children: [
+                    _CartaoIntencao(intencao: _previa, mostrarAcoes: false),
+                    const SizedBox(height: 20),
+                    _controles(),
+                  ],
+                ),
+        ),
+      ),
     );
   }
 }
@@ -307,7 +1179,8 @@ class _CardOracao extends StatelessWidget {
     final conteudo = LayoutBuilder(
       builder: (context, limites) {
         final compacto = limites.maxHeight < 130;
-        return Center(
+        return FittedBox(
+          fit: BoxFit.scaleDown,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
@@ -315,7 +1188,7 @@ class _CardOracao extends StatelessWidget {
               SimboloOracao(
                 simbolo: oracao.simbolo,
                 cor: cor,
-                tamanho: compacto ? 30 : 56,
+                tamanho: compacto ? 23 : 42,
               ),
               SizedBox(height: compacto ? 3 : 7),
               FittedBox(
@@ -332,7 +1205,7 @@ class _CardOracao extends StatelessWidget {
                   oracao.tituloLatim,
                   maxLines: 1,
                   style: TextStyle(
-                    fontSize: compacto ? 14.5 : 15,
+                    fontSize: compacto ? 11 : 14,
                     fontWeight: FontWeight.w800,
                     color: Color.lerp(cor, ShemaColors.marfim, .35),
                   ),
@@ -824,11 +1697,13 @@ class _OracaoScreenState extends State<OracaoScreen> {
                 children: [
                   Cabecalho(
                     titulo: widget.oracao.titulo,
-                    acao: Image.asset(
-                      'assets/fundo/aparecida.png',
-                      width: (38) * 0.82,
-                      height: 38,
-                      fit: BoxFit.contain,
+                    acao: AvatarJogador(
+                      estilo: widget.store.perfil.estilo.copyWith(
+                        personagem: perfilVozPorId(
+                          widget.store.perfil.vozPerfil,
+                        ).personagem,
+                      ),
+                      tamanho: 38,
                     ),
                   ),
                   if (!deitado) ...[
@@ -977,11 +1852,13 @@ class _VozesScreenState extends State<VozesScreen> {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Image.asset(
-                  'assets/fundo/aparecida.png',
-                  width: (deitado ? 64 : 104) * 0.82,
-                  height: deitado ? 64 : 104,
-                  fit: BoxFit.contain,
+                AvatarJogador(
+                  estilo: widget.store.perfil.estilo.copyWith(
+                    personagem: perfil.personagem,
+                    acessorio: 'terco',
+                    moldura: 'arco',
+                  ),
+                  tamanho: deitado ? 64 : 104,
                 ),
                 const SizedBox(height: 4),
                 Text(
@@ -989,6 +1866,14 @@ class _VozesScreenState extends State<VozesScreen> {
                   style: const TextStyle(
                     fontWeight: FontWeight.w900,
                     fontSize: 17,
+                  ),
+                ),
+                Text(
+                  perfil.descricao,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13,
+                    color: ShemaColors.areia,
                   ),
                 ),
                 if (perfil.id == selecionado.id)
@@ -1003,6 +1888,7 @@ class _VozesScreenState extends State<VozesScreen> {
   @override
   Widget build(BuildContext context) {
     final deitado = MediaQuery.sizeOf(context).height < 520;
+    final perfil = perfilVozPorId(widget.store.perfil.vozPerfil);
     final controles = Column(
       children: [
         _SegmentoIdioma(
@@ -1057,11 +1943,14 @@ class _VozesScreenState extends State<VozesScreen> {
                             child: Column(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                Image.asset(
-                                  'assets/fundo/aparecida.png',
-                                  width: (96) * 0.82,
-                                  height: 96,
-                                  fit: BoxFit.contain,
+                                AvatarJogador(
+                                  estilo: widget.store.perfil.estilo.copyWith(
+                                    personagem: perfil.personagem,
+                                    acessorio: 'terco',
+                                    moldura: 'arco',
+                                  ),
+                                  tamanho: 96,
+                                  animado: true,
                                 ),
                                 const SizedBox(height: 10),
                               ],
@@ -1071,11 +1960,14 @@ class _VozesScreenState extends State<VozesScreen> {
                       )
                     : Column(
                         children: [
-                          Image.asset(
-                            'assets/fundo/aparecida.png',
-                            width: (112) * 0.82,
-                            height: 112,
-                            fit: BoxFit.contain,
+                          AvatarJogador(
+                            estilo: widget.store.perfil.estilo.copyWith(
+                              personagem: perfil.personagem,
+                              acessorio: 'terco',
+                              moldura: 'arco',
+                            ),
+                            tamanho: 112,
+                            animado: true,
                           ),
                           const SizedBox(height: 10),
                           Expanded(child: _perfis(false)),
@@ -1316,11 +2208,17 @@ class _TercoInicioScreenState extends State<TercoInicioScreen> {
                                 child: Column(
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
-                                    Image.asset(
-                                      'assets/fundo/aparecida.png',
-                                      width: (104) * 0.82,
-                                      height: 104,
-                                      fit: BoxFit.contain,
+                                    AvatarJogador(
+                                      estilo: widget.store.perfil.estilo
+                                          .copyWith(
+                                            personagem: 'peregrina',
+                                            cor: 2,
+                                            roupa: 1,
+                                            acessorio: 'terco',
+                                            moldura: 'contas',
+                                          ),
+                                      tamanho: 104,
+                                      animado: true,
                                     ),
                                     const SizedBox(height: 10),
                                     Text(
@@ -1346,11 +2244,16 @@ class _TercoInicioScreenState extends State<TercoInicioScreen> {
                           )
                         : Column(
                             children: [
-                              Image.asset(
-                                'assets/fundo/aparecida.png',
-                                width: (118) * 0.82,
-                                height: 118,
-                                fit: BoxFit.contain,
+                              AvatarJogador(
+                                estilo: widget.store.perfil.estilo.copyWith(
+                                  personagem: 'peregrina',
+                                  cor: 2,
+                                  roupa: 1,
+                                  acessorio: 'terco',
+                                  moldura: 'contas',
+                                ),
+                                tamanho: 118,
+                                animado: true,
                               ),
                               const SizedBox(height: 8),
                               Text(_conjunto.titulo, style: estiloTitulo(27)),
@@ -1415,7 +2318,10 @@ class TercoScreen extends StatefulWidget {
 }
 
 class _TercoScreenState extends State<TercoScreen> {
-  late final List<PassoTerco> _passos = passosDoTerco(widget.conjunto);
+  late final List<PassoTerco> _passos = passosDoTerco(
+    widget.conjunto,
+    intencoes: widget.store.perfil.intencoesAtivas,
+  );
   late int _passo = widget.passoInicial.clamp(0, _passos.length);
   late IdiomaOracao _idioma = widget.idioma;
   bool _falando = false;
@@ -1806,10 +2712,64 @@ class _TercoScreenState extends State<TercoScreen> {
     unawaited(_voz.parar());
   }
 
+  Widget _intencoesNoMeio(bool deitado, double largura) {
+    final passo = _atual;
+    final linhas = passo.textoEm(_idioma).split('\n');
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: SizedBox(
+        width: largura,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                passo.tituloEm(_idioma),
+                maxLines: 1,
+                textAlign: TextAlign.center,
+                style: estiloTituloOracaoTerco(deitado ? 25 : 30),
+              ),
+            ),
+            SizedBox(height: deitado ? 12 : 16),
+            for (final linha in linhas)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Padding(
+                      padding: EdgeInsets.only(top: 4),
+                      child: Icon(
+                        Icons.favorite,
+                        size: 20,
+                        color: ShemaColors.douradoClaro,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        linha,
+                        textAlign: TextAlign.justify,
+                        style: estiloTextoOracaoTerco(deitado ? 17 : 20),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _oracaoNoMeio(bool deitado, double largura) {
     final passo = _atual;
     if (passo.tipo == TipoPassoTerco.misterio) {
       return _misterioNoMeio(deitado, largura);
+    }
+    if (passo.tipo == TipoPassoTerco.intencoes) {
+      return _intencoesNoMeio(deitado, largura);
     }
     final texto = passo.textoEm(_idioma);
     // Largura quase toda de dentro da volta, sem encostar nas
@@ -2173,11 +3133,16 @@ class _TercoScreenState extends State<TercoScreen> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Image.asset(
-            'assets/fundo/aparecida.png',
-            width: (150) * 0.82,
-            height: 150,
-            fit: BoxFit.contain,
+          AvatarJogador(
+            estilo: widget.store.perfil.estilo.copyWith(
+              personagem: 'peregrina',
+              cor: 2,
+              roupa: 1,
+              acessorio: 'terco',
+              moldura: 'contas',
+            ),
+            tamanho: 150,
+            animado: true,
           ),
           const SizedBox(height: 16),
           Text('Amém', style: estiloTituloOracaoTerco(42)),

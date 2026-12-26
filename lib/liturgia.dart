@@ -1036,20 +1036,20 @@ LiturgiaDia liturgiaDoDia([DateTime? data]) {
   var semana = 1;
   var titulo = '';
   var cor = 'Verde';
-  var imagem = 'assets/capas/palavra-clara.webp';
+  var imagem = 'assets/capas/album.webp';
 
   if (!d.isBefore(advento) && d.isBefore(natal)) {
     tempo = 'Advento';
     semana = _diferenca(d, advento) ~/ 7 + 1;
     cor = semana == 3 && domingo ? 'Roxo (rosa permitido)' : 'Roxo';
-    imagem = 'assets/capas/porta-clara.webp';
+    imagem = 'assets/capas/advento.webp';
     titulo = domingo
         ? '${ordinal[semana - 1]} Domingo do Advento${semana == 3 ? ' (Gaudete)' : ''}'
         : '${diaNome()} da ${semanaNome(semana)} do Advento';
   } else if (!d.isBefore(natal) || (d.month == 1 && !d.isAfter(batismo))) {
     tempo = 'Tempo do Natal';
     cor = 'Branco';
-    imagem = 'assets/capas/belem-escura.webp';
+    imagem = 'assets/capas/home.webp';
     if (d.month == 12 && d.day == 25) {
       titulo = 'Natal do Senhor';
     } else if (d == _sagradaFamilia(d.year) ||
@@ -1069,7 +1069,7 @@ LiturgiaDia liturgiaDoDia([DateTime? data]) {
   } else if (!d.isBefore(cinzas) && d.isBefore(_somar(pascoa, -3))) {
     tempo = 'Quaresma';
     cor = 'Roxo';
-    imagem = 'assets/capas/lamparina-escura.webp';
+    imagem = 'assets/capas/preparacao.webp';
     final primeiroDomingo = _somar(pascoa, -42);
     if (d.isBefore(primeiroDomingo)) {
       titulo = d == cinzas
@@ -1092,7 +1092,7 @@ LiturgiaDia liturgiaDoDia([DateTime? data]) {
     }
   } else if (!d.isBefore(_somar(pascoa, -3)) && d.isBefore(pascoa)) {
     tempo = 'Tríduo Pascal';
-    imagem = 'assets/capas/lamparina-escura.webp';
+    imagem = 'assets/capas/preparacao.webp';
     if (d == _somar(pascoa, -3)) {
       titulo = 'Quinta-feira Santa — Missa da Ceia do Senhor';
       cor = 'Branco';
@@ -1106,7 +1106,7 @@ LiturgiaDia liturgiaDoDia([DateTime? data]) {
   } else if (!d.isBefore(pascoa) && !d.isAfter(pentecostes)) {
     tempo = 'Tempo Pascal';
     cor = 'Branco';
-    imagem = 'assets/capas/belem-escura.webp';
+    imagem = 'assets/capas/home.webp';
     semana = _diferenca(d, pascoa) ~/ 7 + 1;
     if (d == pascoa) {
       titulo = 'Domingo da Páscoa da Ressurreição';
@@ -1126,7 +1126,7 @@ LiturgiaDia liturgiaDoDia([DateTime? data]) {
   } else {
     tempo = 'Tempo Comum';
     cor = 'Verde';
-    imagem = 'assets/capas/palavra-clara.webp';
+    imagem = 'assets/capas/album.webp';
     if (d.isBefore(cinzas)) {
       // Batismo em segunda (Epifania em 7/8 de janeiro): o domingo
       // seguinte já é o 2º do Tempo Comum.

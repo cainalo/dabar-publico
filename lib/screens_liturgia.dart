@@ -13,8 +13,14 @@ part of 'screens.dart';
 // ---------------------------------------------------------------------------
 
 class LiturgiaScreen extends StatefulWidget {
-  const LiturgiaScreen({super.key, required this.store, this.data});
+  const LiturgiaScreen({
+    super.key,
+    required this.store,
+    this.sessao,
+    this.data,
+  });
   final ShemaStore store;
+  final SalaSessao? sessao;
 
   /// Só para teste e print; no app começa em hoje.
   final DateTime? data;
@@ -111,11 +117,11 @@ class _LiturgiaScreenState extends State<LiturgiaScreen> {
           spacing: 8,
           runSpacing: 8,
           children: [
-            Selo(texto: l.tempo, iconeDabar: IconePrincipal.chama),
-            Selo(texto: 'Cor ${l.cor}', cor: cor),
+            Selo(texto: l.tempo, icone: Icons.wb_sunny),
+            Selo(texto: 'Cor ${l.cor}', cor: cor, icone: Icons.circle),
             Selo(
               texto: 'Ano ${l.cicloDominical} · semana ${l.cicloSemanal}',
-              iconeDabar: IconePrincipal.ampulheta,
+              icone: Icons.calendar_month,
             ),
           ],
         ),
@@ -146,11 +152,7 @@ class _LiturgiaScreenState extends State<LiturgiaScreen> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const IconePrincipalDesenho(
-                  icone: IconePrincipal.santo,
-                  tamanho: 26,
-                  cor: ShemaColors.douradoClaro,
-                ),
+                const Icon(Icons.wb_sunny, size: 22),
                 const SizedBox(width: 8),
                 Flexible(
                   child: Text(
@@ -220,7 +222,7 @@ class _LiturgiaScreenState extends State<LiturgiaScreen> {
                     TextSpan(
                       text: '${v.numero} ',
                       style: const TextStyle(
-                        fontSize: 14.5,
+                        fontSize: 12,
                         fontWeight: FontWeight.w900,
                         color: ShemaColors.douradoClaro,
                       ),
@@ -242,20 +244,13 @@ class _LiturgiaScreenState extends State<LiturgiaScreen> {
     );
   }
 
-  Widget _linha(String rotulo, String valor) {
+  Widget _linha(String rotulo, String valor, IconData icone) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Padding(
-            padding: EdgeInsets.only(top: 2),
-            child: IconePrincipalDesenho(
-              icone: IconePrincipal.chama,
-              tamanho: 18,
-              cor: ShemaColors.douradoClaro,
-            ),
-          ),
+          Icon(icone, size: 20, color: ShemaColors.douradoClaro),
           const SizedBox(width: 10),
           Expanded(
             child: RichText(
@@ -290,11 +285,20 @@ class _LiturgiaScreenState extends State<LiturgiaScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
       child: Column(
         children: [
-          if (l.aclamacao.isNotEmpty) _linha('Aclamação', l.aclamacao),
-          _linha('Entrada', l.antifonaEntrada.replaceFirst('Entrada: ', '')),
-          _linha('Comunhão', l.antifonaComunhao.replaceFirst('Comunhão: ', '')),
+          if (l.aclamacao.isNotEmpty)
+            _linha('Aclamação', l.aclamacao, Icons.campaign),
+          _linha(
+            'Entrada',
+            l.antifonaEntrada.replaceFirst('Entrada: ', ''),
+            Icons.meeting_room,
+          ),
+          _linha(
+            'Comunhão',
+            l.antifonaComunhao.replaceFirst('Comunhão: ', ''),
+            Icons.favorite,
+          ),
           if (l.antifonaEspecial.isNotEmpty)
-            _linha('Antífona do Ó', l.antifonaEspecial),
+            _linha('Antífona do Ó', l.antifonaEspecial, Icons.nightlight),
         ],
       ),
     );
@@ -318,7 +322,7 @@ class _LiturgiaScreenState extends State<LiturgiaScreen> {
             style: const TextStyle(fontSize: 15.5, height: 1.4),
           ),
           const SizedBox(height: 8),
-          _linha('Propósito de hoje', l.proposito),
+          _linha('Propósito de hoje', l.proposito, Icons.flag),
         ],
       ),
     );
@@ -432,21 +436,6 @@ class _LiturgiaScreenState extends State<LiturgiaScreen> {
                             _antifonas(l),
                             const SizedBox(height: 12),
                             _reflexao(l),
-                            const SizedBox(height: 16),
-                            BotaoPrincipal(
-                              texto: 'Lectio Divina',
-                              iconeDabar: IconePrincipal.lectio,
-                              cor: ShemaColors.vinho,
-                              altura: 54,
-                              onPressed: () => Navigator.of(context).push(
-                                MaterialPageRoute<void>(
-                                  builder: (_) => LectioScreen(
-                                    store: widget.store,
-                                    data: _data,
-                                  ),
-                                ),
-                              ),
-                            ),
                           ],
                         );
                       },

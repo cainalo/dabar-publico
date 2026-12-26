@@ -24,7 +24,7 @@ class MarcaCores {
   static const dourado = Color(0xFFFFB81F);
 
   /// Dourado vivo, saturado e luminoso: o traço da Aparecida
-  /// no terço, que o Cainã pediu mais vivo que o dourado claro.
+  /// no terço, que o o responsável pelo perfil pediu mais vivo que o dourado claro.
   static const douradoVivo = Color(0xFFFFC21F);
   static const douradoClaro = Color(0xFFF6D47C);
   static const marfim = Color(0xFFFFF3DC);
@@ -112,7 +112,7 @@ class _MarcaPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     // Grade 100 x 88: dalet maciça em arco, chama em camadas com
     // cruz vazada e livro aberto de linha dupla — a opção 1
-    // escolhida pelo Cainã, redesenhada em vetor.
+    // escolhida pelo o responsável pelo perfil, redesenhada em vetor.
     canvas.scale(size.width / 100, size.height / 88);
     final ouroClaro = Color.lerp(corLateral, const Color(0xFFFFF0C4), .55)!;
     final ouroFundo = Color.lerp(corLateral, const Color(0xFF9A6A1F), .45)!;
@@ -248,7 +248,7 @@ class _MarcaPainter extends CustomPainter {
 }
 
 /// Ícone dourado de Nossa Senhora Aparecida, vetor original em
-/// código (pedido do Cainã, 2026-12-21: no topo do terço, só o
+/// código (pedido do o responsável pelo perfil, 2026-12-21: no topo do terço, só o
 /// ícone, sem o título "Terço guiado", dentro da volta e sem
 /// card atrás). Redesenhado minimalista a pedido dele: uma só
 /// linha fina em dourado vivo sobre a caverna escura — cruz e coroa
@@ -271,7 +271,7 @@ class IconeNossaSenhoraAparecida extends StatelessWidget {
       child: SizedBox(
         width: altura * 0.68,
         height: altura,
-        // Teste Cainã (2026-12-21): ícone de Nossa Senhora do
+        // Teste o responsável pelo perfil (2026-12-21): ícone de Nossa Senhora do
         // story 4, recortado com fundo transparente e dourado
         // vivo, no lugar do vetor; vetor fica de reserva.
         child: Image.asset(
@@ -288,7 +288,7 @@ class IconeNossaSenhoraAparecida extends StatelessWidget {
 class _AparecidaPainter extends CustomPainter {
   const _AparecidaPainter();
 
-  // Dourado vivo a pedido do Cainã: linha saturada e luminosa
+  // Dourado vivo a pedido do o responsável pelo perfil: linha saturada e luminosa
   // sobre a caverna preta, acento um tom mais fundo para a
   // coroa e as cruzes se destacarem sem pesar.
   static const _ouro = Color(0xFFFFAA00);
@@ -664,7 +664,7 @@ class FolhaDaMarca extends StatelessWidget {
                 children: [
                   _IconeFolha(IconePrincipal.liturgia, 'Liturgia'),
                   _IconeFolha(IconePrincipal.preparacao, 'Preparação'),
-                  _IconeFolha(IconePrincipal.cantos, 'Cantos'),
+                  _IconeFolha(IconePrincipal.oracoes, 'Orações'),
                   _IconeFolha(IconePrincipal.biblia, 'Bíblia'),
                 ],
               ),
