@@ -3,7 +3,7 @@
 // forte demais sobre o primeiro card.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:shema/theme.dart';
+import 'package:dabar/theme.dart';
 
 void main() {
   testWidgets('degradê: sombra presente atrás dos filtros, sem salto', (

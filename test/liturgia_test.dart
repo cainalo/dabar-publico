@@ -1,12 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:shema/biblia.dart';
-import 'package:shema/liturgia.dart';
-import 'package:shema/liturgia_refs.dart';
-import 'package:shema/santos_base.dart';
-import 'package:shema/screens.dart';
-import 'package:shema/store.dart';
+import 'package:dabar/biblia.dart';
+import 'package:dabar/liturgia.dart';
+import 'package:dabar/liturgia_refs.dart';
+import 'package:dabar/santos_base.dart';
+import 'package:dabar/screens.dart';
+import 'package:dabar/store.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

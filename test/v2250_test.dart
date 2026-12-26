@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:shema/avatar.dart';
+import 'package:dabar/avatar.dart';
 
 void main() {
   group('expansão de avatares 2.25', () {

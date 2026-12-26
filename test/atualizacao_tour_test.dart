@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:shema/models.dart';
-import 'package:shema/theme.dart';
-import 'package:shema/update.dart';
+import 'package:dabar/models.dart';
+import 'package:dabar/theme.dart';
+import 'package:dabar/update.dart';
 
 /// Tour depois de atualizar (Cainã, 2026-12-22): stories só da
 /// última versão, com pular, uma vez só — nunca o histórico de

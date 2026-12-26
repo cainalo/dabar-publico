@@ -1,12 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:shema/models.dart';
-import 'package:shema/screens.dart';
-import 'package:shema/store.dart';
-import 'package:shema/tempo_liturgico.dart';
-import 'package:shema/theme.dart';
-import 'package:shema/update.dart';
+import 'package:dabar/models.dart';
+import 'package:dabar/screens.dart';
+import 'package:dabar/store.dart';
+import 'package:dabar/tempo_liturgico.dart';
+import 'package:dabar/theme.dart';
+import 'package:dabar/update.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

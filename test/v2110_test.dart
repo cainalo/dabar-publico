@@ -1,9 +1,9 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shema/avatar.dart';
-import 'package:shema/oracoes.dart';
-import 'package:shema/voz_leitura.dart';
+import 'package:dabar/avatar.dart';
+import 'package:dabar/oracoes.dart';
+import 'package:dabar/voz_leitura.dart';
 
 void main() {
   group('avatares vivos', () {

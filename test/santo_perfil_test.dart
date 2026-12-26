@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shema/santos_base.dart';
-import 'package:shema/santos_completos.dart';
+import 'package:dabar/santos_base.dart';
+import 'package:dabar/santos_completos.dart';
 
 void main() {
   test('santos completos têm perfil social rico', () {

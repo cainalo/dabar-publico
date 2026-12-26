@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:shema/tags_simetricas.dart';
-import 'package:shema/theme.dart';
+import 'package:dabar/tags_simetricas.dart';
+import 'package:dabar/theme.dart';
 
 void main() {
   group('TagsSimetricas', () {

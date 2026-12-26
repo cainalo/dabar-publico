@@ -1,15 +1,15 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:shema/avatar.dart';
-import 'package:shema/marca.dart';
-import 'package:shema/biblia.dart';
-import 'package:shema/models.dart';
-import 'package:shema/oracoes.dart';
-import 'package:shema/screens.dart';
-import 'package:shema/sound.dart';
-import 'package:shema/store.dart';
-import 'package:shema/theme.dart';
-import 'package:shema/voz_leitura.dart';
+import 'package:dabar/avatar.dart';
+import 'package:dabar/marca.dart';
+import 'package:dabar/biblia.dart';
+import 'package:dabar/models.dart';
+import 'package:dabar/oracoes.dart';
+import 'package:dabar/screens.dart';
+import 'package:dabar/sound.dart';
+import 'package:dabar/store.dart';
+import 'package:dabar/theme.dart';
+import 'package:dabar/voz_leitura.dart';
 
 class _VozFalsa implements VozLeitura {
   final falas =

@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:shema/biblia.dart';
-import 'package:shema/escolha_leitura.dart';
-import 'package:shema/screens.dart';
+import 'package:dabar/biblia.dart';
+import 'package:dabar/escolha_leitura.dart';
+import 'package:dabar/screens.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

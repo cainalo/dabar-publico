@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shema/notificacoes.dart';
+import 'package:dabar/notificacoes.dart';
 
 void main() {
   test('plano agenda 30 dias por tipo ligado, só futuro', () {

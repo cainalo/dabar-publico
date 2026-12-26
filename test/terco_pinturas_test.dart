@@ -3,7 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shema/oracoes.dart';
+import 'package:dabar/oracoes.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

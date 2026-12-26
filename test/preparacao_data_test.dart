@@ -3,10 +3,10 @@ library;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:shema/models.dart';
-import 'package:shema/preparacao_data.dart';
-import 'package:shema/screens_preparacao_data.dart';
-import 'package:shema/theme.dart';
+import 'package:dabar/models.dart';
+import 'package:dabar/preparacao_data.dart';
+import 'package:dabar/screens_preparacao_data.dart';
+import 'package:dabar/theme.dart';
 
 void main() {
   group('migração do campo data antigo', () {

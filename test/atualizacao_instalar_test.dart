@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:shema/update.dart';
+import 'package:dabar/update.dart';
 
 /// Regressão do toque mudo em "Permitir e instalar" (2026-12-19):
 /// permissão, instalador e erro precisam ser estados distintos, e

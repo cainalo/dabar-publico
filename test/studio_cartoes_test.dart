@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:shema/studio_cartoes.dart';
-import 'package:shema/theme.dart';
+import 'package:dabar/studio_cartoes.dart';
+import 'package:dabar/theme.dart';
 
 void main() {
   testWidgets('studio abre o editor com cartão fixo e ferramentas', (

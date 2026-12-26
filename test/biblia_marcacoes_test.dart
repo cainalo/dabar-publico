@@ -2,10 +2,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:shema/biblia.dart';
-import 'package:shema/biblia_marcacoes.dart';
-import 'package:shema/screens.dart';
-import 'package:shema/theme.dart';
+import 'package:dabar/biblia.dart';
+import 'package:dabar/biblia_marcacoes.dart';
+import 'package:dabar/screens.dart';
+import 'package:dabar/theme.dart';
 
 Versiculo lucas15() => const Versiculo(
   1,
