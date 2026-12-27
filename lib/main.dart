@@ -170,6 +170,7 @@ class _ShemaAppState extends State<ShemaApp> with WidgetsBindingObserver {
     return MaterialApp(
       title: 'Verbum Logos Dabar',
       debugShowCheckedModeBanner: false,
+      scrollBehavior: const RolagemFundoJunto(),
       theme: shemaTheme(decoracao.paleta),
       builder: (context, child) => TemaLiturgicoScope(
         paleta: decoracao.paleta,

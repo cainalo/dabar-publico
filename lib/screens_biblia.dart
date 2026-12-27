@@ -15,6 +15,40 @@ Color corDaMarcacao(CorMarcacao cor) => switch (cor) {
   CorMarcacao.vinho => ShemaColors.vinho,
 };
 
+/// Pintura mesclada ao fundo (Cainã, 2026-12-27): as bordas
+/// derretem em degradê para a textura impasto atrás e para a
+/// pintura vizinha — transição suave, sem corte seco, uma
+/// imagem só, simples e tranquila.
+class _PinturaMesclada extends StatelessWidget {
+  const _PinturaMesclada({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget mascara(Axis eixo, Widget filho) => ShaderMask(
+      shaderCallback: (rect) => LinearGradient(
+        begin: eixo == Axis.vertical
+            ? Alignment.topCenter
+            : Alignment.centerLeft,
+        end: eixo == Axis.vertical
+            ? Alignment.bottomCenter
+            : Alignment.centerRight,
+        stops: const [0, .16, .84, 1],
+        colors: const [
+          Colors.transparent,
+          Colors.white,
+          Colors.white,
+          Colors.transparent,
+        ],
+      ).createShader(rect),
+      blendMode: BlendMode.dstIn,
+      child: filho,
+    );
+    return mascara(Axis.vertical, mascara(Axis.horizontal, child));
+  }
+}
+
 /// Título em tinta, parte do desenho do fundo (Cainã,
 /// 2026-12-27): serifada grossa com degradê de tinta e
 /// sombras de pincelada, pintada direto na textura/pintura
@@ -363,12 +397,14 @@ class _BibliaScreenState extends State<BibliaScreen> {
                         ),
                       );
                   // Livros (Cainã, 2026-12-27): ilustrações
-                  // interligadas como fundo, sem corte — mosaico
-                  // de ponta a ponta, sem margem, sem vão, sem
-                  // card, sem borda nem canto arredondado entre
-                  // uma pintura e outra. Cada pintura é clicável
-                  // inteira e o nome do livro vai pintado em
-                  // tinta sobre ela, sem contagem de capítulos.
+                  // mescladas ao fundo, transição suave — cada
+                  // pintura derrete nas bordas para a textura
+                  // impasto e para a vizinha, sem corte seco,
+                  // sem card, sem borda: uma imagem só, simples
+                  // e tranquila. Cada pintura é clicável inteira
+                  // e o nome do livro vai pintado em tinta sobre
+                  // ela, sem contagem de capítulos. Ao abrir, é
+                  // a mesma pintura que continua no capítulo.
                   Widget livroPintura(LivroBiblia livro, Color cor) => Material(
                     color: Colors.transparent,
                     child: InkWell(
@@ -385,14 +421,16 @@ class _BibliaScreenState extends State<BibliaScreen> {
                         child: Stack(
                           fit: StackFit.expand,
                           children: [
-                            Image.asset(
-                              'assets/livros/'
-                              '${livro.codigo.toLowerCase()}.webp',
-                              fit: BoxFit.cover,
-                              errorBuilder: (context, erro, pilha) =>
-                                  CustomPaint(
-                                    painter: _CapaLivroPainter(livro, cor),
-                                  ),
+                            _PinturaMesclada(
+                              child: Image.asset(
+                                'assets/livros/'
+                                '${livro.codigo.toLowerCase()}.webp',
+                                fit: BoxFit.cover,
+                                errorBuilder: (context, erro, pilha) =>
+                                    CustomPaint(
+                                      painter: _CapaLivroPainter(livro, cor),
+                                    ),
+                              ),
                             ),
                             // Véu só no pé da pintura, para o
                             // nome pintado ler sem criar faixa
@@ -707,10 +745,11 @@ class _CapitulosScreenState extends State<_CapitulosScreen> {
 
 /// Leitura com rolagem: cada capítulo numa página. Tocar num versículo seleciona
 /// e abre as ferramentas: cores, sublinhar, favorito, nota, copiar e
-/// partilhar a citação. Segurar num versículo começa a seleção de uma
-/// faixa (uma leitura completa, por exemplo): tocar noutro versículo
-/// estende a faixa até ele e a barra de baixo abre os comentários de
-/// todos juntos, em ordem. Serve o capítulo, a Liturgia e a preparação.
+/// partilhar. Segurar num versículo começa a seleção de versículos
+/// INDIVIDUAIS (Cainã, 2026-12-27): cada toque seguinte liga ou
+/// desliga só aquele versículo — nada de intervalo automático entre
+/// dois toques. A barra de baixo abre os comentários de todos juntos
+/// e a arte estilizada para partilhar. Serve o capítulo e a Liturgia.
 class LeituraBibliaScreen extends StatefulWidget {
   const LeituraBibliaScreen({
     super.key,
@@ -744,12 +783,11 @@ class _LeituraBibliaScreenState extends State<LeituraBibliaScreen> {
   bool _registrado = false;
   final _chaveInicial = GlobalKey();
 
-  /// Seleção de faixa: índice onde começou (segurar) e chaves dos
-  /// versículos acesos. Tocar noutro versículo estende até ele.
-  int? _ancoraFaixa;
+  /// Seleção individual: chaves dos versículos acesos, um a um.
+  bool _selecionando = false;
   final _faixa = <String>{};
 
-  bool get _selecionandoFaixa => _ancoraFaixa != null;
+  bool get _selecionandoFaixa => _selecionando;
 
   List<Versiculo> get _versiculosDaFaixa => [
     for (final versiculo in widget.versiculos)
@@ -784,18 +822,18 @@ class _LeituraBibliaScreenState extends State<LeituraBibliaScreen> {
 
   Future<void> _tocarVersiculo(Versiculo versiculo) async {
     if (_selecionandoFaixa) {
-      _estenderFaixa(versiculo);
+      _alternarNaSelecao(versiculo);
       return;
     }
     setState(() => _selecionado = versiculo.chave);
     await _mostrarAcoesVersiculo(context, versiculo, store: widget.store);
   }
 
-  /// Segurar começa a faixa neste versículo.
+  /// Segurar começa a seleção individual neste versículo.
   void _comecarFaixa(Versiculo versiculo) {
     HapticFeedback.selectionClick();
     setState(() {
-      _ancoraFaixa = widget.versiculos.indexOf(versiculo);
+      _selecionando = true;
       _faixa
         ..clear()
         ..add(versiculo.chave);
@@ -803,27 +841,22 @@ class _LeituraBibliaScreenState extends State<LeituraBibliaScreen> {
     });
   }
 
-  /// Tocar durante a seleção estende a faixa da âncora até aqui,
-  /// para cima ou para baixo, sempre contínua.
-  void _estenderFaixa(Versiculo versiculo) {
-    final ancora = _ancoraFaixa;
-    if (ancora == null) return;
-    final alvo = widget.versiculos.indexOf(versiculo);
-    final inicio = math.min(ancora, alvo);
-    final fim = math.max(ancora, alvo);
+  /// Tocar durante a seleção liga/desliga SÓ este versículo —
+  /// os do meio não entram sozinhos (nada de intervalo).
+  void _alternarNaSelecao(Versiculo versiculo) {
+    HapticFeedback.selectionClick();
     setState(() {
-      _faixa
-        ..clear()
-        ..addAll([
-          for (var i = inicio; i <= fim; i++) widget.versiculos[i].chave,
-        ]);
+      if (!_faixa.remove(versiculo.chave)) {
+        _faixa.add(versiculo.chave);
+      }
+      if (_faixa.isEmpty) _selecionando = false;
     });
   }
 
   /// A leitura inteira de uma vez: capítulo ou leitura da Liturgia.
   void _selecionarTudo() {
     setState(() {
-      _ancoraFaixa = 0;
+      _selecionando = true;
       _faixa
         ..clear()
         ..addAll([for (final versiculo in widget.versiculos) versiculo.chave]);
@@ -832,7 +865,7 @@ class _LeituraBibliaScreenState extends State<LeituraBibliaScreen> {
 
   void _cancelarFaixa() {
     setState(() {
-      _ancoraFaixa = null;
+      _selecionando = false;
       _faixa.clear();
     });
   }
@@ -871,7 +904,7 @@ class _LeituraBibliaScreenState extends State<LeituraBibliaScreen> {
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
-            '${referenciaDaFaixa(selecionados)} · '
+            '${referenciaDaSelecao(selecionados)} · '
             '${comentarios.length == 1 ? '1 comentário' : '${comentarios.length} comentários'}',
             textAlign: TextAlign.center,
             maxLines: 1,
@@ -906,6 +939,21 @@ class _LeituraBibliaScreenState extends State<LeituraBibliaScreen> {
                 ),
               ),
             ],
+          ),
+          const SizedBox(height: 10),
+          BotaoPrincipal(
+            texto: 'Arte para partilhar',
+            icone: Icons.ios_share,
+            altura: 54,
+            cor: ShemaColors.azulBarra,
+            onPressed: selecionados.isEmpty
+                ? null
+                : () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) =>
+                          ArteVersiculosScreen(versiculos: selecionados),
+                    ),
+                  ),
           ),
         ],
       ),
@@ -1306,6 +1354,19 @@ Future<void> _mostrarAcoesVersiculo(
                 },
               ),
               _BotaoAcao(
+                texto: 'Arte do versículo',
+                icone: Icons.image_outlined,
+                onPressed: () {
+                  Navigator.of(folha).pop();
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) =>
+                          ArteVersiculosScreen(versiculos: [versiculo]),
+                    ),
+                  );
+                },
+              ),
+              _BotaoAcao(
                 texto: 'Partilhar citação',
                 icone: Icons.share,
                 onPressed: () async {
@@ -1416,27 +1477,50 @@ Future<void> _mostrarAcoesVersiculo(
   );
 }
 
-/// Referência de uma faixa selecionada: "Lucas 1,46-55" no mesmo
-/// capítulo, "Lucas 1,46–2,7" atravessando capítulos e, entre
-/// livros, a primeira e a última referência.
-String referenciaDaFaixa(List<Versiculo> versiculos) {
+/// Referência da seleção individual: versículos um a um, do
+/// jeito que se cita — "Gênesis 1,1.3.5", atravessando capítulo
+/// "Lucas 1,46.49; 2,7" e entre livros separados por "; ".
+String referenciaDaSelecao(List<Versiculo> versiculos) {
   if (versiculos.isEmpty) return '';
-  final primeiro = versiculos.first;
-  final ultimo = versiculos.last;
-  if (primeiro.chave == ultimo.chave) return primeiro.referencia;
-  if (primeiro.livroCodigo == ultimo.livroCodigo &&
-      primeiro.livroNome.isNotEmpty) {
-    if (primeiro.capitulo == ultimo.capitulo) {
-      return '${primeiro.livroNome} ${primeiro.capitulo},'
-          '${primeiro.numero}-${ultimo.numero}';
-    }
-    return '${primeiro.livroNome} ${primeiro.capitulo},${primeiro.numero}'
-        '–${ultimo.capitulo},${ultimo.numero}';
+  final partes = <String>[];
+  String? livroAtual;
+  int? capituloAtual;
+  final numeros = <int>[];
+  void fechar() {
+    if (numeros.isEmpty) return;
+    partes.add(
+      '${(livroAtual ?? '').isEmpty ? '' : '$livroAtual '}'
+      '$capituloAtual,${numeros.join('.')}',
+    );
+    numeros.clear();
   }
-  return '${primeiro.referencia} – ${ultimo.referencia}';
+
+  for (final v in versiculos) {
+    if (v.livroNome != livroAtual || v.capitulo != capituloAtual) {
+      fechar();
+      livroAtual = v.livroNome;
+      capituloAtual = v.capitulo;
+    }
+    numeros.add(v.numero);
+  }
+  fechar();
+  // Mesmo livro em capítulos seguidos: repete só capítulo,versículos.
+  final resultado = <String>[];
+  String? livroAnterior;
+  for (final parte in partes) {
+    final espaco = parte.lastIndexOf(' ');
+    final livro = espaco < 0 ? '' : parte.substring(0, espaco);
+    if (livro.isNotEmpty && livro == livroAnterior) {
+      resultado.add(parte.substring(espaco + 1));
+    } else {
+      resultado.add(parte);
+      livroAnterior = livro;
+    }
+  }
+  return resultado.join('; ');
 }
 
-/// Folha da faixa selecionada: os comentários de todos os versículos
+/// Folha da seleção: os comentários de todos os versículos
 /// juntos, na ordem da leitura.
 Future<void> _mostrarComentariosDaFaixa(
   BuildContext context,
@@ -1486,7 +1570,7 @@ Future<void> _mostrarComentariosDaFaixa(
                       const SizedBox(width: 48),
                       Expanded(
                         child: Text(
-                          referenciaDaFaixa(selecionados),
+                          referenciaDaSelecao(selecionados),
                           textAlign: TextAlign.center,
                           style: estiloTitulo(
                             23,
@@ -1527,6 +1611,324 @@ Future<void> _mostrarComentariosDaFaixa(
 /// Comentário da passagem na folha do versículo: chama, título,
 /// texto e quem assina, direto sobre o fundo da folha, sem card
 /// atrás (Cainã, 2026-12-22).
+/// Arte estilizada dos versículos selecionados (Cainã,
+/// 2026-12-27): pintura do livro fundindo na textura impasto,
+/// texto serifado justificado, referência em tinta dourada e a
+/// marca VLD — pronta para Instagram (post e story) e WhatsApp
+/// (status e conversa) pela folha de partilha do Android, ou
+/// salva na galeria. Formatos: Post 4:5, Story 9:16 e
+/// Quadrado 1:1, em versão clara ou escura.
+enum FormatoArteVersiculo { post, story, quadrado }
+
+extension on FormatoArteVersiculo {
+  String get rotulo => switch (this) {
+    FormatoArteVersiculo.post => 'Post',
+    FormatoArteVersiculo.story => 'Story',
+    FormatoArteVersiculo.quadrado => 'Quadrado',
+  };
+
+  /// Altura lógica para 540 de largura; a imagem sai com o
+  /// dobro (1080 de largura), tamanho cheio das redes.
+  double get altura => switch (this) {
+    FormatoArteVersiculo.post => 675,
+    FormatoArteVersiculo.story => 960,
+    FormatoArteVersiculo.quadrado => 540,
+  };
+}
+
+class ArteVersiculosScreen extends StatefulWidget {
+  const ArteVersiculosScreen({super.key, required this.versiculos});
+
+  final List<Versiculo> versiculos;
+
+  @override
+  State<ArteVersiculosScreen> createState() => _ArteVersiculosScreenState();
+}
+
+class _ArteVersiculosScreenState extends State<ArteVersiculosScreen> {
+  final _chaveArte = GlobalKey();
+  FormatoArteVersiculo _formato = FormatoArteVersiculo.post;
+  bool _escura = false;
+  bool _ocupado = false;
+
+  String get _referencia => referenciaDaSelecao(widget.versiculos);
+
+  String get _citacao =>
+      '${widget.versiculos.map((v) => v.texto.trim()).join(' ')}'
+      ' — $_referencia';
+
+  Future<Uint8List?> _png() async {
+    final fronteira =
+        _chaveArte.currentContext?.findRenderObject()
+            as RenderRepaintBoundary?;
+    if (fronteira == null) return null;
+    final imagem = await fronteira.toImage(pixelRatio: 2);
+    final dados = await imagem.toByteData(format: ui.ImageByteFormat.png);
+    return dados?.buffer.asUint8List();
+  }
+
+  Future<void> _partilhar() async {
+    if (_ocupado) return;
+    setState(() => _ocupado = true);
+    var ok = false;
+    try {
+      final png = await _png();
+      if (png != null) {
+        final dir = await getApplicationDocumentsDirectory();
+        final arquivo = File(
+          '${dir.path}/versiculo_${DateTime.now().millisecondsSinceEpoch}.png',
+        );
+        await arquivo.writeAsBytes(png);
+        ok = await partilharImagemArte(arquivo.path, _citacao);
+      }
+    } catch (_) {
+      ok = false;
+    }
+    if (mounted) {
+      setState(() => _ocupado = false);
+      if (!ok) _avisar(context, 'Não consegui abrir a partilha.');
+    }
+  }
+
+  Future<void> _salvar() async {
+    if (_ocupado) return;
+    setState(() => _ocupado = true);
+    final png = await _png();
+    final ok =
+        png != null &&
+        await salvarImagemArte(
+          png,
+          'versiculo-${_formato.name}.png',
+        );
+    if (mounted) {
+      setState(() => _ocupado = false);
+      _avisar(
+        context,
+        ok ? 'Arte salva na galeria.' : 'Não consegui salvar a arte.',
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: FundoShema(
+        seguroTopo: false,
+        child: RolagemFlutuante(
+          margem: 20,
+          folgaTopoInicial: 90,
+          folgaBaseInicial: 110,
+          topo: Cabecalho(titulo: 'Arte do versículo'),
+          builder: (context, folgaTopo, folgaBase) => SingleChildScrollView(
+            padding: EdgeInsets.fromLTRB(20, folgaTopo, 20, folgaBase),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: RepaintBoundary(
+                      key: _chaveArte,
+                      child: _ArteVersiculo(
+                        versiculos: widget.versiculos,
+                        referencia: _referencia,
+                        formato: _formato,
+                        escura: _escura,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 18),
+                Row(
+                  children: [
+                    for (final formato in FormatoArteVersiculo.values) ...[
+                      if (formato != FormatoArteVersiculo.values.first)
+                        const SizedBox(width: 10),
+                      Expanded(
+                        child: _BotaoAcao(
+                          texto: formato.rotulo,
+                          icone: switch (formato) {
+                            FormatoArteVersiculo.post => Icons.crop_portrait,
+                            FormatoArteVersiculo.story =>
+                              Icons.phone_iphone,
+                            FormatoArteVersiculo.quadrado => Icons.crop_square,
+                          },
+                          ativo: _formato == formato,
+                          onPressed: () => setState(() => _formato = formato),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+                const SizedBox(height: 10),
+                _BotaoAcao(
+                  texto: _escura ? 'Arte escura' : 'Arte clara',
+                  icone: _escura ? Icons.dark_mode : Icons.light_mode,
+                  ativo: _escura,
+                  onPressed: () => setState(() => _escura = !_escura),
+                ),
+                const SizedBox(height: 14),
+                BotaoPrincipal(
+                  texto: 'Compartilhar arte',
+                  icone: Icons.ios_share,
+                  altura: 58,
+                  cor: ShemaColors.azulBarra,
+                  onPressed: _ocupado ? null : _partilhar,
+                ),
+                const SizedBox(height: 10),
+                _BotaoAcao(
+                  texto: 'Salvar na galeria',
+                  icone: Icons.download,
+                  onPressed: _ocupado ? null : _salvar,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A arte em si, no tamanho lógico do formato escolhido.
+class _ArteVersiculo extends StatelessWidget {
+  const _ArteVersiculo({
+    required this.versiculos,
+    required this.referencia,
+    required this.formato,
+    required this.escura,
+  });
+
+  final List<Versiculo> versiculos;
+  final String referencia;
+  final FormatoArteVersiculo formato;
+  final bool escura;
+
+  @override
+  Widget build(BuildContext context) {
+    const largura = 540.0;
+    final altura = formato.altura;
+    final texto = versiculos.map((v) => v.texto.trim()).join(' ');
+    // Fonte menor conforme o tamanho do texto: cabe inteiro,
+    // sem corte, em qualquer formato.
+    final fonte = switch (texto.length) {
+      < 140 => 34.0,
+      < 280 => 29.0,
+      < 480 => 25.0,
+      < 800 => 21.0,
+      _ => 18.0,
+    };
+    final corTexto = escura ? ShemaColors.creme : ShemaColors.marfim;
+    final codigo = versiculos.firstOrNull?.livroCodigo.toLowerCase() ?? '';
+    return SizedBox(
+      width: largura,
+      height: altura,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          // Textura impasto inteira; na escura, véu azul profundo
+          // por cima mantendo as pinceladas.
+          Image.asset('assets/fundo/impasto-fundo.webp', fit: BoxFit.cover),
+          if (escura)
+            const ColoredBox(color: Color(0xD90A1E3C)),
+          // Pintura do livro no topo, fundindo na textura.
+          if (codigo.isNotEmpty)
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              height: altura * .40,
+              child: ShaderMask(
+                shaderCallback: (rect) => const LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  stops: [0.55, 1],
+                  colors: [Colors.white, Colors.transparent],
+                ).createShader(rect),
+                blendMode: BlendMode.dstIn,
+                child: Image.asset(
+                  'assets/livros/$codigo.webp',
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                ),
+              ),
+            ),
+          Padding(
+            padding: EdgeInsets.fromLTRB(
+              44,
+              altura * .34,
+              44,
+              36,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  referencia.toUpperCase(),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontFamily: 'ShemaSerif',
+                    fontSize: 19,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 2.4,
+                    color: escura
+                        ? const Color(0xFFFFC21F)
+                        : ShemaColors.douradoClaro,
+                  ),
+                ),
+                const SizedBox(height: 18),
+                Expanded(
+                  child: Center(
+                    child: SingleChildScrollView(
+                      physics: const NeverScrollableScrollPhysics(),
+                      child: Text(
+                        '“$texto”',
+                        textAlign: TextAlign.justify,
+                        style: TextStyle(
+                          fontFamily: 'ShemaSerif',
+                          fontSize: fonte,
+                          height: 1.42,
+                          fontWeight: FontWeight.w700,
+                          color: corTexto,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    ClipOval(
+                      child: Image.asset(
+                        'assets/marca/logo-vld.png',
+                        width: 44,
+                        height: 44,
+                        fit: BoxFit.cover,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Text(
+                      'Verbum Logos Dabar',
+                      style: TextStyle(
+                        fontFamily: 'ShemaSerif',
+                        fontSize: 20,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: .6,
+                        color: corTexto,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// Desenho de fundo de cada capítulo (Cainã, 2026-12-27):
 /// igual às ilustrações do conteúdo aberto — a pintura do
 /// livro faz parte do desenho do fundo da tela, de ponta a

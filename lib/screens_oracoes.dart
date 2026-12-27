@@ -806,7 +806,7 @@ class _CartaoIntencao extends StatelessWidget {
                       fontSize: compacto ? 22 : 26,
                       fontWeight: FontWeight.w700,
                       height: 1.25,
-                      color: feita ? ShemaColors.areia : ShemaColors.marfim,
+                      color: feita ? Color(0xFF5A4314) : ShemaColors.marfim,
                       decoration: feita
                           ? TextDecoration.lineThrough
                           : TextDecoration.none,
@@ -1608,13 +1608,22 @@ class _OracaoScreenState extends State<OracaoScreen> {
     }
   }
 
-  Widget _texto(IdiomaOracao idioma, Color cor) {
+  Widget _texto(IdiomaOracao idioma, Color cor, double alturaDisponivel) {
     // Oração inteira na mesma página, sem setinha/paginação
     // (Cainã): fonte ajustada para caber; só oração muito
-    // grande rola na vertical.
+    // grande rola na vertical — e a rolagem atravessa a tela
+    // inteira, por baixo do cabeçalho e do botão, sem corte
+    // em cima nem embaixo.
     final texto = widget.oracao.textoEm(idioma);
-    // Sem card atrás da oração (Cainã, 2026-12-22): título e
-    // texto direto sobre o fundo, com sombra suave para ler.
+    final estimada = math.sqrt(
+      560 * alturaDisponivel / math.max(1, texto.length) / .78,
+    );
+    final estilo = TextStyle(
+      fontSize: estimada.clamp(14.0, 23.0),
+      height: 1.42,
+      fontWeight: FontWeight.w600,
+      color: ShemaColors.marfim,
+    );
     return Padding(
       padding: const EdgeInsets.fromLTRB(10, 14, 10, 10),
       child: Column(
@@ -1641,38 +1650,15 @@ class _OracaoScreenState extends State<OracaoScreen> {
             ],
           ),
           const SizedBox(height: 14),
-          Expanded(
-            child: LayoutBuilder(
-              builder: (context, limites) {
-                // Fonte calculada pela área real: texto longo deitado
-                // usa a largura toda em vez de encolher numa coluna.
-                final estimada = math.sqrt(
-                  limites.maxWidth *
-                      limites.maxHeight /
-                      math.max(1, texto.length) /
-                      .78,
-                );
-                final estilo = TextStyle(
-                  fontSize: estimada.clamp(14.0, 23.0),
-                  height: 1.42,
-                  fontWeight: FontWeight.w600,
-                  color: ShemaColors.marfim,
-                  shadows: const [
-                    Shadow(color: Colors.black54, blurRadius: 10),
-                  ],
-                );
-                final corpo = Text(
-                  texto,
-                  textAlign: TextAlign.justify,
-                  style: estilo,
-                );
-                return SingleChildScrollView(
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(minHeight: limites.maxHeight),
-                    child: Center(child: corpo),
-                  ),
-                );
-              },
+          // Oração justificada e centralizada: coluna simétrica
+          // no meio da tela, texto justificado, sem sombra.
+          Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 560),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                child: Text(texto, textAlign: TextAlign.justify, style: estilo),
+              ),
             ),
           ),
         ],
@@ -1689,88 +1675,111 @@ class _OracaoScreenState extends State<OracaoScreen> {
     return Scaffold(
       body: FundoShema(
         corCeu: ShemaColors.pastelVinho,
-        child: Stack(
-          children: [
-            Padding(
-              padding: EdgeInsets.fromLTRB(18, 8, 18, deitado ? 10 : 20),
-              child: Column(
-                children: [
-                  Cabecalho(
-                    titulo: widget.oracao.titulo,
-                    acao: AvatarJogador(
-                      estilo: widget.store.perfil.estilo.copyWith(
-                        personagem: perfilVozPorId(
-                          widget.store.perfil.vozPerfil,
-                        ).personagem,
-                      ),
-                      tamanho: 38,
-                    ),
+        seguroTopo: false,
+        child: RolagemFlutuante(
+          margem: 18,
+          folgaTopoInicial: 150,
+          folgaBaseInicial: 110,
+          topo: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Cabecalho(
+                titulo: widget.oracao.titulo,
+                acao: AvatarJogador(
+                  estilo: widget.store.perfil.estilo.copyWith(
+                    personagem: perfilVozPorId(widget.store.perfil.vozPerfil)
+                        .personagem,
                   ),
-                  if (!deitado) ...[
-                    _SegmentoIdioma(
-                      idioma: _idioma,
-                      aoMudar: (idioma) async {
-                        await _voz.parar();
-                        if (mounted) {
-                          setState(() {
-                            _idioma = idioma;
-                            _falando = false;
-                          });
-                        }
-                      },
-                    ),
-                    const SizedBox(height: 12),
-                  ],
-                  Expanded(
-                    child: deitado
-                        ? Row(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              Expanded(
-                                child: _texto(IdiomaOracao.portugues, cor),
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(child: _texto(IdiomaOracao.latim, cor)),
-                            ],
-                          )
-                        : _texto(_idioma, cor),
-                  ),
-                  const SizedBox(height: 12),
-                  if (deitado)
-                    Row(
-                      children: [
-                        Expanded(
-                          child: BotaoPrincipal(
-                            texto: _falando ? 'Parar' : 'Ouvir em português',
-                            icone: _falando ? Icons.stop : Icons.volume_up,
-                            cor: ShemaColors.azul,
-                            altura: 50,
-                            onPressed: () => _ouvir(IdiomaOracao.portugues),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: BotaoPrincipal(
-                            texto: _falando ? 'Parar' : 'Ouvir em latim',
-                            icone: _falando ? Icons.stop : Icons.volume_up,
-                            cor: ShemaColors.vinho,
-                            altura: 50,
-                            onPressed: () => _ouvir(IdiomaOracao.latim),
-                          ),
-                        ),
-                      ],
-                    )
-                  else
-                    BotaoPrincipal(
-                      texto: _falando ? 'Parar' : 'Ouvir',
-                      icone: _falando ? Icons.stop : Icons.volume_up,
-                      cor: ShemaColors.vinho,
-                      onPressed: () => _ouvir(_idioma),
-                    ),
-                ],
+                  tamanho: 38,
+                ),
               ),
-            ),
-          ],
+              if (!deitado) ...[
+                _SegmentoIdioma(
+                  idioma: _idioma,
+                  aoMudar: (idioma) async {
+                    await _voz.parar();
+                    if (mounted) {
+                      setState(() {
+                        _idioma = idioma;
+                        _falando = false;
+                      });
+                    }
+                  },
+                ),
+                const SizedBox(height: 4),
+              ],
+            ],
+          ),
+          base: deitado
+              ? Row(
+                  children: [
+                    Expanded(
+                      child: BotaoPrincipal(
+                        texto: _falando ? 'Parar' : 'Ouvir em português',
+                        icone: _falando ? Icons.stop : Icons.volume_up,
+                        cor: ShemaColors.azul,
+                        altura: 50,
+                        onPressed: () => _ouvir(IdiomaOracao.portugues),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: BotaoPrincipal(
+                        texto: _falando ? 'Parar' : 'Ouvir em latim',
+                        icone: _falando ? Icons.stop : Icons.volume_up,
+                        cor: ShemaColors.vinho,
+                        altura: 50,
+                        onPressed: () => _ouvir(IdiomaOracao.latim),
+                      ),
+                    ),
+                  ],
+                )
+              : BotaoPrincipal(
+                  texto: _falando ? 'Parar' : 'Ouvir',
+                  icone: _falando ? Icons.stop : Icons.volume_up,
+                  cor: ShemaColors.vinho,
+                  onPressed: () => _ouvir(_idioma),
+                ),
+          builder: (context, folgaTopo, folgaBase) {
+            final alturaDisponivel =
+                MediaQuery.sizeOf(context).height - folgaTopo - folgaBase;
+            return SingleChildScrollView(
+              // Atravessa a tela inteira: passa por baixo do
+              // cabeçalho/segmento e do botão Ouvir, sem corte
+              // em cima nem embaixo; as folgas só fazem o
+              // começo e o fim pararem inteiros.
+              padding: EdgeInsets.fromLTRB(8, folgaTopo, 8, folgaBase),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  minHeight: alturaDisponivel > 0 ? alturaDisponivel : 0,
+                ),
+                child: Center(
+                  child: deitado
+                      ? Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: _texto(
+                                IdiomaOracao.portugues,
+                                cor,
+                                alturaDisponivel,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: _texto(
+                                IdiomaOracao.latim,
+                                cor,
+                                alturaDisponivel,
+                              ),
+                            ),
+                          ],
+                        )
+                      : _texto(_idioma, cor, alturaDisponivel),
+                ),
+              ),
+            );
+          },
         ),
       ),
     );
@@ -1873,7 +1882,7 @@ class _VozesScreenState extends State<VozesScreen> {
                   style: const TextStyle(
                     fontWeight: FontWeight.w700,
                     fontSize: 13,
-                    color: ShemaColors.areia,
+                    color: Color(0xFF5A4314),
                   ),
                 ),
                 if (perfil.id == selecionado.id)
@@ -2279,16 +2288,16 @@ class _TercoInicioScreenState extends State<TercoInicioScreen> {
 }
 
 /// Tipografia da oração no terço: serifada do missal (ShemaSerif,
-/// já embutida e licenciada), título dourado e texto marfim com
-/// respiro — em vez do peso padrão que o Cainã achou feio.
+/// já embutida e licenciada), título dourado vivo e texto creme
+/// claro — o terço vive sobre a pintura escura do mistério com
+/// véu, então texto escuro some (Cainã, 2026-12-27). Sem sombra.
 TextStyle estiloTituloOracaoTerco(double tamanho) => TextStyle(
   fontFamily: 'ShemaSerif',
   fontSize: tamanho,
   fontWeight: FontWeight.w700,
   letterSpacing: .25,
   height: 1.12,
-  color: ShemaColors.douradoClaro,
-  shadows: const [Shadow(color: Colors.black54, blurRadius: 12)],
+  color: const Color(0xFFFFC21F),
 );
 
 TextStyle estiloTextoOracaoTerco(double tamanho) => TextStyle(
@@ -2297,8 +2306,7 @@ TextStyle estiloTextoOracaoTerco(double tamanho) => TextStyle(
   fontWeight: FontWeight.w700,
   letterSpacing: .15,
   height: 1.52,
-  color: ShemaColors.marfim,
-  shadows: const [Shadow(color: Colors.black54, blurRadius: 10)],
+  color: ShemaColors.creme,
 );
 
 class TercoScreen extends StatefulWidget {
@@ -2559,7 +2567,7 @@ class _TercoScreenState extends State<TercoScreen> {
                       width: 44,
                       height: 5,
                       decoration: BoxDecoration(
-                        color: ShemaColors.areia.withValues(alpha: .45),
+                        color: Color(0xFF5A4314).withValues(alpha: .45),
                         borderRadius: BorderRadius.circular(999),
                       ),
                     ),
@@ -3188,13 +3196,20 @@ class _TercoScreenState extends State<TercoScreen> {
             animado: true,
           ),
           const SizedBox(height: 16),
-          Text('Amém', style: estiloTituloOracaoTerco(42)),
+          Text(
+            'Amém',
+            style: estiloTituloOracaoTerco(42).copyWith(
+              color: ShemaColors.marfim,
+            ),
+          ),
           const SizedBox(height: 8),
           Text(
             widget.conjunto.tituloEm(_idioma),
             textAlign: TextAlign.center,
-            style: estiloTituloOracaoTerco(17)
-                .copyWith(fontStyle: FontStyle.italic),
+            style: estiloTituloOracaoTerco(17).copyWith(
+              fontStyle: FontStyle.italic,
+              color: ShemaColors.marfim,
+            ),
           ),
         ],
       ),

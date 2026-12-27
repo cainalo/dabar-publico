@@ -154,8 +154,10 @@ class _CardConteudo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final clara = artigo.clara;
-    final corTitulo = clara ? const Color(0xFF2A1D0E) : ShemaColors.marfim;
-    final corIntro = clara ? const Color(0xFF4A3820) : ShemaColors.areia;
+    // Card escuro: texto creme de verdade (marfim/areia são
+    // escuros no tema impasto claro e sumiam no véu preto).
+    final corTitulo = clara ? const Color(0xFF2A1D0E) : ShemaColors.creme;
+    final corIntro = clara ? const Color(0xFF4A3820) : const Color(0xFFFFE9C4);
     return Padding(
       padding: const EdgeInsets.only(bottom: 20),
       child: Material(
@@ -262,11 +264,11 @@ class ArtigoConteudoScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final clara = artigo.clara;
-    final corTitulo = clara ? const Color(0xFF2A1D0E) : ShemaColors.marfim;
-    final corTexto = clara ? const Color(0xFF382A16) : ShemaColors.marfim;
-    final corKicker = clara
-        ? const Color(0xFF8A5A00)
-        : ShemaColors.douradoClaro;
+    // Artigo escuro: título/texto creme e kicker dourado
+    // claro sobre a textura escura — contraste de verdade.
+    final corTitulo = clara ? const Color(0xFF2A1D0E) : ShemaColors.creme;
+    final corTexto = clara ? const Color(0xFF382A16) : ShemaColors.creme;
+    final corKicker = clara ? const Color(0xFF8A5A00) : const Color(0xFFFFC21F);
     final alturaTela = MediaQuery.sizeOf(context).height;
     final alturaDesenho = alturaTela * 0.54;
     return Scaffold(
@@ -318,50 +320,17 @@ class ArtigoConteudoScreen extends StatelessWidget {
                             ),
                             if (artigo.linkInstagram != null) ...[
                               const SizedBox(height: 16),
-                              Semantics(
-                                button: true,
-                                label: 'Ver este post no Instagram',
-                                child: Material(
-                                  color: clara
-                                      ? const Color(0xE62A1D0E)
-                                      : ShemaColors.dourado,
-                                  borderRadius: BorderRadius.circular(999),
-                                  child: InkWell(
-                                    borderRadius: BorderRadius.circular(999),
-                                    onTap: () => launchUrl(
-                                      Uri.parse(artigo.linkInstagram!),
-                                      mode: LaunchMode.externalApplication,
-                                    ),
-                                    child: Padding(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 20,
-                                        vertical: 14,
-                                      ),
-                                      child: Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          Icon(
-                                            Icons.open_in_new,
-                                            size: 20,
-                                            color: clara
-                                                ? ShemaColors.marfim
-                                                : const Color(0xFF2A1D0E),
-                                          ),
-                                          const SizedBox(width: 10),
-                                          Text(
-                                            'Ver este post no Instagram',
-                                            style: TextStyle(
-                                              fontSize: 16,
-                                              fontWeight: FontWeight.w800,
-                                              color: clara
-                                                  ? ShemaColors.marfim
-                                                  : const Color(0xFF2A1D0E),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
+                              // Botão claro (amarelo de tinta) nos dois
+                              // artigos, claro e escuro, com texto escuro
+                              // legível (Cainã, 2026-12-27).
+                              BotaoPrincipal(
+                                texto: 'Ver este post no Instagram',
+                                icone: Icons.open_in_new,
+                                cor: ShemaColors.dourado,
+                                altura: 54,
+                                onPressed: () => launchUrl(
+                                  Uri.parse(artigo.linkInstagram!),
+                                  mode: LaunchMode.externalApplication,
                                 ),
                               ),
                             ],

@@ -8,12 +8,14 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:dabar/biblia.dart';
 import 'package:dabar/conteudo_acervo.dart';
 import 'package:dabar/marca.dart';
 import 'package:dabar/oracoes.dart';
 import 'package:dabar/screens.dart';
 import 'package:dabar/sound.dart';
 import 'package:dabar/store.dart';
+import 'package:dabar/tempo_liturgico.dart';
 import 'package:dabar/theme.dart';
 
 Future<void> _fontes() async {
@@ -88,9 +90,15 @@ void main() {
     tester.view.viewPadding = inset;
 
     Future<void> foto(String nome) async {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 900)),
-      );
+      // Intercala tempo real e pumps: imagem em base64 precisa
+      // ler o asset, decodificar e reconstruir — uma espera só
+      // capturava santo/terço ainda sem pintura.
+      for (var i = 0; i < 6; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 450)),
+        );
+        await tester.pump(const Duration(milliseconds: 90));
+      }
       for (var i = 0; i < 18; i++) {
         await tester.pump(const Duration(milliseconds: 90));
       }
@@ -302,6 +310,83 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 300));
     await foto('08-wordmark-entrada-real.png');
+
+    // Oração aberta e santo do dia/história: contraste e formato.
+    await tester.pumpWidget(
+      MaterialApp(
+        key: UniqueKey(),
+        theme: shemaTheme(),
+        builder: (context, child) => RepaintBoundary(
+          key: chave,
+          child: FundoImpastoApp(child: child ?? const SizedBox.shrink()),
+        ),
+        home: OracaoScreen(store: store, oracao: oracaoPaiNosso),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    await foto('09-oracao-real.png');
+    await tester.pumpWidget(
+      MaterialApp(
+        key: UniqueKey(),
+        theme: shemaTheme(),
+        builder: (context, child) => RepaintBoundary(
+          key: chave,
+          child: FundoImpastoApp(child: child ?? const SizedBox.shrink()),
+        ),
+        home: SantoScreen(
+          store: store,
+          decoracao: decoracaoDoDia(DateTime(2026, 12, 26)),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    await foto('10-santo-real.png');
+    await tester.pumpWidget(
+      MaterialApp(
+        key: UniqueKey(),
+        theme: shemaTheme(),
+        builder: (context, child) => RepaintBoundary(
+          key: chave,
+          child: FundoImpastoApp(child: child ?? const SizedBox.shrink()),
+        ),
+        home: HistoriaSantoScreen(
+          decoracao: decoracaoDoDia(DateTime(2026, 12, 26)),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 600));
+    await foto('11-historia-santo-real.png');
+    // Arte estilizada do versículo para partilhar.
+    await tester.pumpWidget(
+      MaterialApp(
+        key: UniqueKey(),
+        theme: shemaTheme(),
+        builder: (context, child) => RepaintBoundary(
+          key: chave,
+          child: FundoImpastoApp(child: child ?? const SizedBox.shrink()),
+        ),
+        home: const ArteVersiculosScreen(
+          versiculos: [
+            Versiculo(
+              1,
+              1,
+              'No princípio, Deus criou os céus e a terra.',
+              livroCodigo: 'gen',
+              livroNome: 'Gênesis',
+            ),
+            Versiculo(
+              1,
+              3,
+              'Disse Deus: “Haja luz”, e houve luz.',
+              livroCodigo: 'gen',
+              livroNome: 'Gênesis',
+            ),
+          ],
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    await foto('12-arte-versiculo-real.png');
     tester.takeException();
   });
 }

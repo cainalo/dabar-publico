@@ -183,13 +183,16 @@ class _HistoriaSantoScreenState extends State<HistoriaSantoScreen> {
       child: Container(
         decoration: const BoxDecoration(
           shape: BoxShape.circle,
-          color: ShemaColors.noite,
+          // Enquanto a foto carrega, creme — nunca círculo preto.
+          color: ShemaColors.superficieAlta,
         ),
         padding: const EdgeInsets.all(2),
         child: ClipOval(
           child: imagem.isNotEmpty
               ? _ImagemSanto(
                   imagem,
+                  width: tamanho,
+                  height: tamanho,
                   fit: BoxFit.cover,
                   alignment: Alignment.topCenter,
                 )
@@ -197,8 +200,8 @@ class _HistoriaSantoScreenState extends State<HistoriaSantoScreen> {
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
                       colors: [
-                        acento.withValues(alpha: .55),
-                        ShemaColors.noiteQuente,
+                        acento.withValues(alpha: .35),
+                        ShemaColors.superficieAlta,
                       ],
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
@@ -227,7 +230,6 @@ class _HistoriaSantoScreenState extends State<HistoriaSantoScreen> {
             fontSize: 19,
             fontWeight: FontWeight.w800,
             color: ShemaColors.marfim,
-            shadows: [Shadow(color: Color(0xCC000000), blurRadius: 6)],
           ),
         ),
         Text(
@@ -235,8 +237,7 @@ class _HistoriaSantoScreenState extends State<HistoriaSantoScreen> {
           style: const TextStyle(
             fontSize: 12.5,
             fontWeight: FontWeight.w600,
-            color: ShemaColors.areia,
-            shadows: [Shadow(color: Color(0xCC000000), blurRadius: 6)],
+            color: Color(0xFF5A4314),
           ),
         ),
       ],
@@ -252,7 +253,6 @@ class _HistoriaSantoScreenState extends State<HistoriaSantoScreen> {
         height: 1.45,
         fontWeight: FontWeight.w600,
         color: ShemaColors.marfim,
-        shadows: const [Shadow(color: Color(0xCC000000), blurRadius: 6)],
       ),
     );
   }
@@ -356,10 +356,12 @@ class _HistoriaSantoScreenState extends State<HistoriaSantoScreen> {
         body: IlustracaoTelaInteira(
           caminho: d.imagem,
           simbolo: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+          child: RolagemFlutuante(
+            margem: 20,
+            folgaTopoInicial: 90,
+            folgaBaseInicial: 40,
+            topo: Column(
+              mainAxisSize: MainAxisSize.min,
               children: [
                 Row(
                   children: [
@@ -372,9 +374,6 @@ class _HistoriaSantoScreenState extends State<HistoriaSantoScreen> {
                           fontSize: 19,
                           fontWeight: FontWeight.w800,
                           color: ShemaColors.marfim,
-                          shadows: [
-                            Shadow(color: Color(0xCC000000), blurRadius: 6),
-                          ],
                         ),
                       ),
                     ),
@@ -408,192 +407,203 @@ class _HistoriaSantoScreenState extends State<HistoriaSantoScreen> {
                     ],
                   ),
                 ],
-                const SizedBox(height: 10),
-                Expanded(
-                  child: SingleChildScrollView(
-                    controller: _rolagem,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
+              ],
+            ),
+            builder: (context, folgaTopo, folgaBase) => SingleChildScrollView(
+              controller: _rolagem,
+              // Atravessa a tela inteira por baixo do
+              // cabeçalho, sem corte em cima nem embaixo.
+              padding: EdgeInsets.fromLTRB(20, folgaTopo, 20, folgaBase),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      _avatar(nome, imagem, 96, d.paleta.acento),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceAround,
+                          children: [
+                            _numero('${posts.length}', 'momentos'),
+                            _numero('${destaques.length}', 'destaques'),
+                            _numero(festa, 'festa'),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    nome,
+                    style: estiloTitulo(27, cor: d.paleta.acentoClaro),
+                  ),
+                  if (localAnos.isNotEmpty)
+                    Text(
+                      localAnos,
+                      style: const TextStyle(
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF5A4314),
+                      ),
+                    ),
+                  const SizedBox(height: 6),
+                  _texto(bio),
+                  if (info != null) ...[
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
                       children: [
-                        Row(
-                          children: [
-                            _avatar(nome, imagem, 96, d.paleta.acento),
-                            const SizedBox(width: 14),
-                            Expanded(
-                              child: Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceAround,
-                                children: [
-                                  _numero('${posts.length}', 'momentos'),
-                                  _numero('${destaques.length}', 'destaques'),
-                                  _numero(festa, 'festa'),
-                                ],
-                              ),
-                            ),
-                          ],
+                        Selo(
+                          texto: info.grau,
+                          cor: d.paleta.acento,
+                          icone: Icons.wb_sunny,
                         ),
-                        const SizedBox(height: 12),
-                        Text(
-                          nome,
-                          style: estiloTitulo(27, cor: d.paleta.acentoClaro),
-                        ),
-                        if (localAnos.isNotEmpty)
-                          Text(
-                            localAnos,
-                            style: const TextStyle(
-                              fontSize: 14.5,
-                              fontWeight: FontWeight.w700,
-                              color: ShemaColors.areia,
-                              shadows: [
-                                Shadow(color: Color(0xCC000000), blurRadius: 6),
-                              ],
-                            ),
+                        if (info.tipo.isNotEmpty)
+                          Selo(
+                            texto: info.tipo,
+                            cor: d.paleta.acento,
+                            icone: Icons.local_fire_department,
                           ),
-                        const SizedBox(height: 6),
-                        _texto(bio),
-                        if (info != null) ...[
-                          const SizedBox(height: 10),
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 6,
-                            children: [
-                              Selo(
-                                texto: info.grau,
-                                cor: d.paleta.acento,
-                                icone: Icons.wb_sunny,
-                              ),
-                              if (info.tipo.isNotEmpty)
-                                Selo(
-                                  texto: info.tipo,
-                                  cor: d.paleta.acento,
-                                  icone: Icons.local_fire_department,
-                                ),
-                              if (info.padroeiro.isNotEmpty)
-                                Selo(
-                                  texto: 'Padroeiro: ${info.padroeiro}',
-                                  cor: ShemaColors.oliva,
-                                  icone: Icons.shield,
-                                ),
-                            ],
+                        if (info.padroeiro.isNotEmpty)
+                          Selo(
+                            texto: 'Padroeiro: ${info.padroeiro}',
+                            cor: ShemaColors.oliva,
+                            icone: Icons.shield,
                           ),
-                        ],
-                        if (destaques.isNotEmpty) ...[
-                          const SizedBox(height: 18),
-                          SingleChildScrollView(
-                            scrollDirection: Axis.horizontal,
-                            child: Row(
-                              children: [
-                                for (final destaque in destaques)
-                                  Padding(
-                                    padding: const EdgeInsets.only(right: 16),
-                                    child: GestureDetector(
-                                      onTap: () => Navigator.of(context).push(
-                                        MaterialPageRoute<void>(
-                                          builder: (_) => _StoriesSantoScreen(
-                                            decoracao: d,
-                                            nome: nome,
-                                            arroba: arroba,
-                                            imagem: imagem,
-                                            destaque: destaque,
-                                          ),
-                                        ),
-                                      ),
-                                      child: Column(
-                                        children: [
-                                          Container(
-                                            width: 66,
-                                            height: 66,
-                                            padding: const EdgeInsets.all(2.5),
-                                            decoration: BoxDecoration(
-                                              shape: BoxShape.circle,
-                                              border: Border.all(
-                                                color: ShemaColors.dourado,
-                                                width: 2,
-                                              ),
-                                            ),
-                                            child: Container(
-                                              decoration: BoxDecoration(
-                                                shape: BoxShape.circle,
-                                                color: d.paleta.acento
-                                                    .withValues(alpha: .28),
-                                              ),
-                                              child: Icon(
-                                                _iconeDestaque(destaque.titulo),
-                                                color: ShemaColors.douradoClaro,
-                                                size: 28,
-                                              ),
-                                            ),
-                                          ),
-                                          const SizedBox(height: 5),
-                                          SizedBox(
-                                            width: 72,
-                                            child: Text(
-                                              destaque.titulo,
-                                              textAlign: TextAlign.center,
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: const TextStyle(
-                                                fontSize: 12.5,
-                                                fontWeight: FontWeight.w700,
-                                                color: ShemaColors.marfim,
-                                                shadows: [
-                                                  Shadow(
-                                                    color: Color(0xCC000000),
-                                                    blurRadius: 6,
-                                                  ),
-                                                ],
-                                              ),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                              ],
-                            ),
-                          ),
-                        ],
-                        const SizedBox(height: 18),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: _aba(
-                                'Publicações',
-                                Icons.grid_view,
-                                !_verHistoria,
-                                d,
-                                () => setState(() => _verHistoria = false),
-                              ),
-                            ),
-                            Expanded(
-                              child: _aba(
-                                'História',
-                                Icons.menu_book,
-                                _verHistoria,
-                                d,
-                                () => setState(() => _verHistoria = true),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const Divider(color: Color(0x33FFFFFF), height: 24),
-                        if (_verHistoria) ...[
-                          for (final p in historia)
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: 16),
-                              child: _texto(p, tamanho: 17.5),
-                            ),
-                          if (info != null && info.incerteza.isNotEmpty)
-                            _texto(info.incerteza, tamanho: 15),
-                        ] else
-                          for (final (post, fixado) in posts)
-                            _post(post, fixado, nome, arroba, imagem, d),
-                        const SizedBox(height: 16),
                       ],
                     ),
+                  ],
+                  if (destaques.isNotEmpty) ...[
+                    const SizedBox(height: 18),
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: [
+                          for (final destaque in destaques)
+                            Padding(
+                              padding: const EdgeInsets.only(right: 16),
+                              child: GestureDetector(
+                                onTap: () => Navigator.of(context).push(
+                                  MaterialPageRoute<void>(
+                                    builder: (_) => _StoriesSantoScreen(
+                                      decoracao: d,
+                                      nome: nome,
+                                      arroba: arroba,
+                                      imagem: imagem,
+                                      destaque: destaque,
+                                    ),
+                                  ),
+                                ),
+                                child: Column(
+                                  children: [
+                                    Container(
+                                      width: 66,
+                                      height: 66,
+                                      padding: const EdgeInsets.all(2.5),
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        border: Border.all(
+                                          color: ShemaColors.dourado,
+                                          width: 2,
+                                        ),
+                                      ),
+                                      // Capa do destaque é a cena do
+                                      // próprio story, não ícone
+                                      // genérico repetido.
+                                      child: ClipOval(
+                                        child:
+                                            destaque.telas.isNotEmpty &&
+                                                destaque
+                                                    .telas
+                                                    .first
+                                                    .imagem
+                                                    .isNotEmpty
+                                            ? _ImagemSanto(
+                                                destaque.telas.first.imagem,
+                                                width: 61,
+                                                height: 61,
+                                                fit: BoxFit.cover,
+                                              )
+                                            : Container(
+                                                decoration: BoxDecoration(
+                                                  shape: BoxShape.circle,
+                                                  color: d.paleta.acento
+                                                      .withValues(alpha: .28),
+                                                ),
+                                                child: Icon(
+                                                  _iconeDestaque(
+                                                    destaque.titulo,
+                                                  ),
+                                                  color:
+                                                      ShemaColors.douradoClaro,
+                                                  size: 28,
+                                                ),
+                                              ),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 5),
+                                    SizedBox(
+                                      width: 72,
+                                      child: Text(
+                                        destaque.titulo,
+                                        textAlign: TextAlign.center,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontSize: 12.5,
+                                          fontWeight: FontWeight.w700,
+                                          color: ShemaColors.marfim,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 18),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _aba(
+                          'Publicações',
+                          Icons.grid_view,
+                          !_verHistoria,
+                          d,
+                          () => setState(() => _verHistoria = false),
+                        ),
+                      ),
+                      Expanded(
+                        child: _aba(
+                          'História',
+                          Icons.menu_book,
+                          _verHistoria,
+                          d,
+                          () => setState(() => _verHistoria = true),
+                        ),
+                      ),
+                    ],
                   ),
-                ),
-              ],
+                  const Divider(color: Color(0x33FFFFFF), height: 24),
+                  if (_verHistoria) ...[
+                    for (final p in historia)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 16),
+                        child: _texto(p, tamanho: 17.5),
+                      ),
+                    if (info != null && info.incerteza.isNotEmpty)
+                      _texto(info.incerteza, tamanho: 15),
+                  ] else
+                    for (final (post, fixado) in posts)
+                      _post(post, fixado, nome, arroba, imagem, d),
+                  const SizedBox(height: 16),
+                ],
+              ),
             ),
           ),
         ),
@@ -615,7 +625,7 @@ class _HistoriaSantoScreenState extends State<HistoriaSantoScreen> {
           Icon(
             icone,
             size: 26,
-            color: ativa ? ShemaColors.douradoClaro : ShemaColors.areia,
+            color: ativa ? ShemaColors.douradoClaro : Color(0xFF5A4314),
           ),
           const SizedBox(height: 3),
           Text(
@@ -623,8 +633,7 @@ class _HistoriaSantoScreenState extends State<HistoriaSantoScreen> {
             style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w800,
-              color: ativa ? ShemaColors.marfim : ShemaColors.areia,
-              shadows: const [Shadow(color: Color(0xCC000000), blurRadius: 6)],
+              color: ativa ? ShemaColors.marfim : Color(0xFF5A4314),
             ),
           ),
           const SizedBox(height: 5),
@@ -667,9 +676,6 @@ class _HistoriaSantoScreenState extends State<HistoriaSantoScreen> {
                         fontSize: 15.5,
                         fontWeight: FontWeight.w800,
                         color: ShemaColors.marfim,
-                        shadows: [
-                          Shadow(color: Color(0xCC000000), blurRadius: 6),
-                        ],
                       ),
                     ),
                     if (post.quando.isNotEmpty)
@@ -678,10 +684,7 @@ class _HistoriaSantoScreenState extends State<HistoriaSantoScreen> {
                         style: const TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
-                          color: ShemaColors.areia,
-                          shadows: [
-                            Shadow(color: Color(0xCC000000), blurRadius: 6),
-                          ],
+                          color: Color(0xFF5A4314),
                         ),
                       ),
                   ],
@@ -941,9 +944,6 @@ class _StoriesSantoScreenState extends State<_StoriesSantoScreen>
                               fontSize: 15.5,
                               fontWeight: FontWeight.w800,
                               color: ShemaColors.marfim,
-                              shadows: [
-                                Shadow(color: Color(0xCC000000), blurRadius: 6),
-                              ],
                             ),
                           ),
                         ),
@@ -969,9 +969,6 @@ class _StoriesSantoScreenState extends State<_StoriesSantoScreen>
                           fontWeight: FontWeight.w800,
                           letterSpacing: 2,
                           color: ShemaColors.douradoClaro,
-                          shadows: [
-                            Shadow(color: Color(0xCC000000), blurRadius: 6),
-                          ],
                         ),
                       ),
                     const SizedBox(height: 8),
@@ -989,9 +986,6 @@ class _StoriesSantoScreenState extends State<_StoriesSantoScreen>
                         height: 1.45,
                         fontWeight: FontWeight.w700,
                         color: ShemaColors.marfim,
-                        shadows: [
-                          Shadow(color: Color(0xCC000000), blurRadius: 8),
-                        ],
                       ),
                     ),
                   ],

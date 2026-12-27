@@ -4,13 +4,17 @@
 library;
 
 import 'dart:async';
+import 'dart:io';
+import 'dart:ui' as ui;
 import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:confetti/confetti.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -474,56 +478,91 @@ class SantoScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final d = decoracao;
     final deitado = MediaQuery.sizeOf(context).height < 520;
+    // Santo do dia com a pintura do próprio santo como fundo da
+    // tela, fundindo na textura impasto — nunca o logo no lugar
+    // dele (Cainã, 2026-12-27).
+    final info =
+        santoInfoPorNome(d.liturgia.santo) ?? santoInfoPorData(d.liturgia.data);
+    final completo = info == null ? null : santoCompletoPorNome(info.nome);
+    final imagem = (completo?.imagem.isNotEmpty ?? false)
+        ? completo!.imagem
+        : info?.imagem ?? '';
     return TemaLiturgicoScope(
       paleta: d.paleta,
       child: Scaffold(
-        body: IlustracaoTelaInteira(
-          caminho: d.imagem,
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(24, 8, 24, deitado ? 14 : 28),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: _voltarVidro(context, d.paleta.acentoClaro),
-                ),
-                const Spacer(),
-                Icon(
-                  Icons.wb_sunny,
-                  size: deitado ? 40 : 56,
-                  color: d.paleta.acentoClaro,
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  d.liturgia.santo,
-                  textAlign: TextAlign.center,
-                  style: estiloTitulo(deitado ? 30 : 40),
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  fraseDoSanto(d.liturgia),
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: 19,
-                    fontWeight: FontWeight.w700,
-                    color: ShemaColors.marfim,
-                  ),
-                ),
-                SizedBox(height: deitado ? 14 : 24),
-                BotaoPrincipal(
-                  texto: 'História do santo',
-                  icone: Icons.auto_stories,
-                  altura: 58,
-                  cor: d.paleta.acento,
-                  onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => HistoriaSantoScreen(decoracao: d),
+        body: FundoShema(
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              if (imagem.isNotEmpty)
+                Positioned(
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  height: MediaQuery.sizeOf(context).height * .62,
+                  child: ShaderMask(
+                    shaderCallback: (retangulo) => const LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [Colors.black, Colors.black, Colors.transparent],
+                      stops: [0, .72, 1],
+                    ).createShader(retangulo),
+                    blendMode: BlendMode.dstIn,
+                    child: _ImagemSanto(
+                      imagem,
+                      width: MediaQuery.sizeOf(context).width,
+                      height: MediaQuery.sizeOf(context).height * .62,
+                      fit: BoxFit.cover,
+                      alignment: Alignment.topCenter,
                     ),
                   ),
+                )
+              else
+                Align(
+                  alignment: const Alignment(0, -.60),
+                  child: SimboloShema(tamanho: 165, corSol: d.paleta.acento),
                 ),
-              ],
-            ),
+              Padding(
+                padding: EdgeInsets.fromLTRB(24, 8, 24, deitado ? 14 : 28),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: _voltarVidro(context, d.paleta.acentoClaro),
+                    ),
+                    const Spacer(),
+                    Text(
+                      d.liturgia.santo,
+                      textAlign: TextAlign.center,
+                      style: estiloTitulo(deitado ? 30 : 40),
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      fraseDoSanto(d.liturgia),
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 19,
+                        fontWeight: FontWeight.w700,
+                        color: ShemaColors.marfim,
+                      ),
+                    ),
+                    SizedBox(height: deitado ? 14 : 24),
+                    BotaoPrincipal(
+                      texto: 'História do santo',
+                      icone: Icons.auto_stories,
+                      altura: 58,
+                      cor: d.paleta.acento,
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => HistoriaSantoScreen(decoracao: d),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -988,15 +1027,12 @@ class _ItemMenuPrincipal extends StatelessWidget {
                 // Selecionado amarelo de tinta impasto, como a
                 // barra azul (Cainã, 2026-12-27).
                 image: selecionado
-                    ? const DecorationImage(
-                        image: AssetImage(
+                    ? DecorationImage(
+                        image: const AssetImage(
                           'assets/capas/impasto-clara-1.webp',
                         ),
                         fit: BoxFit.cover,
-                        colorFilter: ColorFilter.mode(
-                          ShemaColors.dourado,
-                          BlendMode.multiply,
-                        ),
+                        colorFilter: filtroTintaForte(ShemaColors.dourado),
                       )
                     : null,
                 borderRadius: BorderRadius.circular(999),

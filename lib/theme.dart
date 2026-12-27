@@ -696,6 +696,12 @@ Color corTextoSobreVidro(Color cor) =>
     ? ShemaColors.tinta
     : ShemaColors.creme;
 
+/// Transição só dos elementos, SEM sobreposição (Cainã,
+/// 2026-12-27): nada de cross-fade com as duas páginas
+/// visíveis uma sobre a outra. A página que sai apaga na
+/// primeira metade e a que entra só aparece na segunda —
+/// nunca as duas ao mesmo tempo. O fundo impasto, que vive
+/// atrás das rotas, fica parado o tempo todo.
 class _TransicaoSoElementos extends PageTransitionsBuilder {
   const _TransicaoSoElementos();
 
@@ -707,8 +713,26 @@ class _TransicaoSoElementos extends PageTransitionsBuilder {
     Animation<double> secondaryAnimation,
     Widget child,
   ) {
-    return FadeTransition(
-      opacity: CurvedAnimation(parent: animation, curve: Curves.easeOutCubic),
+    final entrando = CurvedAnimation(
+      parent: animation,
+      curve: const Interval(0.5, 1, curve: Curves.easeOutCubic),
+      reverseCurve: const Interval(0.5, 1, curve: Curves.easeInCubic),
+    );
+    final saindo = CurvedAnimation(
+      parent: secondaryAnimation,
+      curve: const Interval(0, 0.5, curve: Curves.easeInCubic),
+      reverseCurve: const Interval(0, 0.5, curve: Curves.easeOutCubic),
+    );
+    return AnimatedBuilder(
+      animation: Listenable.merge([entrando, saindo]),
+      builder: (context, filho) {
+        // Entra depois que a outra saiu: opacidade é o menor
+        // dos dois tempos, então nunca há sobreposição.
+        final opacidade = entrando.value < 1 - saindo.value
+            ? entrando.value
+            : 1 - saindo.value;
+        return Opacity(opacity: opacidade.clamp(0.0, 1.0), child: filho);
+      },
       child: child,
     );
   }
@@ -970,6 +994,34 @@ BoxDecoration decoracaoVidro({
   );
 }
 
+/// Filtro de tinta FORTE (Cainã, 2026-12-27): tinge a
+/// pincelada impasto na cor da peça aumentando o contraste
+/// da textura — o relevo da espátula fica bem marcado em
+/// card, botão e tag, nada de textura lavada. A luminância
+/// da pincelada vira luz/sombra da própria cor: crista mais
+/// clara que a cor, vale bem mais escuro.
+ColorFilter filtroTintaForte(Color cor) {
+  const ganho = 1.75;
+  const corte = -0.34;
+  List<double> linha(double canal) => [
+    ganho * canal * 0.2126,
+    ganho * canal * 0.7152,
+    ganho * canal * 0.0722,
+    0,
+    corte * canal * 255,
+  ];
+  return ColorFilter.matrix([
+    ...linha(cor.r),
+    ...linha(cor.g),
+    ...linha(cor.b),
+    0,
+    0,
+    0,
+    1,
+    0,
+  ]);
+}
+
 /// Decoração do teste limpo: superfície plana, sem degradê.
 /// Peça de cor viva ou clara fica chapada na própria cor (a
 /// personalidade continua); peça escura e apagada vira a superfície
@@ -999,7 +1051,7 @@ BoxDecoration decoracaoLimpa({
       image: const AssetImage('assets/capas/impasto-clara-1.webp'),
       fit: BoxFit.cover,
       opacity: (alpha ?? 1).clamp(0.0, 1.0),
-      colorFilter: ColorFilter.mode(fundo, BlendMode.multiply),
+      colorFilter: filtroTintaForte(fundo),
     ),
     border: bordaCor != null
         ? Border.all(color: bordaCor, width: bordaLargura)
@@ -1330,16 +1382,6 @@ class _BotaoPrincipalState extends State<BotaoPrincipal> {
     // cor clara (dourado, verde) pede tinta; as outras, marfim.
     final frente = corTextoSobreVidro(fundo);
     final raio = BorderRadius.circular(999);
-    final alfaTopo = !ativo
-        ? .34
-        : widget.selecionado
-        ? .74
-        : .62;
-    final alfaBase = !ativo
-        ? .28
-        : widget.selecionado
-        ? .64
-        : .52;
     return SizedBox(
       width: double.infinity,
       height: alturaEfetiva,
@@ -1371,63 +1413,59 @@ class _BotaoPrincipalState extends State<BotaoPrincipal> {
               child: ClipRRect(
                 borderRadius: raio,
                 child: Container(
-                    decoration: BoxDecoration(
-                      borderRadius: raio,
-                      // Botão de tinta impasto na cor dele
-                      // (Cainã, 2026-12-27), sem cor lisa.
-                      image: DecorationImage(
-                        image: const AssetImage(
-                          'assets/capas/impasto-clara-1.webp',
-                        ),
-                        fit: BoxFit.cover,
-                        opacity: ((alfaTopo + alfaBase) / 2 + .18).clamp(
-                          0.0,
-                          1.0,
-                        ),
-                        colorFilter: ColorFilter.mode(
-                          fundo,
-                          BlendMode.multiply,
-                        ),
+                  decoration: BoxDecoration(
+                    borderRadius: raio,
+                    // Botão de tinta impasto na cor dele
+                    // (Cainã, 2026-12-27), sem cor lisa.
+                    image: DecorationImage(
+                      image: const AssetImage(
+                        'assets/capas/impasto-clara-1.webp',
                       ),
-                      border: Border.all(
-                        color: widget.selecionado
-                            ? ShemaColors.tinta
-                            : fundo.withValues(alpha: ativo ? .85 : .45),
-                        width: widget.selecionado ? 2 : 1.4,
-                      ),
+                      fit: BoxFit.cover,
+                      // Textura forte e marcada, opaca no
+                      // botão ativo (nada lavada pelo fundo).
+                      opacity: ativo ? 1 : .5,
+                      colorFilter: filtroTintaForte(fundo),
                     ),
-                    padding: EdgeInsets.symmetric(
-                      horizontal: widget.compacto ? 6 : 10,
+                    border: Border.all(
+                      color: widget.selecionado
+                          ? ShemaColors.tinta
+                          : fundo.withValues(alpha: ativo ? .85 : .45),
+                      width: widget.selecionado ? 2 : 1.4,
                     ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        if (widget.icone != null) ...[
-                          Icon(
-                            widget.icone,
-                            color: frente,
-                            size: widget.compacto ? 18 : 25,
-                          ),
-                          SizedBox(width: widget.compacto ? 4 : 10),
-                        ],
-                        Flexible(
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Text(
-                              widget.texto,
-                              maxLines: 1,
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                color: frente,
-                                fontSize: widget.compacto ? 13.5 : 18,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: 0.2,
-                              ),
+                  ),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: widget.compacto ? 6 : 10,
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      if (widget.icone != null) ...[
+                        Icon(
+                          widget.icone,
+                          color: frente,
+                          size: widget.compacto ? 18 : 25,
+                        ),
+                        SizedBox(width: widget.compacto ? 4 : 10),
+                      ],
+                      Flexible(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            widget.texto,
+                            maxLines: 1,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: frente,
+                              fontSize: widget.compacto ? 13.5 : 18,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 0.2,
                             ),
                           ),
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -1708,6 +1746,31 @@ class FundoFixoScope extends InheritedWidget {
 /// posição e só os elementos trocam por cima — a página nova
 /// chega sobre o fundo parado e, ao rolar ela na vertical,
 /// o fundo volta a rolar junto a partir dali.
+/// Overscroll das páginas iniciais (Cainã, 2026-12-27): fundo
+/// e texto esticam/voltam JUNTOS, igual ao conteúdo aberto —
+/// lá o fundo faz parte da rolagem. O esticão do Android só
+/// deformava o conteúdo da lista e o fundo impasto, que fica
+/// atrás das rotas, não acompanhava. Com a física elástica,
+/// passar da borda desloca conteúdo e fundo no mesmo tanto
+/// (o fundo ouve o mesmo scrollDelta) e os dois voltam
+/// juntos, sem deformar um sem o outro.
+class RolagemFundoJunto extends MaterialScrollBehavior {
+  const RolagemFundoJunto();
+
+  @override
+  ScrollPhysics getScrollPhysics(BuildContext context) =>
+      const BouncingScrollPhysics(
+        parent: AlwaysScrollableScrollPhysics(),
+      );
+
+  @override
+  Widget buildOverscrollIndicator(
+    BuildContext context,
+    Widget child,
+    ScrollableDetails details,
+  ) => child;
+}
+
 class FundoImpastoApp extends StatefulWidget {
   const FundoImpastoApp({super.key, required this.child});
   final Widget child;
@@ -2553,6 +2616,9 @@ class Cabecalho extends StatelessWidget {
       child: IconButtonTheme(
         data: IconButtonThemeData(
           style: IconButton.styleFrom(
+            // Círculo azul escuro: ícone dourado, nunca tinta
+            // escura sumindo no fundo.
+            foregroundColor: ShemaColors.dourado,
             visualDensity: VisualDensity.compact,
             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
             minimumSize: Size(compacto ? 34 : 40, compacto ? 34 : 40),
@@ -2666,8 +2732,8 @@ class Selo extends StatelessWidget {
       decoration: decoracaoVidro(
         cor: cor,
         raio: BorderRadius.circular(999),
-        alphaTopo: .62,
-        alphaBase: .52,
+        alphaTopo: .96,
+        alphaBase: .92,
         bordaCor: cor,
         bordaLargura: 1.2,
         elevacao: .5,
