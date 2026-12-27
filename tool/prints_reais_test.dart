@@ -207,6 +207,16 @@ void main() {
       ),
     );
     await tester.pump(const Duration(milliseconds: 300));
+    // Filtro do Conteúdo em menu flutuante aberto.
+    await tester.tapAt(const Offset(336, 692));
+    for (var j = 0; j < 20; j++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    await foto('02c-conteudo-filtro-flutuante-real.png');
+    await tester.tapAt(const Offset(336, 692));
+    for (var j = 0; j < 10; j++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
     await tester.tap(find.text('O presépio nasceu numa gruta'));
     for (var j = 0; j < 20; j++) {
       await tester.pump(const Duration(milliseconds: 50));

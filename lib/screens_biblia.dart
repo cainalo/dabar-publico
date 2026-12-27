@@ -306,13 +306,20 @@ class _BibliaScreenState extends State<BibliaScreen> {
                       ),
                       child: Container(
                         height: 196,
-                        decoration: BoxDecoration(
-                          color: const Color(0xB3121216),
+                        // Borda desenhada POR CIMA da imagem
+                        // (foregroundDecoration), seguindo o raio
+                        // arredondado: nos cantos ela não é cortada
+                        // nem coberta pela foto (Cainã, 2026-12-26).
+                        foregroundDecoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(24),
                           border: Border.all(
                             color: cor.withValues(alpha: .7),
                             width: 1.2,
                           ),
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xB3121216),
+                          borderRadius: BorderRadius.circular(24),
                           boxShadow: const [
                             BoxShadow(
                               color: Color(0x59000000),

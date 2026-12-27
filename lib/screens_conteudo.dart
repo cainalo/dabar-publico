@@ -16,6 +16,94 @@ class ConteudoScreen extends StatefulWidget {
 
 class _ConteudoScreenState extends State<ConteudoScreen> {
   String? _secao;
+  bool _filtroAberto = false;
+
+  /// Filtro do Conteúdo em menu flutuante (Cainã, 2026-12-26),
+  /// mesmo círculo grande de vidro do menu da Bíblia: tocou,
+  /// sobem as seções em pílulas coloridas; tocou numa, filtra
+  /// e fecha. Sem faixa de chips no topo.
+  Widget _filtroFlutuante(List<String> secoes) {
+    const cores = [
+      ShemaColors.dourado,
+      ShemaColors.azul,
+      ShemaColors.vinho,
+      ShemaColors.oliva,
+      ShemaColors.tijolo,
+      ShemaColors.terracota,
+      ShemaColors.ceu,
+    ];
+    Widget item(String? secao, int i) => Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: BotaoPrincipal(
+            texto: secao ?? 'Tudo',
+            icone: _secao == secao ? Icons.check : Icons.filter_list,
+            altura: 50,
+            cor: cores[i % cores.length],
+            selecionado: _secao == secao,
+            onPressed: () => setState(() {
+              _secao = secao;
+              _filtroAberto = false;
+            }),
+          ),
+        );
+    return Positioned(
+      right: 18,
+      bottom: 116,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          AnimatedSlide(
+            offset: _filtroAberto ? Offset.zero : const Offset(0, .18),
+            duration: const Duration(milliseconds: 240),
+            curve: Curves.easeOutCubic,
+            child: AnimatedOpacity(
+              opacity: _filtroAberto ? 1 : 0,
+              duration: const Duration(milliseconds: 200),
+              child: IgnorePointer(
+                ignoring: !_filtroAberto,
+                child: SizedBox(
+                  width: 230,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      item(null, 0),
+                      for (var i = 0; i < secoes.length; i++)
+                        item(secoes[i], i + 1),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Semantics(
+            button: true,
+            label: _filtroAberto
+                ? 'Fechar filtro do Conteúdo'
+                : 'Filtrar Conteúdo',
+            child: Vidro(
+              cor: ShemaColors.superficieLimpa,
+              raio: BorderRadius.circular(999),
+              elevacao: 1.1,
+              desfoque: 10,
+              bordaCor: ShemaColors.dourado.withValues(alpha: .55),
+              onTap: () => setState(() => _filtroAberto = !_filtroAberto),
+              child: SizedBox(
+                width: 72,
+                height: 72,
+                child: Icon(
+                  _filtroAberto ? Icons.close : Icons.filter_list,
+                  size: 34,
+                  color: ShemaColors.dourado,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -27,65 +115,50 @@ class _ConteudoScreenState extends State<ConteudoScreen> {
     return Scaffold(
       body: FundoShema(
         seguroTopo: false,
-        child: RolagemFlutuante(
-          respiroTopo: 2,
-          folgaTopoInicial: 168,
-          topo: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Cabecalho(titulo: 'Conteúdo', voltar: false),
-              SizedBox(
-                height: 44,
-                child: ListView(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(horizontal: 2),
-                  children: [
-                    for (final s in <String?>[null, ...secoes])
-                      Padding(
-                        padding: const EdgeInsets.only(right: 8),
-                        child: ChoiceChip(
-                          label: Text(s ?? 'Tudo'),
-                          selected: _secao == s,
-                          onSelected: (_) => setState(() => _secao = s),
-                        ),
-                      ),
-                  ],
-                ),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            RolagemFlutuante(
+              respiroTopo: 2,
+              folgaTopoInicial: 112,
+              topo: const Cabecalho(titulo: 'Conteúdo', voltar: false),
+              builder: (context, folgaTopo, folgaBase) => ListView.builder(
+                padding:
+                    EdgeInsets.fromLTRB(18, folgaTopo, 18, folgaBarraInferior),
+                itemCount: artigos.length,
+                itemBuilder: (context, i) => _CardConteudo(artigo: artigos[i]),
               ),
-            ],
-          ),
-          builder: (context, folgaTopo, folgaBase) => ListView.builder(
-            padding: EdgeInsets.fromLTRB(18, folgaTopo, 18, folgaBarraInferior),
-            itemCount: artigos.length,
-            itemBuilder: (context, i) => _CardConteudo(artigo: artigos[i]),
-          ),
+            ),
+            _filtroFlutuante(secoes),
+          ],
         ),
       ),
     );
   }
 }
 
-/// Citação pequena do card: corta em palavra inteira; a
-/// citação completa fica na página do conteúdo.
-String _citacaoCurta(String citacao) {
-  if (citacao.length <= 64) return citacao;
-  final corte = citacao.lastIndexOf(' ', 64);
-  return '${citacao.substring(0, corte > 30 ? corte : 64)}…';
-}
-
+/// Card do Conteúdo (Cainã, 2026-12-26): o card é o post —
+/// arte impasto gerada no formato correto 4:5, inteira, SEM
+/// bordas, com título e pequena introdução por cima embaixo.
+/// Capa clara leva véu marfim e texto escuro; capa escura,
+/// véu preto e texto claro — o xadrez dos posts. O conteúdo
+/// aprofundado só aparece ao tocar.
 class _CardConteudo extends StatelessWidget {
   const _CardConteudo({required this.artigo});
   final ArtigoPerfil artigo;
 
   @override
   Widget build(BuildContext context) {
-    final cor = artigo.clara ? ShemaColors.dourado : ShemaColors.azul;
+    final clara = artigo.clara;
+    final corTitulo = clara ? const Color(0xFF2A1D0E) : ShemaColors.marfim;
+    final corIntro =
+        clara ? const Color(0xFF4A3820) : ShemaColors.areia;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 18),
+      padding: const EdgeInsets.only(bottom: 20),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          borderRadius: BorderRadius.circular(26),
+          borderRadius: BorderRadius.circular(28),
           onTap: () => Navigator.of(context).push(
             MaterialPageRoute<void>(
               builder: (_) => ArtigoConteudoScreen(artigo: artigo),
@@ -93,79 +166,75 @@ class _CardConteudo extends StatelessWidget {
           ),
           child: Container(
             decoration: BoxDecoration(
-              color: const Color(0xB3121216),
-              borderRadius: BorderRadius.circular(26),
-              border: Border.all(color: cor.withValues(alpha: .65), width: 1.2),
+              borderRadius: BorderRadius.circular(28),
               boxShadow: const [
                 BoxShadow(
-                  color: Color(0x66000000),
-                  offset: Offset(0, 8),
-                  blurRadius: 18,
+                  color: Color(0x73000000),
+                  offset: Offset(0, 10),
+                  blurRadius: 22,
                 ),
               ],
             ),
-            clipBehavior: Clip.antiAlias,
-            // Card inteiro é a imagem (Cainã, 2026-12-26):
-            // título e citação pequena por cima, embaixo, sobre
-            // véu escuro; o conteúdo aprofundado só ao tocar.
-            child: AspectRatio(
-              aspectRatio: 4 / 3.1,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  Image.asset(artigo.capaEfetiva, fit: BoxFit.cover),
-                  const DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        stops: [0.42, 0.72, 1],
-                        colors: [
-                          Color(0x00000000),
-                          Color(0x8C000000),
-                          Color(0xE6000000),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(28),
+              child: AspectRatio(
+                aspectRatio: 4 / 5,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    Image.asset(artigo.capaEfetiva, fit: BoxFit.cover),
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          stops: const [0.48, 0.74, 1],
+                          colors: clara
+                              ? const [
+                                  Color(0x00FFF6E3),
+                                  Color(0x99FFF6E3),
+                                  Color(0xF2FFF6E3),
+                                ]
+                              : const [
+                                  Color(0x00000000),
+                                  Color(0x8C000000),
+                                  Color(0xEB000000),
+                                ],
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      left: 22,
+                      right: 22,
+                      bottom: 20,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            artigo.titulo,
+                            maxLines: 3,
+                            overflow: TextOverflow.ellipsis,
+                            style: estiloTitulo(27, cor: corTitulo)
+                                .copyWith(height: 1.12),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            artigo.introducao,
+                            maxLines: 3,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontFamily: 'ShemaSerif',
+                              fontSize: 16,
+                              height: 1.35,
+                              color: corIntro,
+                            ),
+                          ),
                         ],
                       ),
                     ),
-                  ),
-                  Positioned(
-                    left: 18,
-                    right: 18,
-                    bottom: 16,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          artigo.titulo,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: estiloTitulo(24).copyWith(
-                            shadows: const [
-                              Shadow(color: Color(0xCC000000), blurRadius: 8),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          '“${_citacaoCurta(artigo.citacao)}”',
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontFamily: 'ShemaSerif',
-                            fontStyle: FontStyle.italic,
-                            fontSize: 15,
-                            height: 1.3,
-                            color: ShemaColors.areia,
-                            shadows: [
-                              Shadow(color: Color(0xCC000000), blurRadius: 6),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
@@ -193,7 +262,7 @@ class ArtigoConteudoScreen extends StatelessWidget {
               padding: const EdgeInsets.only(bottom: 48),
               children: [
                 AspectRatio(
-                  aspectRatio: 4 / 3,
+                  aspectRatio: 4 / 5,
                   child: Image.asset(artigo.capaEfetiva, fit: BoxFit.cover),
                 ),
                 Padding(
