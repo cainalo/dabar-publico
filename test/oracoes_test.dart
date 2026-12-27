@@ -633,7 +633,8 @@ void main() {
       );
       final titulo = tester.widget<Text>(find.text('Sinal da cruz'));
       expect(titulo.style?.fontFamily, 'ShemaSerif');
-      expect(titulo.style?.color, ShemaColors.douradoClaro);
+      // Título no dourado vivo, legível sobre a pintura.
+      expect(titulo.style?.color, MarcaCores.douradoVivo);
       final corpo = tester.widget<Text>(find.textContaining('Em nome do Pai'));
       expect(corpo.style?.fontFamily, 'ShemaSerif');
       expect(corpo.textAlign, TextAlign.justify);
