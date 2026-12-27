@@ -15,61 +15,70 @@ Color corDaMarcacao(CorMarcacao cor) => switch (cor) {
   CorMarcacao.vinho => ShemaColors.vinho,
 };
 
-/// Pintura mesclada ao fundo (Cainã, 2026-12-27): as bordas
-/// derretem em degradê para a textura impasto atrás e para a
-/// pintura vizinha — transição suave, sem corte seco, uma
-/// imagem só, simples e tranquila.
-class _PinturaMesclada extends StatelessWidget {
-  const _PinturaMesclada({required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    Widget mascara(Axis eixo, Widget filho) => ShaderMask(
-      shaderCallback: (rect) => LinearGradient(
-        begin: eixo == Axis.vertical
-            ? Alignment.topCenter
-            : Alignment.centerLeft,
-        end: eixo == Axis.vertical
-            ? Alignment.bottomCenter
-            : Alignment.centerRight,
-        stops: const [0, .16, .84, 1],
-        colors: const [
-          Colors.transparent,
-          Colors.white,
-          Colors.white,
-          Colors.transparent,
-        ],
-      ).createShader(rect),
-      blendMode: BlendMode.dstIn,
-      child: filho,
-    );
-    return mascara(Axis.vertical, mascara(Axis.horizontal, child));
-  }
-}
-
-/// Título em tinta, parte do desenho do fundo (Cainã,
-/// 2026-12-27): serifada grossa com degradê de tinta e
-/// sombras de pincelada, pintada direto na textura/pintura
-/// — sem card, sem selo, sem barrinha atrás.
+/// Título pintado à mão, parte do desenho do fundo
+/// (Cainã, 2026-12-27): lettering gerada em pincel grosso,
+/// caligrafia cursiva com textura de tinta impasto,
+/// recortada com fundo transparente e assentada direto na
+/// textura — sem fonte, sem card, sem selo atrás. Amostra
+/// aprovada em andamento: Antigo Testamento, Pentateuco,
+/// Gênesis e Capítulo 1; os demais títulos ainda caem na
+/// serifada antiga até a lettering deles ser gerada.
 class _TituloTinta extends StatelessWidget {
   const _TituloTinta(
     this.texto, {
     this.tamanho = 24,
     this.claro = false,
-    this.espacamento = 0.2,
+    this.largura,
   });
   final String texto;
   final double tamanho;
 
   /// Sobre pintura escura, a tinta é creme/dourada; sobre o
-  /// impasto claro do fundo, marrom/dourada.
+  /// impasto claro do fundo, a lettering marrom/dourada
+  /// original aparece como foi pintada.
   final bool claro;
-  final double espacamento;
+
+  /// Largura da lettering pintada; sem ela, deriva do
+  /// tamanho pedido.
+  final double? largura;
+
+  static const _pintados = <String, String>{
+    'Antigo Testamento': 'assets/titulos/antigo-testamento.webp',
+    'Pentateuco': 'assets/titulos/pentateuco.webp',
+    'Gênesis': 'assets/titulos/genesis.webp',
+    'Capítulo 1': 'assets/titulos/capitulo-1.webp',
+  };
 
   @override
   Widget build(BuildContext context) {
+    final pintado = _pintados[texto];
+    if (pintado != null) {
+      final larguraFinal = largura ?? tamanho * 9.2;
+      Widget arte = Image.asset(
+        pintado,
+        width: larguraFinal,
+        fit: BoxFit.contain,
+        semanticLabel: texto,
+      );
+      if (claro) {
+        // Mesma pincelada, tinta creme sobre pintura escura:
+        // a máscara é a própria lettering.
+        arte = ShaderMask(
+          shaderCallback: (rect) => const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color(0xFFFFF6E3), Color(0xFFFFC21F)],
+          ).createShader(rect),
+          blendMode: BlendMode.srcIn,
+          child: arte,
+        );
+      }
+      return Semantics(
+        label: texto,
+        image: true,
+        child: ExcludeSemantics(child: arte),
+      );
+    }
     return ShaderMask(
       shaderCallback: (rect) => LinearGradient(
         begin: Alignment.topCenter,
@@ -79,8 +88,6 @@ class _TituloTinta extends StatelessWidget {
             : const [Color(0xFF4A2E12), Color(0xFF9A6200)],
       ).createShader(rect),
       blendMode: BlendMode.srcIn,
-      // Respiro para acento e descendente não cortarem na
-      // máscara da tinta.
       child: Padding(
         padding: const EdgeInsets.fromLTRB(0, 3, 0, 5),
         child: Text(
@@ -92,7 +99,7 @@ class _TituloTinta extends StatelessWidget {
             fontWeight: FontWeight.w900,
             fontSize: tamanho,
             height: 1.15,
-            letterSpacing: espacamento,
+            letterSpacing: 0.2,
             color: Colors.white,
             shadows: claro
                 ? const [
@@ -211,6 +218,64 @@ class BibliaScreen extends StatefulWidget {
 class _BibliaScreenState extends State<BibliaScreen> {
   bool _menuAberto = false;
 
+  /// Bíblia em duas páginas (Cainã, 2026-12-27): Antigo
+  /// Testamento e Novo Testamento, passando pro lado pelo
+  /// botão lateral ou arrastando. O fundo fica; só os
+  /// elementos trocam de página.
+  final _paginasTestamentos = PageController();
+  int _testamento = 0;
+
+  @override
+  void dispose() {
+    _paginasTestamentos.dispose();
+    super.dispose();
+  }
+
+  void _passarTestamento(int pagina) {
+    _paginasTestamentos.animateToPage(
+      pagina,
+      duration: const Duration(milliseconds: 420),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
+  /// Botão de passar pro lado: círculo azul de tinta na
+  /// lateral, seta dourada apontando pra outra página.
+  Widget _botaoPassarLado() {
+    final paraNovo = _testamento == 0;
+    return Positioned(
+      left: paraNovo ? null : 10,
+      right: paraNovo ? 10 : null,
+      top: 0,
+      bottom: 0,
+      child: Center(
+        child: Semantics(
+          button: true,
+          label: paraNovo
+              ? 'Passar para o Novo Testamento'
+              : 'Voltar para o Antigo Testamento',
+          child: Vidro(
+            cor: ShemaColors.azulBarra,
+            raio: BorderRadius.circular(999),
+            elevacao: 1.1,
+            desfoque: 10,
+            bordaCor: ShemaColors.dourado.withValues(alpha: .55),
+            onTap: () => _passarTestamento(paraNovo ? 1 : 0),
+            child: SizedBox(
+              width: 58,
+              height: 58,
+              child: Icon(
+                paraNovo ? Icons.chevron_right : Icons.chevron_left,
+                size: 38,
+                color: ShemaColors.dourado,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   void _abrirMenu(Widget tela) {
     setState(() => _menuAberto = false);
     Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => tela));
@@ -231,11 +296,13 @@ class _BibliaScreenState extends State<BibliaScreen> {
             onPressed: () => _abrirMenu(tela),
           ),
         );
+    // Regra dos flutuantes: menu à esquerda, discreto,
+    // logo acima da barra inferior.
     return Positioned(
-      right: 18,
-      bottom: 116,
+      left: 18,
+      bottom: baseBotoesFlutuantes + MediaQuery.paddingOf(context).bottom,
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.end,
+        crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
           AnimatedSlide(
@@ -288,14 +355,14 @@ class _BibliaScreenState extends State<BibliaScreen> {
               bordaCor: ShemaColors.dourado.withValues(alpha: .55),
               onTap: () => setState(() => _menuAberto = !_menuAberto),
               child: SizedBox(
-                width: 72,
-                height: 72,
+                width: tamanhoBotaoFlutuante,
+                height: tamanhoBotaoFlutuante,
                 child: AnimatedRotation(
                   turns: 0,
                   duration: const Duration(milliseconds: 220),
                   child: Icon(
                     _menuAberto ? Icons.close : Icons.menu,
-                    size: 36,
+                    size: 27,
                     color: ShemaColors.dourado,
                   ),
                 ),
@@ -382,107 +449,91 @@ class _BibliaScreenState extends State<BibliaScreen> {
                     ('Cartas', 51, 72, ShemaColors.azul),
                     ('Apocalipse', 72, 73, ShemaColors.dourado),
                   ];
-                  Widget cabecalhoGrupo(String titulo, int qtd, Color cor) =>
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(18, 24, 18, 12),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            Expanded(child: _TituloTinta(titulo, tamanho: 23)),
-                            _TituloTinta(
-                              qtd == 1 ? '1 livro' : '$qtd livros',
-                              tamanho: 15,
-                            ),
-                          ],
-                        ),
-                      );
-                  // Livros (Cainã, 2026-12-27): ilustrações
-                  // mescladas ao fundo, transição suave — cada
-                  // pintura derrete nas bordas para a textura
-                  // impasto e para a vizinha, sem corte seco,
-                  // sem card, sem borda: uma imagem só, simples
-                  // e tranquila. Cada pintura é clicável inteira
-                  // e o nome do livro vai pintado em tinta sobre
-                  // ela, sem contagem de capítulos. Ao abrir, é
-                  // a mesma pintura que continua no capítulo.
-                  Widget livroPintura(LivroBiblia livro, Color cor) => Material(
-                    color: Colors.transparent,
-                    child: InkWell(
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => _CapitulosScreen(
-                            livro: livro,
-                            store: widget.store,
-                          ),
-                        ),
-                      ),
-                      child: SizedBox(
-                        height: 196,
-                        child: Stack(
-                          fit: StackFit.expand,
-                          children: [
-                            _PinturaMesclada(
-                              child: Image.asset(
-                                'assets/livros/'
-                                '${livro.codigo.toLowerCase()}.webp',
-                                fit: BoxFit.cover,
-                                errorBuilder: (context, erro, pilha) =>
-                                    CustomPaint(
-                                      painter: _CapaLivroPainter(livro, cor),
-                                    ),
+                  Widget cabecalhoGrupo(String titulo) => Padding(
+                    padding: const EdgeInsets.fromLTRB(18, 26, 18, 4),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: _TituloTinta(titulo, tamanho: 23, largura: 218),
+                    ),
+                  );
+                  // Livros (Cainã, 2026-12-27): card igual ao
+                  // do Conteúdo — o card é o post, arte impasto
+                  // 4:5 inteira, sem bordas, cena em cima
+                  // dissolvendo na textura e SÓ o nome do livro
+                  // pintado em tinta na própria imagem. Nada de
+                  // texto por cima, nada de contagem de capítulos.
+                  // Cards todos do MESMO tamanho (Cainã,
+                  // 2026-12-27), rolando na horizontal dentro
+                  // de cada categoria.
+                  const larguraCard = 248.0;
+                  const alturaCard = larguraCard * 5 / 4;
+                  Widget livroCard(LivroBiblia livro, Color cor) => SizedBox(
+                    width: larguraCard,
+                    height: alturaCard,
+                    child: Semantics(
+                      button: true,
+                      label: livro.nome,
+                      child: Material(
+                        color: Colors.transparent,
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(28),
+                          onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => _CapitulosScreen(
+                                livro: livro,
+                                store: widget.store,
                               ),
                             ),
-                            // Véu só no pé da pintura, para o
-                            // nome pintado ler sem criar faixa
-                            // cortando o mosaico.
-                            const DecoratedBox(
-                              decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  begin: Alignment.topCenter,
-                                  end: Alignment.bottomCenter,
-                                  stops: [0.6, 1],
-                                  colors: [
-                                    Color(0x00000000),
-                                    Color(0x8C000000),
-                                  ],
+                          ),
+                          child: Container(
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(28),
+                              boxShadow: const [
+                                BoxShadow(
+                                  color: Color(0x73000000),
+                                  offset: Offset(0, 10),
+                                  blurRadius: 22,
+                                ),
+                              ],
+                            ),
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(28),
+                              child: AspectRatio(
+                                aspectRatio: 4 / 5,
+                                child: Image.asset(
+                                  'assets/livros/'
+                                  '${livro.codigo.toLowerCase()}.webp',
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (context, erro, pilha) =>
+                                      CustomPaint(
+                                        painter: _CapaLivroPainter(livro, cor),
+                                      ),
                                 ),
                               ),
                             ),
-                            Positioned(
-                              left: 14,
-                              right: 10,
-                              bottom: 12,
-                              // Nome em pintura de tinta,
-                              // parte do desenho do fundo.
-                              child: _TituloTinta(
-                                livro.nome,
-                                tamanho: 21,
-                                claro: true,
-                              ),
-                            ),
-                          ],
+                          ),
                         ),
                       ),
                     ),
                   );
-                  List<Widget> fileiras(
-                    List<LivroBiblia> livros,
-                    Color cor,
-                  ) => [
-                    for (var i = 0; i < livros.length; i += 2)
-                      if (i + 1 < livros.length)
-                        Row(
-                          children: [
-                            Expanded(child: livroPintura(livros[i], cor)),
-                            Expanded(child: livroPintura(livros[i + 1], cor)),
-                          ],
-                        )
-                      else
-                        // Ímpar fecha a fileira inteira: o
-                        // mosaico não fica com buraco.
-                        livroPintura(livros[i], cor),
-                  ];
-                  return ListView(
+                  Widget fileira(List<LivroBiblia> livros, Color cor) =>
+                      SizedBox(
+                        // Altura do card + respiro da sombra:
+                        // nada cortado em cima nem embaixo.
+                        height: alturaCard + 26,
+                        child: ListView.separated(
+                          scrollDirection: Axis.horizontal,
+                          padding: const EdgeInsets.fromLTRB(18, 10, 18, 16),
+                          itemCount: livros.length,
+                          separatorBuilder: (_, _) => const SizedBox(width: 16),
+                          itemBuilder: (_, i) => livroCard(livros[i], cor),
+                        ),
+                      );
+                  Widget paginaTestamento(
+                    String titulo,
+                    Iterable<(String, int, int, Color)> secoes,
+                  ) => ListView(
+                    key: PageStorageKey(titulo),
                     // Os livros passam atrás do título e dos
                     // botões flutuantes ao rolar.
                     padding: EdgeInsets.fromLTRB(
@@ -492,31 +543,30 @@ class _BibliaScreenState extends State<BibliaScreen> {
                       folgaBarraInferior,
                     ),
                     children: [
-                      const Center(
-                        child: _TituloTinta('Antigo Testamento', tamanho: 28),
-                      ),
-                      for (final g in grupos.take(4)) ...[
-                        cabecalhoGrupo(g.$1, g.$3 - g.$2, g.$4),
-                        ...fileiras(livros.sublist(g.$2, g.$3), g.$4),
-                      ],
-                      const SizedBox(height: 18),
                       Center(
-                        child: const _TituloTinta(
-                          'Novo Testamento',
-                          tamanho: 28,
-                        ),
+                        child: _TituloTinta(titulo, tamanho: 28, largura: 342),
                       ),
-                      for (final g in grupos.skip(4)) ...[
-                        cabecalhoGrupo(g.$1, g.$3 - g.$2, g.$4),
-                        ...fileiras(livros.sublist(g.$2, g.$3), g.$4),
+                      for (final g in secoes) ...[
+                        cabecalhoGrupo(g.$1),
+                        fileira(livros.sublist(g.$2, g.$3), g.$4),
                       ],
                       const SizedBox(height: 8),
+                    ],
+                  );
+                  return PageView(
+                    controller: _paginasTestamentos,
+                    onPageChanged: (pagina) =>
+                        setState(() => _testamento = pagina),
+                    children: [
+                      paginaTestamento('Antigo Testamento', grupos.take(4)),
+                      paginaTestamento('Novo Testamento', grupos.skip(4)),
                     ],
                   );
                 },
               ),
             ),
             _menuFlutuante(),
+            _botaoPassarLado(),
           ],
         ),
       ),
@@ -960,7 +1010,7 @@ class _LeituraBibliaScreenState extends State<LeituraBibliaScreen> {
     );
   }
 
-  Widget _blocoVersiculo(Versiculo versiculo) {
+  Widget _blocoVersiculo(Versiculo versiculo, {bool clara = true}) {
     final marcacao = _marcacoes.de(versiculo);
     final cor = marcacao?.cor;
     // Marcação de tinta impasto na cor escolhida (Cainã,
@@ -1034,7 +1084,12 @@ class _LeituraBibliaScreenState extends State<LeituraBibliaScreen> {
                   text: TextSpan(
                     style: TextStyle(
                       fontFamily: 'ShemaSerif',
-                      color: ShemaColors.marfim,
+                      // Capítulo escuro: versículo creme sobre a
+                      // textura azul; marcado/selecionado acende
+                      // claro e o texto volta a ser escuro.
+                      color: (clara || naFaixa || selecionado || cor != null)
+                          ? ShemaColors.marfim
+                          : ShemaColors.creme,
                       fontSize: 18,
                       height: 1.55,
                       decoration: marcacao?.sublinhado == true
@@ -1109,11 +1164,13 @@ class _LeituraBibliaScreenState extends State<LeituraBibliaScreen> {
                     padding: const EdgeInsets.only(top: 5, left: 2),
                     child: Text(
                       marcacao!.nota.trim(),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 15,
                         height: 1.35,
                         fontStyle: FontStyle.italic,
-                        color: ShemaColors.areia,
+                        color: clara
+                            ? ShemaColors.areia
+                            : const Color(0xFFFFE9C4),
                       ),
                     ),
                   ),
@@ -1129,7 +1186,13 @@ class _LeituraBibliaScreenState extends State<LeituraBibliaScreen> {
   Widget build(BuildContext context) {
     final livro = widget.livro;
     final capitulo = widget.capitulo;
+    // Xadrez dos posts também nos capítulos: ímpar claro
+    // (textura marfim), par escuro (textura azul).
+    final claraCapitulo = capitulo == null || capitulo.isOdd;
     return Scaffold(
+      backgroundColor: (livro != null && capitulo != null)
+          ? (claraCapitulo ? const Color(0xFFF1E2C4) : const Color(0xFF0D1526))
+          : null,
       body: FundoShema(
         corCeu: ShemaColors.pastelAzul,
         seguroTopo: false,
@@ -1218,16 +1281,37 @@ class _LeituraBibliaScreenState extends State<LeituraBibliaScreen> {
                     child: (livro != null && capitulo != null)
                         ? Stack(
                             children: [
-                              // A textura impasto da tela comprida
-                              // inteira, atrás de tudo e rolando
-                              // junto: continuação da pintura.
-                              const Positioned.fill(child: FundoImpasto()),
+                              // Tela comprida igual ao conteúdo
+                              // aberto: textura impasto infinita
+                              // atrás de tudo, rolando junto, com
+                              // a pintura PRÓPRIA deste capítulo
+                              // fundindo nela no topo — imagem e
+                              // fundo uma coisa só, sem desfoque
+                              // nem recorte repetido.
+                              Positioned.fill(
+                                child: _TelaCompridaImpasto(
+                                  capa:
+                                      'assets/capitulos/'
+                                      '${livro.codigo.toLowerCase()}-'
+                                      '${capitulo.toString().padLeft(2, '0')}.webp',
+                                  capaReserva:
+                                      'assets/livros/'
+                                      '${livro.codigo.toLowerCase()}.webp',
+                                  textura: claraCapitulo
+                                      ? 'assets/capas/impasto-clara-1.webp'
+                                      : 'assets/capas/impasto-azul-1.webp',
+                                  clara: claraCapitulo,
+                                  alturaDesenho:
+                                      MediaQuery.sizeOf(context).height * 0.54,
+                                ),
+                              ),
                               Column(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
-                                  _DesenhoCapituloFundo(
-                                    livro: livro,
-                                    capitulo: capitulo,
+                                  SizedBox(
+                                    height:
+                                        MediaQuery.sizeOf(context).height *
+                                        0.54,
                                   ),
                                   Padding(
                                     padding: EdgeInsets.fromLTRB(
@@ -1241,19 +1325,24 @@ class _LeituraBibliaScreenState extends State<LeituraBibliaScreen> {
                                           CrossAxisAlignment.start,
                                       children: [
                                         _TituloTinta(
-                                          livro.nome.toUpperCase(),
-                                          tamanho: 14,
-                                          espacamento: 2.2,
+                                          livro.nome,
+                                          tamanho: 20,
+                                          largura: 168,
+                                          claro: !claraCapitulo,
                                         ),
-                                        const SizedBox(height: 6),
                                         _TituloTinta(
                                           'Capítulo $capitulo',
                                           tamanho: 34,
+                                          largura: 272,
+                                          claro: !claraCapitulo,
                                         ),
                                         const SizedBox(height: 14),
                                         for (final versiculo
                                             in widget.versiculos)
-                                          _blocoVersiculo(versiculo),
+                                          _blocoVersiculo(
+                                            versiculo,
+                                            clara: claraCapitulo,
+                                          ),
                                       ],
                                     ),
                                   ),
@@ -1659,8 +1748,7 @@ class _ArteVersiculosScreenState extends State<ArteVersiculosScreen> {
 
   Future<Uint8List?> _png() async {
     final fronteira =
-        _chaveArte.currentContext?.findRenderObject()
-            as RenderRepaintBoundary?;
+        _chaveArte.currentContext?.findRenderObject() as RenderRepaintBoundary?;
     if (fronteira == null) return null;
     final imagem = await fronteira.toImage(pixelRatio: 2);
     final dados = await imagem.toByteData(format: ui.ImageByteFormat.png);
@@ -1696,10 +1784,7 @@ class _ArteVersiculosScreenState extends State<ArteVersiculosScreen> {
     final png = await _png();
     final ok =
         png != null &&
-        await salvarImagemArte(
-          png,
-          'versiculo-${_formato.name}.png',
-        );
+        await salvarImagemArte(png, 'versiculo-${_formato.name}.png');
     if (mounted) {
       setState(() => _ocupado = false);
       _avisar(
@@ -1749,8 +1834,7 @@ class _ArteVersiculosScreenState extends State<ArteVersiculosScreen> {
                           texto: formato.rotulo,
                           icone: switch (formato) {
                             FormatoArteVersiculo.post => Icons.crop_portrait,
-                            FormatoArteVersiculo.story =>
-                              Icons.phone_iphone,
+                            FormatoArteVersiculo.story => Icons.phone_iphone,
                             FormatoArteVersiculo.quadrado => Icons.crop_square,
                           },
                           ativo: _formato == formato,
@@ -1829,8 +1913,7 @@ class _ArteVersiculo extends StatelessWidget {
           // Textura impasto inteira; na escura, véu azul profundo
           // por cima mantendo as pinceladas.
           Image.asset('assets/fundo/impasto-fundo.webp', fit: BoxFit.cover),
-          if (escura)
-            const ColoredBox(color: Color(0xD90A1E3C)),
+          if (escura) const ColoredBox(color: Color(0xD90A1E3C)),
           // Pintura do livro no topo, fundindo na textura.
           if (codigo.isNotEmpty)
             Positioned(
@@ -1854,12 +1937,7 @@ class _ArteVersiculo extends StatelessWidget {
               ),
             ),
           Padding(
-            padding: EdgeInsets.fromLTRB(
-              44,
-              altura * .34,
-              44,
-              36,
-            ),
+            padding: EdgeInsets.fromLTRB(44, altura * .34, 44, 36),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -1924,57 +2002,6 @@ class _ArteVersiculo extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// Desenho de fundo de cada capítulo (Cainã, 2026-12-27):
-/// igual às ilustrações do conteúdo aberto — a pintura do
-/// livro faz parte do desenho do fundo da tela, de ponta a
-/// ponta, SEM card: nada de margem, canto arredondado,
-/// borda ou sombra. O desenho fica nítido no topo e funde
-/// na base com a textura impasto que continua atrás dos
-/// versículos, como uma tela comprida só. O recorte varia
-/// de capítulo em capítulo sobre a pintura do livro.
-class _DesenhoCapituloFundo extends StatelessWidget {
-  const _DesenhoCapituloFundo({required this.livro, required this.capitulo});
-  final LivroBiblia livro;
-  final int capitulo;
-
-  @override
-  Widget build(BuildContext context) {
-    // Recorte próprio de cada capítulo sobre a pintura do
-    // livro: alinhamento anda com o número do capítulo.
-    final passo = (capitulo % 9) / 4 - 1; // -1 .. 1
-    final passoY = ((capitulo * 3) % 9) / 4 - 1;
-    final alturaDesenho = MediaQuery.sizeOf(context).height * 0.54;
-    return SizedBox(
-      height: alturaDesenho,
-      width: double.infinity,
-      child: ShaderMask(
-        // Funde na textura impasto na base — continuação da
-        // mesma tela, sem emenda nem corte, igual ao conteúdo.
-        shaderCallback: (rect) => const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          stops: [0.62, 1],
-          colors: [Colors.white, Colors.transparent],
-        ).createShader(rect),
-        blendMode: BlendMode.dstIn,
-        child: Transform(
-          alignment: Alignment.center,
-          transform: Matrix4.diagonal3Values(capitulo.isOdd ? 1 : -1, 1, 1),
-          child: Image.asset(
-            'assets/livros/${livro.codigo.toLowerCase()}.webp',
-            fit: BoxFit.cover,
-            alignment: Alignment(passo, passoY),
-            errorBuilder: (_, _, _) => Image.asset(
-              'assets/fundo/impasto-fundo.webp',
-              fit: BoxFit.cover,
-            ),
-          ),
-        ),
       ),
     );
   }
@@ -2825,7 +2852,7 @@ class _MarcacoesScreenState extends State<_MarcacoesScreen> {
             ),
             Positioned(
               left: 18,
-              bottom: 18,
+              bottom: baseBotoesFlutuantes + MediaQuery.paddingOf(context).bottom,
               child: BotaoFiltrosRedondo(
                 visiveis: _filtrosVisiveis,
                 onTap: () =>

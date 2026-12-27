@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:dabar/biblia.dart';
+import 'package:dabar/capela_secreta.dart';
 import 'package:dabar/conteudo_acervo.dart';
 import 'package:dabar/marca.dart';
 import 'package:dabar/oracoes.dart';
@@ -123,9 +124,7 @@ void main() {
         theme: shemaTheme(),
         builder: (context, child) => RepaintBoundary(
           key: chave,
-          child: FundoImpastoApp(
-            child: child ?? const SizedBox.shrink(),
-          ),
+          child: FundoImpastoApp(child: child ?? const SizedBox.shrink()),
         ),
         home: AberturaShema(aoEntrar: () {}, agora: DateTime(2026, 12, 26)),
       ),
@@ -139,9 +138,7 @@ void main() {
         theme: shemaTheme(),
         builder: (context, child) => RepaintBoundary(
           key: chave,
-          child: FundoImpastoApp(
-            child: child ?? const SizedBox.shrink(),
-          ),
+          child: FundoImpastoApp(child: child ?? const SizedBox.shrink()),
         ),
         home: HomeScreen(store: store, agora: DateTime(2026, 12, 26)),
       ),
@@ -163,6 +160,17 @@ void main() {
       }
       await foto(nomes[i - 1]);
     }
+    // Bíblia em duas páginas: botão lateral passa pro Novo
+    // Testamento e volta pro Antigo.
+    await tester.tap(find.bySemanticsLabel('Passar para o Novo Testamento'));
+    for (var j = 0; j < 20; j++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    await foto('04c-biblia-novo-testamento-real.png');
+    await tester.tap(find.bySemanticsLabel('Voltar para o Antigo Testamento'));
+    for (var j = 0; j < 20; j++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
     // Menu flutuante da Bíblia aberto.
     await tester.tap(find.byIcon(Icons.menu));
     for (var j = 0; j < 20; j++) {
@@ -174,7 +182,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
     }
     // Bíblia: abrir Gênesis (capítulos) e conferir ícones/logo.
-    await tester.tap(find.text('Gênesis'));
+    await tester.tap(find.bySemanticsLabel('Gênesis'));
     for (var j = 0; j < 20; j++) {
       await tester.pump(const Duration(milliseconds: 50));
     }
@@ -222,21 +230,30 @@ void main() {
         theme: shemaTheme(),
         builder: (context, child) => RepaintBoundary(
           key: chave,
-          child: FundoImpastoApp(
-            child: child ?? const SizedBox.shrink(),
-          ),
+          child: FundoImpastoApp(child: child ?? const SizedBox.shrink()),
         ),
         home: ConteudoScreen(store: store),
       ),
     );
     await tester.pump(const Duration(milliseconds: 300));
+    // Card escuro do Conteúdo: título/introdução claros e
+    // legíveis sobre o véu preto (contraste, Cainã 2026-12-27).
+    await tester.drag(find.byType(ListView).last, const Offset(0, -560));
+    for (var j = 0; j < 20; j++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    await foto('02f-conteudo-card-escuro-real.png');
+    await tester.drag(find.byType(ListView).last, const Offset(0, 560));
+    for (var j = 0; j < 20; j++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
     // Filtro do Conteúdo em menu flutuante aberto.
-    await tester.tapAt(const Offset(336, 692));
+    await tester.tapAt(const Offset(46, 680));
     for (var j = 0; j < 20; j++) {
       await tester.pump(const Duration(milliseconds: 50));
     }
     await foto('02c-conteudo-filtro-flutuante-real.png');
-    await tester.tapAt(const Offset(336, 692));
+    await tester.tapAt(const Offset(46, 680));
     for (var j = 0; j < 10; j++) {
       await tester.pump(const Duration(milliseconds: 50));
     }
@@ -261,9 +278,7 @@ void main() {
         theme: shemaTheme(),
         builder: (context, child) => RepaintBoundary(
           key: chave,
-          child: FundoImpastoApp(
-            child: child ?? const SizedBox.shrink(),
-          ),
+          child: FundoImpastoApp(child: child ?? const SizedBox.shrink()),
         ),
         home: ArtigoConteudoScreen(artigo: acervoPerfil[1]),
       ),
@@ -278,9 +293,7 @@ void main() {
         theme: shemaTheme(),
         builder: (context, child) => RepaintBoundary(
           key: chave,
-          child: FundoImpastoApp(
-            child: child ?? const SizedBox.shrink(),
-          ),
+          child: FundoImpastoApp(child: child ?? const SizedBox.shrink()),
         ),
         home: TercoScreen(
           store: store,
@@ -298,9 +311,7 @@ void main() {
         theme: shemaTheme(),
         builder: (context, child) => RepaintBoundary(
           key: chave,
-          child: FundoImpastoApp(
-            child: child ?? const SizedBox.shrink(),
-          ),
+          child: FundoImpastoApp(child: child ?? const SizedBox.shrink()),
         ),
         home: const Scaffold(
           backgroundColor: Colors.transparent,
@@ -387,6 +398,53 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 300));
     await foto('12-arte-versiculo-real.png');
+
+    // Capela secreta: vela e Palavra no escuro.
+    await tester.pumpWidget(
+      MaterialApp(
+        key: UniqueKey(),
+        theme: shemaTheme(),
+        builder: (context, child) => RepaintBoundary(
+          key: chave,
+          child: FundoImpastoApp(child: child ?? const SizedBox.shrink()),
+        ),
+        home: const CapelaSecretaScreen(
+          versiculoFixo: Versiculo(
+            1,
+            5,
+            'A luz brilha nas trevas, e as trevas não a venceram.',
+            livroCodigo: 'JHN',
+            livroNome: 'João',
+          ),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    await foto('13-capela-secreta-real.png');
+
+    // Tela vermelha dos gestos: cruz pintada em dourado.
+    await tester.pumpWidget(
+      MaterialApp(
+        key: UniqueKey(),
+        theme: shemaTheme(),
+        builder: (context, child) =>
+            RepaintBoundary(key: chave, child: child ?? const SizedBox()),
+        home: TelaGestosSecretos(
+          tracosFixos: [
+            [
+              for (var i = 0; i <= 20; i++)
+                Offset(195 + (i.isEven ? 2 : -2), 90 + i * 32.0),
+            ],
+            [
+              for (var i = 0; i <= 20; i++)
+                Offset(45 + i * 15.0, 255 + (i.isEven ? 2 : -2)),
+            ],
+          ],
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    await foto('14-tela-vermelha-gestos-real.png');
     tester.takeException();
   });
 }

@@ -150,19 +150,12 @@ const areasVisiveis = <AreaInfo>[
   ),
 ];
 
-/// Voltar flutuando em vidro sobre a ilustração, sem borda.
+/// Voltar da regra (Cainã, 2026-12-27): nada de seta no
+/// topo — botão redondo flutuante à direita, logo acima da
+/// barra inferior, mesmo formato do menu da esquerda. No
+/// layout ocupa zero; aparece sobreposto na rota da frente.
 Widget _voltarVidro(BuildContext context, Color cor) {
-  return Vidro(
-    raio: BorderRadius.circular(999),
-    elevacao: .7,
-    // Flutua sobre a ilustração: aqui o desfoque se vê.
-    desfoque: 10,
-    child: IconButton(
-      icon: const Icon(Icons.arrow_back, size: 30),
-      color: cor,
-      onPressed: () => Navigator.of(context).maybePop(),
-    ),
-  );
+  return const BotaoVoltarSobreposto();
 }
 
 /// Capa de área em tela inteira, como capa de jogo: a ilustração cobre

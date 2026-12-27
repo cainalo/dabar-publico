@@ -46,7 +46,7 @@ void main() {
       (w) =>
           w is Image &&
           w.image is AssetImage &&
-          (w.image as AssetImage).assetName == 'assets/livros/gen.webp',
+          (w.image as AssetImage).assetName == 'assets/capitulos/gen-01.webp',
     );
     expect(pintura, findsOneWidget);
     final rect = tester.getRect(pintura);
@@ -63,8 +63,8 @@ void main() {
 
     // Título na tela comprida, abaixo do desenho, e o
     // versículo sobre a textura que continua.
-    expect(find.text('GÊNESIS'), findsOneWidget);
-    expect(find.text('Capítulo 1'), findsOneWidget);
+    expect(find.bySemanticsLabel('Gênesis'), findsOneWidget);
+    expect(find.bySemanticsLabel('Capítulo 1'), findsOneWidget);
     expect(
       find.textContaining('No princípio', findRichText: true),
       findsOneWidget,
@@ -72,7 +72,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('livros: mosaico interligado sem corte e sem capítulos', (
+  testWidgets('livros: card-post 4:5, título na pintura, sem capítulos', (
     tester,
   ) async {
     SharedPreferences.setMockInitialValues({});
@@ -92,15 +92,36 @@ void main() {
           (w.image as AssetImage).assetName == 'assets/livros/$codigo.webp',
     );
     final genesis = tester.getRect(pintura('gen'));
+    // Card igual ao do Conteúdo: margem lateral, 4:5.
+    expect(genesis.left, 18);
+    expect(genesis.width, 248);
+    // Categoria em rolagem horizontal, cards do mesmo tamanho:
+    // Êxodo ao lado, idêntico, espiando na borda.
     final exodo = tester.getRect(pintura('exo'));
-    // De ponta a ponta e coladas: sem margem nem vão entre elas.
-    expect(genesis.left, 0);
-    expect(exodo.left, genesis.right);
-    expect(exodo.right, 390);
-    expect(exodo.top, genesis.top);
-    // Nome pintado, sem contagem de capítulos.
-    expect(find.text('Gênesis'), findsOneWidget);
+    expect(exodo.size, genesis.size);
+    expect(exodo.left, greaterThan(genesis.right));
+    expect(genesis.width / genesis.height, closeTo(4 / 5, 0.01));
+    // Título pintado na imagem: sem texto por cima, sem
+    // contagem de capítulos nem de livros da seção.
+    expect(find.text('Gênesis'), findsNothing);
+    expect(find.bySemanticsLabel('Gênesis'), findsOneWidget);
     expect(find.text('50 capítulos'), findsNothing);
+    expect(find.text('5 livros'), findsNothing);
+    // Duas páginas: botão lateral passa pro Novo Testamento.
+    expect(
+      find.bySemanticsLabel('Passar para o Novo Testamento'),
+      findsOneWidget,
+    );
+    await tester.tap(
+      find.bySemanticsLabel('Passar para o Novo Testamento'),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Novo Testamento'), findsOneWidget);
+    expect(find.text('Evangelhos e Atos'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel('Voltar para o Antigo Testamento'),
+      findsOneWidget,
+    );
     expect(tester.takeException(), isNull);
   });
 }

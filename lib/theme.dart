@@ -52,7 +52,7 @@ class ShemaColors {
   static const creme = Color(0xFFFFF3DC);
 
   /// Azul impasto das barras flutuantes (Cainã, 2026-12-27).
-  static const azulBarra = Color(0xFF1D4E9E);
+  static const azulBarra = Color(0xFF14315E); // azul escuro + amarelo (paleta Cainã)
 
   /// Texto secundário dourado fosco (contraste conferido sobre a noite).
   static const areia = Color(0xFF6B5320);
@@ -93,10 +93,197 @@ bool estiloLimpoAtivo = true;
 /// e o último item para acima dela com esta folga dentro da lista.
 const folgaBarraInferior = 118.0;
 
-/// Base dos botões redondos flutuantes (filtro à esquerda,
-/// escanear à direita): logo acima da barra inferior, bem
-/// próximos dela (Cainã) — a barra termina a ~80 da base.
+/// Regra dos botões flutuantes (Cainã, 2026-12-27): menu/
+/// filtro sempre à ESQUERDA e voltar sempre à DIREITA, os
+/// dois redondos, discretos como a barra inferior (56, não
+/// mais 72), logo acima dela com pouca folga — a barra
+/// termina a ~80 da base, então a base deles é 88 (8 de
+/// respiro). Nada de seta de voltar no topo: quem é destro
+/// e usa uma mão só alcança o voltar embaixo à direita.
 const baseBotoesFlutuantes = 88.0;
+const tamanhoBotaoFlutuante = 56.0;
+
+/// Rota atual do app, alimentada pelo observador registrado
+/// no MaterialApp: o voltar sobreposto só aparece na página
+/// que está na frente (não vaza por cima da página aberta
+/// depois nem de diálogo/folha).
+class ObservadorRotaAtual extends NavigatorObserver {
+  static final atual = ValueNotifier<Route<dynamic>?>(null);
+  final _pilha = <Route<dynamic>>[];
+
+  void _atualizar() =>
+      atual.value = _pilha.isEmpty ? null : _pilha.last;
+
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    _pilha.add(route);
+    _atualizar();
+  }
+
+  @override
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    _pilha.remove(route);
+    _atualizar();
+  }
+
+  @override
+  void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    _pilha.remove(route);
+    _atualizar();
+  }
+
+  @override
+  void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) {
+    final i = oldRoute == null ? -1 : _pilha.indexOf(oldRoute);
+    if (i >= 0 && newRoute != null) {
+      _pilha[i] = newRoute;
+    } else if (newRoute != null) {
+      _pilha.add(newRoute);
+    }
+    _atualizar();
+  }
+}
+
+/// Botão redondo flutuante padrão da regra: mesmo formato e
+/// tamanho para menu (esquerda) e voltar (direita).
+class BotaoFlutuanteRedondo extends StatelessWidget {
+  const BotaoFlutuanteRedondo({
+    super.key,
+    required this.icone,
+    required this.rotulo,
+    required this.onTap,
+  });
+  final IconData icone;
+  final String rotulo;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: rotulo,
+      child: Vidro(
+        cor: ShemaColors.azulBarra,
+        raio: BorderRadius.circular(999),
+        elevacao: 1.1,
+        desfoque: 10,
+        bordaCor: ShemaColors.dourado.withValues(alpha: .55),
+        onTap: onTap,
+        child: SizedBox(
+          width: tamanhoBotaoFlutuante,
+          height: tamanhoBotaoFlutuante,
+          child: Icon(icone, size: 27, color: ShemaColors.dourado),
+        ),
+      ),
+    );
+  }
+}
+
+/// Voltar da regra, já posicionado: direita, logo acima da
+/// barra inferior. Usar dentro de um Stack.
+class BotaoVoltarFlutuante extends StatelessWidget {
+  const BotaoVoltarFlutuante({super.key, this.onPressed});
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Positioned(
+      right: 18,
+      bottom: baseBotoesFlutuantes + MediaQuery.paddingOf(context).bottom,
+      child: BotaoFlutuanteRedondo(
+        icone: Icons.arrow_back,
+        rotulo: 'Voltar',
+        onTap: onPressed ?? () => Navigator.of(context).maybePop(),
+      ),
+    );
+  }
+}
+
+/// Voltar sobreposto para páginas sem Stack próprio (o
+/// cabeçalho e as telas de ilustração): insere o botão na
+/// camada superior, só enquanto a rota dele é a da frente.
+/// No layout ocupa zero — a seta do topo some de vez.
+class BotaoVoltarSobreposto extends StatefulWidget {
+  const BotaoVoltarSobreposto({super.key, this.onPressed, this.ativo = true});
+  final VoidCallback? onPressed;
+  final bool ativo;
+
+  @override
+  State<BotaoVoltarSobreposto> createState() => _BotaoVoltarSobrepostoState();
+}
+
+class _BotaoVoltarSobrepostoState extends State<BotaoVoltarSobreposto> {
+  OverlayEntry? _entrada;
+  Route<dynamic>? _rota;
+
+  bool get _deveMostrar =>
+      widget.ativo && Navigator.of(context).canPop();
+
+  void _sincronizar() {
+    if (!mounted) return;
+    if (_deveMostrar && _entrada == null) {
+      _rota = ModalRoute.of(context);
+      final navegador = Navigator.of(context);
+      final aoTocar = widget.onPressed;
+      _entrada = OverlayEntry(
+        builder: (contexto) => ValueListenableBuilder<Route<dynamic>?>(
+          valueListenable: ObservadorRotaAtual.atual,
+          builder: (contexto, atual, _) {
+            // Sem observador (prints/testes) mostra; com
+            // observador, só na rota da frente.
+            if (atual != null && atual != _rota) {
+              return const SizedBox.shrink();
+            }
+            return Positioned(
+              right: 18,
+              bottom:
+                  baseBotoesFlutuantes +
+                  MediaQuery.paddingOf(contexto).bottom,
+              child: BotaoFlutuanteRedondo(
+                icone: Icons.arrow_back,
+                rotulo: 'Voltar',
+                onTap: aoTocar ?? () => navegador.maybePop(),
+              ),
+            );
+          },
+        ),
+      );
+      Overlay.of(context).insert(_entrada!);
+    } else if (!_deveMostrar && _entrada != null) {
+      _entrada!.remove();
+      _entrada = null;
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _sincronizar());
+  }
+
+  @override
+  void didUpdateWidget(BotaoVoltarSobreposto oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _sincronizar());
+  }
+
+  @override
+  void deactivate() {
+    _entrada?.remove();
+    _entrada = null;
+    super.deactivate();
+  }
+
+  @override
+  void dispose() {
+    _entrada?.remove();
+    _entrada = null;
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => const SizedBox.shrink();
+}
 
 /// Sombra em degradê nas duas pontas de uma rolagem vertical: os
 /// elementos passam por baixo dos elementos flutuantes do topo e
@@ -1038,7 +1225,7 @@ BoxDecoration decoracaoLimpa({
   final hsl = HSLColor.fromColor(cor);
   final viva =
       cor.computeLuminance() > 0.32 ||
-      (hsl.saturation > 0.45 && hsl.lightness > 0.25);
+      (hsl.saturation > 0.45 && hsl.lightness > 0.14); // azul escuro continua azul
   final fundo = viva
       ? cor
       : Color.lerp(ShemaColors.superficieLimpa, cor, 0.22)!;
@@ -1216,14 +1403,13 @@ class BotaoFiltrosRedondo extends StatelessWidget {
         bordaLargura: 1.4,
         padding: EdgeInsets.zero,
         onTap: onTap,
-        // 61,2 + borda de vidro dos dois lados = 64, igual ao
-        // botão de escanear ficha.
+        // Tamanho padrão discreto da regra dos flutuantes.
         child: SizedBox(
-          width: 61.2,
-          height: 61.2,
+          width: tamanhoBotaoFlutuante,
+          height: tamanhoBotaoFlutuante,
           child: Icon(
             Icons.filter_alt,
-            size: 31,
+            size: 27,
             color: visiveis ? ShemaColors.tinta : ShemaColors.dourado,
           ),
         ),
@@ -2558,11 +2744,10 @@ class Cabecalho extends StatelessWidget {
   });
   final String titulo;
 
-  /// Setinha de voltar à esquerda. Nas páginas principais da
-  /// barra inferior (Preparação, Cantos, Orações, Bíblia) ela
-  /// não aparece: não há para onde voltar, a navegação é pela
-  /// barra e pelo gesto lateral (Cainã, 2026-12-22). Nas telas
-  /// de detalhe continua, quando há página anterior.
+  /// Voltar NÃO fica mais no topo (Cainã, 2026-12-27): vira
+  /// o botão redondo flutuante à direita, logo acima da
+  /// barra inferior. Nas páginas principais da barra ele não
+  /// aparece (voltar: false): não há para onde voltar.
   final bool voltar;
 
   /// Uma ação só, no seu próprio fundo flutuante.
@@ -2602,7 +2787,6 @@ class Cabecalho extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final podeVoltar = voltar && Navigator.of(context).canPop();
     final baixa = MediaQuery.sizeOf(context).height < 520;
     final lado = compacto ? 38.0 : 44.0;
     final acoes = _acoes;
@@ -2640,10 +2824,7 @@ class Cabecalho extends StatelessWidget {
           final larguraAcoes = acoes.isEmpty
               ? 0.0
               : acoes.length * lado + (acoes.length - 1) * 8;
-          final reserva = [
-            podeVoltar ? lado : 0.0,
-            larguraAcoes,
-          ].reduce((a, b) => a > b ? a : b);
+          final reserva = larguraAcoes;
           final larguraTitulo = limites.maxWidth.isFinite
               ? (limites.maxWidth - 2 * reserva - 16).clamp(
                   64.0,
@@ -2655,19 +2836,6 @@ class Cabecalho extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  if (podeVoltar)
-                    flutuante(
-                      IconButton(
-                        visualDensity: VisualDensity.compact,
-                        constraints: BoxConstraints.tightFor(
-                          width: compacto ? 34 : 40,
-                          height: compacto ? 34 : 40,
-                        ),
-                        icon: Icon(Icons.arrow_back, size: compacto ? 22 : 26),
-                        color: ShemaColors.dourado,
-                        onPressed: () => Navigator.of(context).maybePop(),
-                      ),
-                    ),
                   const Spacer(),
                   for (var i = 0; i < acoes.length; i++) ...[
                     if (i > 0) const SizedBox(width: 8),
@@ -2675,6 +2843,7 @@ class Cabecalho extends StatelessWidget {
                   ],
                 ],
               ),
+              if (voltar) const BotaoVoltarSobreposto(),
               ConstrainedBox(
                 constraints: BoxConstraints(
                   maxWidth: larguraTitulo ?? double.infinity,

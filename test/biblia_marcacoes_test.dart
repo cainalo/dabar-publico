@@ -380,12 +380,24 @@ void main() {
       final botoesBase = tester
           .getRect(find.text('Continuar · Lucas 1'))
           .bottom;
+      // Título pintado à mão: a procura é pela semântica da
+      // lettering, não por texto de fonte.
+      final tituloAT = find.bySemanticsLabel(
+        'Antigo Testamento',
+        skipOffstage: false,
+      );
+      expect(tituloAT, findsWidgets);
       expect(
-        tester.getRect(find.text('Antigo Testamento')).top,
+        tester.getRect(tituloAT.first).top,
         greaterThanOrEqualTo(botoesBase),
       );
+      final cardGenesis = find.bySemanticsLabel(
+        'Gênesis',
+        skipOffstage: false,
+      );
+      expect(cardGenesis, findsWidgets);
       expect(
-        tester.getRect(find.text('Gênesis')).top,
+        tester.getRect(cardGenesis.first).top,
         greaterThanOrEqualTo(botoesBase),
       );
       expect(tester.takeException(), isNull);
@@ -408,8 +420,8 @@ void main() {
       await tester.tap(find.text('Lucas 1,5'));
       await tester.pumpAndSettle();
       // Capítulo aberto: título na tela comprida, abaixo do desenho.
-      expect(find.text('LUCAS'), findsOneWidget);
-      expect(find.text('Capítulo 1'), findsOneWidget);
+      expect(find.text('Lucas'), findsOneWidget);
+      expect(find.bySemanticsLabel('Capítulo 1'), findsOneWidget);
       expect(
         find.textContaining('turno sacerdotal de Abias', findRichText: true),
         findsOneWidget,
@@ -447,8 +459,8 @@ void main() {
       expect(find.text('Ler a referência'), findsOneWidget);
       await tester.tap(find.text('Lucas 1,5').last);
       await assentar(tester);
-      expect(find.text('LUCAS'), findsOneWidget);
-      expect(find.text('Capítulo 1'), findsOneWidget);
+      expect(find.text('Lucas'), findsOneWidget);
+      expect(find.bySemanticsLabel('Capítulo 1'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
@@ -479,8 +491,8 @@ void main() {
       expect(tester.takeException(), isNull);
       await tester.tap(find.text('Continuar · Lucas 1'));
       await tester.pumpAndSettle();
-      expect(find.text('LUCAS'), findsOneWidget);
-      expect(find.text('Capítulo 1'), findsOneWidget);
+      expect(find.text('Lucas'), findsOneWidget);
+      expect(find.bySemanticsLabel('Capítulo 1'), findsOneWidget);
       expect(tester.takeException(), isNull);
       // Ferramentas também cabem deitado.
       await tester.ensureVisible(

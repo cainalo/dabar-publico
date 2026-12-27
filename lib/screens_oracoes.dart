@@ -535,7 +535,7 @@ class _IntencoesTercoScreenState extends State<IntencoesTercoScreen> {
             ),
             Positioned(
               left: 18,
-              bottom: baseBotoesFlutuantes,
+              bottom: baseBotoesFlutuantes + MediaQuery.paddingOf(context).bottom,
               child: BotaoFiltrosRedondo(
                 visiveis: _filtrosVisiveis,
                 onTap: () =>
@@ -2199,14 +2199,7 @@ class _TercoInicioScreenState extends State<TercoInicioScreen> {
                     child: Stack(
                       alignment: Alignment.center,
                       children: [
-                        Align(
-                          alignment: Alignment.centerLeft,
-                          child: IconButton(
-                            icon: const Icon(Icons.arrow_back, size: 24),
-                            color: ShemaColors.douradoClaro,
-                            onPressed: () => Navigator.of(context).maybePop(),
-                          ),
-                        ),
+                        const BotaoVoltarSobreposto(),
                         IconeNossaSenhoraAparecida(altura: deitado ? 42 : 52),
                       ],
                     ),

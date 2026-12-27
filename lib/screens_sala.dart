@@ -361,8 +361,7 @@ class SalaScreen extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  IconButton(
-                    icon: const Icon(Icons.arrow_back, size: 30),
+                  BotaoVoltarSobreposto(
                     onPressed: () async {
                       final sair = await _confirmar(
                         context,

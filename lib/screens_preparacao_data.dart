@@ -461,11 +461,7 @@ class _EncontroPreparacaoScreenState extends State<EncontroPreparacaoScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                 child: Row(
                   children: [
-                    IconButton(
-                      icon: const Icon(Icons.arrow_back, size: 30),
-                      color: ShemaColors.douradoClaro,
-                      onPressed: () => Navigator.of(context).maybePop(),
-                    ),
+                    const BotaoVoltarSobreposto(),
                     Expanded(
                       child: Text(
                         'Encontro de preparação',
@@ -1492,11 +1488,7 @@ class _LeituraParteScreenState extends State<LeituraParteScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                 child: Row(
                   children: [
-                    IconButton(
-                      icon: const Icon(Icons.arrow_back, size: 30),
-                      color: ShemaColors.douradoClaro,
-                      onPressed: () => Navigator.of(context).maybePop(),
-                    ),
+                    const BotaoVoltarSobreposto(),
                     Expanded(
                       child: Text(
                         widget.titulo,

@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 
 import 'atualizacao_aviso.dart';
 import 'avisos.dart';
+import 'capela_secreta.dart';
 import 'notificacoes.dart';
 import 'oracoes.dart';
 import 'biblia.dart';
@@ -58,6 +59,58 @@ class _ShemaAppState extends State<ShemaApp> with WidgetsBindingObserver {
   Timer? _timerAtualizacao;
   bool _abrindoAtualizacao = false;
   bool _checagemAberturaPronta = false;
+  bool _capelaAberta = false;
+  bool _trocandoCapela = false;
+  bool _gestosAbertos = false;
+
+  /// Toque duplo em qualquer página: abre a tela vermelha
+  /// dos gestos secretos. Desenhar a cruz nela abre a
+  /// capela (ou fecha, se ela já estava aberta).
+  Future<void> _abrirGestosSecretos() async {
+    if (_gestosAbertos || _trocandoCapela) return;
+    final navegador = _navegador.currentState;
+    if (navegador == null) return;
+    _gestosAbertos = true;
+    final gesto = await navegador.push<GestoSecreto>(
+      PageRouteBuilder<GestoSecreto>(
+        opaque: true,
+        transitionDuration: const Duration(milliseconds: 500),
+        reverseTransitionDuration: const Duration(milliseconds: 500),
+        pageBuilder: (_, _, _) => const TelaGestosSecretos(),
+        transitionsBuilder: (_, animacao, _, child) =>
+            FadeTransition(opacity: animacao, child: child),
+      ),
+    );
+    _gestosAbertos = false;
+    if (gesto == GestoSecreto.cruz) _alternarCapela();
+  }
+
+  void _alternarCapela() {
+    if (_trocandoCapela) return;
+    final navegador = _navegador.currentState;
+    if (navegador == null) return;
+    _trocandoCapela = true;
+    if (_capelaAberta) {
+      navegador.pop();
+    } else {
+      _capelaAberta = true;
+      navegador
+          .push<void>(
+            PageRouteBuilder<void>(
+              opaque: true,
+              transitionDuration: const Duration(milliseconds: 900),
+              reverseTransitionDuration: const Duration(milliseconds: 700),
+              pageBuilder: (_, _, _) => const CapelaSecretaScreen(),
+              transitionsBuilder: (_, animacao, _, child) =>
+                  FadeTransition(opacity: animacao, child: child),
+            ),
+          )
+          .whenComplete(() => _capelaAberta = false);
+    }
+    Future<void>.delayed(const Duration(milliseconds: 1100), () {
+      _trocandoCapela = false;
+    });
+  }
 
   @override
   void initState() {
@@ -177,10 +230,12 @@ class _ShemaAppState extends State<ShemaApp> with WidgetsBindingObserver {
         // Fundo impasto único atrás de todas as rotas: rola
         // junto na vertical, fica fixo ao trocar de página
         // para o lado (Cainã, 2026-12-27).
-        child: FundoImpastoApp(
-          child: child ?? const SizedBox.shrink(),
+        child: ToqueDuploSecretoDetector(
+          aoToqueDuplo: _abrirGestosSecretos,
+          child: FundoImpastoApp(child: child ?? const SizedBox.shrink()),
         ),
       ),
+      navigatorObservers: [ObservadorRotaAtual()],
       scaffoldMessengerKey: _mensageiro,
       navigatorKey: _navegador,
       // Abertura em tela inteira com a ilustração do tempo; tocou,

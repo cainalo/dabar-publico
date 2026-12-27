@@ -586,7 +586,7 @@ class _PreparacaoScreenState extends State<PreparacaoScreen> {
                 // verde e sem + no topo.
                 Positioned(
                   right: 18,
-                  bottom: baseBotoesFlutuantes,
+                  bottom: baseBotoesFlutuantes + MediaQuery.paddingOf(context).bottom,
                   child: Semantics(
                     button: true,
                     label: 'Nova preparação',
@@ -604,11 +604,11 @@ class _PreparacaoScreenState extends State<PreparacaoScreen> {
                         padding: EdgeInsets.zero,
                         onTap: _novaPreparacao,
                         child: const SizedBox(
-                          width: 61.2,
-                          height: 61.2,
+                          width: tamanhoBotaoFlutuante,
+                          height: tamanhoBotaoFlutuante,
                           child: Icon(
                             Icons.add,
-                            size: 31,
+                            size: 27,
                             color: ShemaColors.tinta,
                           ),
                         ),

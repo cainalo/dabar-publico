@@ -46,11 +46,13 @@ class _ConteudoScreenState extends State<ConteudoScreen> {
         }),
       ),
     );
+    // Regra dos flutuantes: menu à esquerda, discreto,
+    // logo acima da barra inferior.
     return Positioned(
-      right: 18,
-      bottom: 116,
+      left: 18,
+      bottom: baseBotoesFlutuantes + MediaQuery.paddingOf(context).bottom,
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.end,
+        crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
           AnimatedSlide(
@@ -90,11 +92,11 @@ class _ConteudoScreenState extends State<ConteudoScreen> {
               bordaCor: ShemaColors.dourado.withValues(alpha: .55),
               onTap: () => setState(() => _filtroAberto = !_filtroAberto),
               child: SizedBox(
-                width: 72,
-                height: 72,
+                width: tamanhoBotaoFlutuante,
+                height: tamanhoBotaoFlutuante,
                 child: Icon(
                   _filtroAberto ? Icons.close : Icons.filter_list,
-                  size: 34,
+                  size: 27,
                   color: ShemaColors.dourado,
                 ),
               ),
@@ -291,7 +293,9 @@ class ArtigoConteudoScreen extends StatelessWidget {
                   // desenho fundindo nela no topo.
                   Positioned.fill(
                     child: _TelaCompridaImpasto(
-                      artigo: artigo,
+                      capa: artigo.capaEfetiva,
+                      textura: artigo.texturaImpasto,
+                      clara: clara,
                       alturaDesenho: alturaDesenho,
                     ),
                   ),
@@ -402,16 +406,7 @@ class ArtigoConteudoScreen extends StatelessWidget {
               ),
             ),
           ),
-          Positioned(
-            top: 0,
-            left: 14,
-            child: SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: _voltarVidro(context, ShemaColors.douradoClaro),
-              ),
-            ),
-          ),
+          const BotaoVoltarFlutuante(),
         ],
       ),
     );
@@ -427,15 +422,23 @@ class ArtigoConteudoScreen extends StatelessWidget {
 /// da rolagem: sobe junto com imagem e texto.
 class _TelaCompridaImpasto extends StatelessWidget {
   const _TelaCompridaImpasto({
-    required this.artigo,
+    required this.capa,
+    required this.textura,
+    required this.clara,
     required this.alturaDesenho,
+    this.capaReserva,
   });
-  final ArtigoPerfil artigo;
+  final String capa;
+  final String textura;
+  final bool clara;
   final double alturaDesenho;
+
+  /// Imagem de reserva se a capa ainda não existe no
+  /// aparelho (capítulos aguardando a pintura própria).
+  final String? capaReserva;
 
   @override
   Widget build(BuildContext context) {
-    final clara = artigo.clara;
     return LayoutBuilder(
       builder: (context, constraints) {
         final largura = constraints.maxWidth;
@@ -458,7 +461,7 @@ class _TelaCompridaImpasto extends StatelessWidget {
                     alignment: Alignment.center,
                     transform: Matrix4.diagonal3Values(1, i.isOdd ? -1 : 1, 1),
                     child: Image.asset(
-                      artigo.texturaImpasto,
+                      textura,
                       fit: BoxFit.cover,
                       alignment: Alignment.center,
                     ),
@@ -489,9 +492,16 @@ class _TelaCompridaImpasto extends StatelessWidget {
                   ).createShader(rect),
                   blendMode: BlendMode.dstIn,
                   child: Image.asset(
-                    artigo.capaEfetiva,
+                    capa,
                     fit: BoxFit.cover,
                     alignment: Alignment.topCenter,
+                    errorBuilder: capaReserva == null
+                        ? null
+                        : (_, _, _) => Image.asset(
+                            capaReserva!,
+                            fit: BoxFit.cover,
+                            alignment: Alignment.topCenter,
+                          ),
                   ),
                 ),
               ),

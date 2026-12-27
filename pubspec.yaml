@@ -76,6 +76,8 @@ flutter:
     - assets/intencoes/
     - assets/capas/
     - assets/livros/
+    - assets/capitulos/
+    - assets/titulos/
     - assets/novidades_b64/
     - assets/fundo/
     - assets/santos_b64/

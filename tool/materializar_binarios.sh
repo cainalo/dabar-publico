@@ -67,6 +67,8 @@ mkdir -p "assets/capas" && base64 -d "assets/capas_b64/palavra-clara.webp.b64" >
 mkdir -p "assets/capas" && base64 -d "assets/capas_b64/lamparina-escura.webp.b64" > "assets/capas/lamparina-escura.webp"
 mkdir -p assets/livros
 for f in assets/livros_b64/*.b64; do [ -e "$f" ] || continue; base64 -d "$f" > "assets/livros/$(basename "$f" .b64)"; done
+mkdir -p assets/capitulos
+for f in assets/capitulos_b64/*.b64; do [ -e "$f" ] || continue; base64 -d "$f" > "assets/capitulos/$(basename "$f" .b64)"; done
 mkdir -p "assets/capas" && base64 -d "assets/capas_b64/post-60-anos-do-caminho.webp.b64" > "assets/capas/post-60-anos-do-caminho.webp"
 mkdir -p "assets/capas" && base64 -d "assets/capas_b64/post-a-luz-brilha-nas-trevas.webp.b64" > "assets/capas/post-a-luz-brilha-nas-trevas.webp"
 mkdir -p "assets/capas" && base64 -d "assets/capas_b64/post-as-armas-sao-simples.webp.b64" > "assets/capas/post-as-armas-sao-simples.webp"
@@ -87,4 +89,7 @@ mkdir -p "assets/capas" && base64 -d "assets/capas_b64/post-tres-perguntas-exame
 mkdir -p "assets/capas" && base64 -d "assets/capas_b64/impasto-clara-1.webp.b64" > "assets/capas/impasto-clara-1.webp"
 mkdir -p "assets/capas" && base64 -d "assets/capas_b64/impasto-azul-1.webp.b64" > "assets/capas/impasto-azul-1.webp"
 mkdir -p "assets/capas" && base64 -d "assets/capas_b64/impasto-escura-1.webp.b64" > "assets/capas/impasto-escura-1.webp"
+mkdir -p "assets/capas" && base64 -d "assets/capas_b64/capela-vela.webp.b64" > "assets/capas/capela-vela.webp"
 mkdir -p "assets/fundo" && base64 -d "assets/fundo_b64/impasto-fundo.webp.b64" > "assets/fundo/impasto-fundo.webp"
+mkdir -p assets/titulos
+for f in assets/titulos_b64/*.b64; do [ -e "$f" ] || continue; base64 -d "$f" > "assets/titulos/$(basename "$f" .b64)"; done
