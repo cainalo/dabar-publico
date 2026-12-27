@@ -33,19 +33,19 @@ class _ConteudoScreenState extends State<ConteudoScreen> {
       ShemaColors.ceu,
     ];
     Widget item(String? secao, int i) => Padding(
-          padding: const EdgeInsets.only(bottom: 10),
-          child: BotaoPrincipal(
-            texto: secao ?? 'Tudo',
-            icone: _secao == secao ? Icons.check : Icons.filter_list,
-            altura: 50,
-            cor: cores[i % cores.length],
-            selecionado: _secao == secao,
-            onPressed: () => setState(() {
-              _secao = secao;
-              _filtroAberto = false;
-            }),
-          ),
-        );
+      padding: const EdgeInsets.only(bottom: 10),
+      child: BotaoPrincipal(
+        texto: secao ?? 'Tudo',
+        icone: _secao == secao ? Icons.check : Icons.filter_list,
+        altura: 50,
+        cor: cores[i % cores.length],
+        selecionado: _secao == secao,
+        onPressed: () => setState(() {
+          _secao = secao;
+          _filtroAberto = false;
+        }),
+      ),
+    );
     return Positioned(
       right: 18,
       bottom: 116,
@@ -123,8 +123,12 @@ class _ConteudoScreenState extends State<ConteudoScreen> {
               folgaTopoInicial: 112,
               topo: const Cabecalho(titulo: 'Conteúdo', voltar: false),
               builder: (context, folgaTopo, folgaBase) => ListView.builder(
-                padding:
-                    EdgeInsets.fromLTRB(18, folgaTopo, 18, folgaBarraInferior),
+                padding: EdgeInsets.fromLTRB(
+                  18,
+                  folgaTopo,
+                  18,
+                  folgaBarraInferior,
+                ),
                 itemCount: artigos.length,
                 itemBuilder: (context, i) => _CardConteudo(artigo: artigos[i]),
               ),
@@ -151,8 +155,7 @@ class _CardConteudo extends StatelessWidget {
   Widget build(BuildContext context) {
     final clara = artigo.clara;
     final corTitulo = clara ? const Color(0xFF2A1D0E) : ShemaColors.marfim;
-    final corIntro =
-        clara ? const Color(0xFF4A3820) : ShemaColors.areia;
+    final corIntro = clara ? const Color(0xFF4A3820) : ShemaColors.areia;
     return Padding(
       padding: const EdgeInsets.only(bottom: 20),
       child: Material(
@@ -215,8 +218,10 @@ class _CardConteudo extends StatelessWidget {
                             artigo.titulo,
                             maxLines: 3,
                             overflow: TextOverflow.ellipsis,
-                            style: estiloTitulo(27, cor: corTitulo)
-                                .copyWith(height: 1.12),
+                            style: estiloTitulo(
+                              27,
+                              cor: corTitulo,
+                            ).copyWith(height: 1.12),
                           ),
                           const SizedBox(height: 8),
                           Text(
@@ -265,43 +270,81 @@ class ArtigoConteudoScreen extends StatelessWidget {
         : ShemaColors.douradoClaro;
     final alturaTela = MediaQuery.sizeOf(context).height;
     return Scaffold(
-      backgroundColor: clara ? const Color(0xFFFFF6E3) : Colors.black,
+      backgroundColor: Colors.transparent,
       body: Stack(
         fit: StackFit.expand,
         children: [
-          // Textura/fundo da própria imagem expandida para a
-          // tela inteira (desfocada), sem vitral atrás: é a
-          // continuação da arte onde o texto mora.
-          Transform.scale(
-            scale: 1.25,
-            child: ImageFiltered(
-              imageFilter: ui.ImageFilter.blur(sigmaX: 24, sigmaY: 24),
-              child: Image.asset(
-                artigo.capaEfetiva,
-                fit: BoxFit.cover,
-                alignment: Alignment.topCenter,
+          // Expansão da pintura pela tela inteira (Cainã,
+          // 2026-12-26): NÃO é cor lisa nem véu apagando a
+          // arte. As cores da própria capa, suavizadas, tingem
+          // uma textura impasto de pincelada grossa que cobre a
+          // tela toda — bege nas claras, azul nas azuis — como
+          // se a página inteira fosse a tela da pintura. A
+          // pintura em si fica em destaque no topo e o texto
+          // rola por cima da textura.
+          if (clara) ...[
+            // Clara: a textura bege é a base, com a pincelada
+            // grossa bem marcada; as cores da capa só tingem
+            // por cima em luz suave, sem lavar a textura.
+            Image.asset(
+              artigo.texturaImpasto,
+              fit: BoxFit.cover,
+              alignment: Alignment.center,
+            ),
+            Opacity(
+              opacity: .5,
+              child: ImageFiltered(
+                imageFilter: ui.ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+                child: Image.asset(
+                  artigo.capaEfetiva,
+                  fit: BoxFit.cover,
+                  alignment: Alignment.center,
+                  color: const Color(0xFFFFE9C4),
+                  colorBlendMode: BlendMode.softLight,
+                ),
               ),
             ),
-          ),
-          // Véu de leitura sobre a textura, na cor da capa.
+          ] else ...[
+            Transform.scale(
+              scale: 1.18,
+              child: ImageFiltered(
+                imageFilter: ui.ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+                child: Image.asset(
+                  artigo.capaEfetiva,
+                  fit: BoxFit.cover,
+                  alignment: Alignment.center,
+                ),
+              ),
+            ),
+            Opacity(
+              opacity: .92,
+              child: Image.asset(
+                artigo.texturaImpasto,
+                fit: BoxFit.cover,
+                alignment: Alignment.center,
+                color: const Color(0xFFBFD2FF),
+                colorBlendMode: BlendMode.overlay,
+              ),
+            ),
+          ],
+          // Véu mínimo, só para assentar a leitura: a pincelada
+          // grossa continua bem visível em volta do texto.
           DecoratedBox(
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                stops: const [0, 0.45, 0.70, 1],
+                stops: const [0, 0.48, 1],
                 colors: clara
                     ? const [
-                        Color(0x59FFF6E3),
-                        Color(0xA6FFF6E3),
-                        Color(0xE6FFF6E3),
-                        Color(0xF5FFF6E3),
+                        Color(0x14FFF6E3),
+                        Color(0x24FFF6E3),
+                        Color(0x38FFF6E3),
                       ]
                     : const [
-                        Color(0x66000000),
-                        Color(0xB3000000),
-                        Color(0xEB000000),
-                        Color(0xF7000000),
+                        Color(0x1A000000),
+                        Color(0x38000000),
+                        Color(0x4D000000),
                       ],
               ),
             ),
@@ -350,19 +393,69 @@ class ArtigoConteudoScreen extends StatelessWidget {
                       artigo.titulo,
                       style: estiloTitulo(32, cor: corTitulo),
                     ),
-                    const SizedBox(height: 14),
+                    if (artigo.linkInstagram != null) ...[
+                      const SizedBox(height: 16),
+                      Semantics(
+                        button: true,
+                        label: 'Ver este post no Instagram',
+                        child: Material(
+                          color: clara
+                              ? const Color(0xE62A1D0E)
+                              : ShemaColors.dourado,
+                          borderRadius: BorderRadius.circular(999),
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(999),
+                            onTap: () => launchUrl(
+                              Uri.parse(artigo.linkInstagram!),
+                              mode: LaunchMode.externalApplication,
+                            ),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 20,
+                                vertical: 14,
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.open_in_new,
+                                    size: 20,
+                                    color: clara
+                                        ? ShemaColors.marfim
+                                        : const Color(0xFF2A1D0E),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Text(
+                                    'Ver este post no Instagram',
+                                    style: TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w800,
+                                      color: clara
+                                          ? ShemaColors.marfim
+                                          : const Color(0xFF2A1D0E),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 16),
                     Container(
                       padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
                       decoration: BoxDecoration(
                         color: clara
-                            ? const Color(0x8CFFFFFF)
-                            : const Color(0x99121216),
+                            ? const Color(0x66FFFFFF)
+                            : const Color(0x66121216),
                         borderRadius: BorderRadius.circular(20),
                         border: Border.all(
-                          color: (clara
-                                  ? const Color(0xFF8A5A00)
-                                  : ShemaColors.dourado)
-                              .withValues(alpha: .6),
+                          color:
+                              (clara
+                                      ? const Color(0xFF8A5A00)
+                                      : ShemaColors.dourado)
+                                  .withValues(alpha: .6),
                         ),
                       ),
                       child: Column(

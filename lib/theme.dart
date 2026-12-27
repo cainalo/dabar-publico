@@ -23,7 +23,6 @@ import 'dart:ui' as ui;
 import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:material_ui/material_ui.dart';
 
-
 class ShemaColors {
   /// Fundo base: quase preto azul-noite.
   static const noite = Color(0xFF0D0F16);
@@ -691,6 +690,24 @@ Color corTextoSobreVidro(Color cor) =>
     ? ShemaColors.tinta
     : ShemaColors.marfim;
 
+class _TransicaoSoElementos extends PageTransitionsBuilder {
+  const _TransicaoSoElementos();
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    return FadeTransition(
+      opacity: CurvedAnimation(parent: animation, curve: Curves.easeOutCubic),
+      child: child,
+    );
+  }
+}
+
 ThemeData shemaTheme([PaletaLiturgica paleta = PaletaLiturgica.dourada]) {
   final base = ThemeData(
     useMaterial3: true,
@@ -816,6 +833,21 @@ ThemeData shemaTheme([PaletaLiturgica paleta = PaletaLiturgica.dourada]) {
       behavior: SnackBarBehavior.floating,
     ),
     progressIndicatorTheme: ProgressIndicatorThemeData(color: paleta.acento),
+    // Fundo fixo sem piscada (Cainã, 2026-12-26): o vitral é
+    // um só, atrás de todas as rotas; ao abrir perfil,
+    // configurações ou qualquer página, só os elementos
+    // entram em fade por cima — nada de deslizar a página
+    // inteira nem de fundo novo piscando.
+    pageTransitionsTheme: const PageTransitionsTheme(
+      builders: {
+        TargetPlatform.android: _TransicaoSoElementos(),
+        TargetPlatform.iOS: _TransicaoSoElementos(),
+        TargetPlatform.linux: _TransicaoSoElementos(),
+        TargetPlatform.macOS: _TransicaoSoElementos(),
+        TargetPlatform.windows: _TransicaoSoElementos(),
+        TargetPlatform.fuchsia: _TransicaoSoElementos(),
+      },
+    ),
   );
 }
 

@@ -84,3 +84,6 @@ mkdir -p "assets/capas" && base64 -d "assets/capas_b64/post-presepio-nasceu-numa
 mkdir -p "assets/capas" && base64 -d "assets/capas_b64/post-primeiros-cristaos.webp.b64" > "assets/capas/post-primeiros-cristaos.webp"
 mkdir -p "assets/capas" && base64 -d "assets/capas_b64/post-que-esta-paz-do-natal-cresca.webp.b64" > "assets/capas/post-que-esta-paz-do-natal-cresca.webp"
 mkdir -p "assets/capas" && base64 -d "assets/capas_b64/post-tres-perguntas-exame-de-consciencia.webp.b64" > "assets/capas/post-tres-perguntas-exame-de-consciencia.webp"
+mkdir -p "assets/capas" && base64 -d "assets/capas_b64/impasto-clara-1.webp.b64" > "assets/capas/impasto-clara-1.webp"
+mkdir -p "assets/capas" && base64 -d "assets/capas_b64/impasto-azul-1.webp.b64" > "assets/capas/impasto-azul-1.webp"
+mkdir -p "assets/capas" && base64 -d "assets/capas_b64/impasto-escura-1.webp.b64" > "assets/capas/impasto-escura-1.webp"

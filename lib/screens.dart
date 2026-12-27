@@ -14,6 +14,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:qr_flutter/qr_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'avatar.dart';
 import 'avisos.dart';
@@ -798,11 +799,10 @@ class _HomeScreenState extends State<HomeScreen> {
             body: Stack(
               fit: StackFit.expand,
               children: [
-                // Fundo único e fixo atrás das páginas
-                // principais: arrastar troca só os elementos.
-                const Positioned.fill(
-                  child: FundoShema(child: SizedBox.expand()),
-                ),
+                // Sem fundo próprio aqui: o vitral único da raiz
+                // fica fixo atrás de tudo; arrastar ou abrir
+                // perfil/configurações troca só os elementos,
+                // sem piscada de fundo.
                 MediaQuery(
                   data: MediaQuery.of(context).copyWith(padding: respiro),
                   child: Theme(
