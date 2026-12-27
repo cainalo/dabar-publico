@@ -1,6 +1,6 @@
 # Novidades
 
-Dabar-Version: 1.8.0+24
+Dabar-Version: 1.8.0+25
 Dabar-Novidades:
 - Mistérios em impasto novo | As 20 pinturas dos mistérios do terço foram geradas no estilo impasto novo, uma para cada mistério, como fundo da tela inteira durante a dezena.
 - Bíblia: seleção um a um e arte para partilhar | Segurar um versículo e tocar nos outros seleciona só os tocados, sem intervalo; da seleção (ou de um versículo só) sai uma arte estilizada em Post, Story ou Quadrado, clara ou escura, para Instagram, WhatsApp ou galeria. O overscroll da Bíblia acompanha fundo e texto juntos.
