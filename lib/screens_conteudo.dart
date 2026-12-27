@@ -244,102 +244,180 @@ class _CardConteudo extends StatelessWidget {
   }
 }
 
-/// Artigo aprofundado: capa inteira no topo e o texto completo
-/// corrido, sem card, como as outras leituras do app.
+/// Artigo aprofundado (Cainã, 2026-12-26): a imagem do
+/// conteúdo expandida é o fundo da tela inteira, como
+/// continuação da própria imagem — nada de vitral por trás
+/// nem de bloco de capa sobre outro fundo. O fundo fica fixo
+/// e o texto rola por cima da textura desfocada dela, sobre véu na cor da capa (marfim
+/// nas claras, preto nas escuras) que cresce para baixo para
+/// a leitura continuar legível sem esconder a arte no topo.
 class ArtigoConteudoScreen extends StatelessWidget {
   const ArtigoConteudoScreen({super.key, required this.artigo});
   final ArtigoPerfil artigo;
 
   @override
   Widget build(BuildContext context) {
+    final clara = artigo.clara;
+    final corTitulo = clara ? const Color(0xFF2A1D0E) : ShemaColors.marfim;
+    final corTexto = clara ? const Color(0xFF382A16) : ShemaColors.marfim;
+    final corKicker = clara
+        ? const Color(0xFF8A5A00)
+        : ShemaColors.douradoClaro;
+    final alturaTela = MediaQuery.sizeOf(context).height;
     return Scaffold(
-      body: FundoShema(
-        seguroTopo: false,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            ListView(
-              padding: const EdgeInsets.only(bottom: 48),
-              children: [
-                AspectRatio(
-                  aspectRatio: 4 / 5,
-                  child: Image.asset(artigo.capaEfetiva, fit: BoxFit.cover),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(22, 20, 22, 0),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        artigo.kicker.toUpperCase(),
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: 1.1,
-                          color: ShemaColors.dourado,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(artigo.titulo, style: estiloTitulo(30)),
-                      const SizedBox(height: 14),
-                      Container(
-                        padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-                        decoration: BoxDecoration(
-                          color: const Color(0x99121216),
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(
-                            color: ShemaColors.dourado.withValues(alpha: .6),
-                          ),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              '“${artigo.citacao}”',
-                              style: const TextStyle(
-                                fontFamily: 'ShemaSerif',
-                                fontStyle: FontStyle.italic,
-                                fontSize: 18,
-                                height: 1.4,
-                              ),
-                            ),
-                            const SizedBox(height: 6),
-                            Text(
-                              artigo.referencia,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w800,
-                                color: ShemaColors.douradoClaro,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 20),
-                      for (final p in artigo.paragrafos) ...[
-                        Text(
-                          p,
-                          textAlign: TextAlign.justify,
-                          style: const TextStyle(fontSize: 17.5, height: 1.55),
-                        ),
-                        const SizedBox(height: 16),
-                      ],
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            Positioned(
-              top: 0,
-              left: 14,
-              child: SafeArea(
-                child: Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: _voltarVidro(context, ShemaColors.douradoClaro),
-                ),
+      backgroundColor: clara ? const Color(0xFFFFF6E3) : Colors.black,
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          // Textura/fundo da própria imagem expandida para a
+          // tela inteira (desfocada), sem vitral atrás: é a
+          // continuação da arte onde o texto mora.
+          Transform.scale(
+            scale: 1.25,
+            child: ImageFiltered(
+              imageFilter: ui.ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+              child: Image.asset(
+                artigo.capaEfetiva,
+                fit: BoxFit.cover,
+                alignment: Alignment.topCenter,
               ),
             ),
-          ],
-        ),
+          ),
+          // Véu de leitura sobre a textura, na cor da capa.
+          DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                stops: const [0, 0.45, 0.70, 1],
+                colors: clara
+                    ? const [
+                        Color(0x59FFF6E3),
+                        Color(0xA6FFF6E3),
+                        Color(0xE6FFF6E3),
+                        Color(0xF5FFF6E3),
+                      ]
+                    : const [
+                        Color(0x66000000),
+                        Color(0xB3000000),
+                        Color(0xEB000000),
+                        Color(0xF7000000),
+                      ],
+              ),
+            ),
+          ),
+          ListView(
+            padding: const EdgeInsets.only(bottom: 56),
+            children: [
+              // Imagem em destaque no topo, nítida, fundindo
+              // na textura expandida dela mesma (fade na base,
+              // sem emenda nem corte). Rola junto: o texto
+              // nunca passa sobre os rostos do destaque.
+              ShaderMask(
+                shaderCallback: (rect) => const LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  stops: [0.62, 1],
+                  colors: [Colors.white, Colors.transparent],
+                ).createShader(rect),
+                blendMode: BlendMode.dstIn,
+                child: SizedBox(
+                  height: alturaTela * 0.54,
+                  width: double.infinity,
+                  child: Image.asset(
+                    artigo.capaEfetiva,
+                    fit: BoxFit.cover,
+                    alignment: Alignment.topCenter,
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(22, 0, 22, 0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      artigo.kicker.toUpperCase(),
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 1.1,
+                        color: corKicker,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      artigo.titulo,
+                      style: estiloTitulo(32, cor: corTitulo),
+                    ),
+                    const SizedBox(height: 14),
+                    Container(
+                      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+                      decoration: BoxDecoration(
+                        color: clara
+                            ? const Color(0x8CFFFFFF)
+                            : const Color(0x99121216),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                          color: (clara
+                                  ? const Color(0xFF8A5A00)
+                                  : ShemaColors.dourado)
+                              .withValues(alpha: .6),
+                        ),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '“${artigo.citacao}”',
+                            style: TextStyle(
+                              fontFamily: 'ShemaSerif',
+                              fontStyle: FontStyle.italic,
+                              fontSize: 18,
+                              height: 1.4,
+                              color: corTexto,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            artigo.referencia,
+                            style: TextStyle(
+                              fontWeight: FontWeight.w800,
+                              color: corKicker,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    for (final p in artigo.paragrafos) ...[
+                      Text(
+                        p,
+                        textAlign: TextAlign.justify,
+                        style: TextStyle(
+                          fontSize: 17.5,
+                          height: 1.55,
+                          color: corTexto,
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
+          Positioned(
+            top: 0,
+            left: 14,
+            child: SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: _voltarVidro(context, ShemaColors.douradoClaro),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

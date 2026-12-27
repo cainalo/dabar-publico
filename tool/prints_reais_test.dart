@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:dabar/conteudo_acervo.dart';
 import 'package:dabar/marca.dart';
 import 'package:dabar/oracoes.dart';
 import 'package:dabar/screens.dart';
@@ -222,6 +223,32 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
     }
     await foto('02b-artigo-conteudo-real.png');
+    // Artigo rolado: o fundo continua sendo a imagem expandida.
+    await tester.drag(find.byType(ListView).last, const Offset(0, -520));
+    for (var j = 0; j < 20; j++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    await foto('02d-artigo-rolado-real.png');
+    // Artigo de capa escura: véu preto sobre a imagem expandida.
+    await tester.pumpWidget(
+      MaterialApp(
+        key: UniqueKey(),
+        theme: shemaTheme(),
+        builder: (context, child) => RepaintBoundary(
+          key: chave,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              const FundoVitralFixo(),
+              FundoFixoScope(child: child ?? const SizedBox.shrink()),
+            ],
+          ),
+        ),
+        home: ArtigoConteudoScreen(artigo: acervoPerfil[1]),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    await foto('02e-artigo-escuro-real.png');
     // Terço numa Ave Maria da dezena: contagem e Ouvir sempre.
     store.perfil.vozAutomaticaTerco = true;
     await tester.pumpWidget(

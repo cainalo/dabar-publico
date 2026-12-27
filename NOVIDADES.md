@@ -1,5 +1,5 @@
 # Novidades
 
-Dabar-Version: 1.6.2+17
+Dabar-Version: 1.6.3+18
 Dabar-Novidades:
-- Atualização dentro do app | Corrigida a rota que busca a versão nova: agora o app encontra e baixa a atualização sozinho ao abrir.
+- Conteúdo em tela inteira | Ao abrir um conteúdo, a imagem dele vira o fundo da tela inteira, como continuação da própria arte, e o texto rola por cima.
