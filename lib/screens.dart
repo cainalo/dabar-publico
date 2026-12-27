@@ -425,7 +425,6 @@ class TempoScreen extends StatelessWidget {
                     fontSize: 19,
                     fontWeight: FontWeight.w700,
                     color: ShemaColors.marfim,
-                    shadows: [Shadow(color: Color(0xB3000000), blurRadius: 6)],
                   ),
                 ),
                 if (d.temSanto && d.liturgia.santo != d.liturgia.titulo) ...[
@@ -509,7 +508,6 @@ class SantoScreen extends StatelessWidget {
                     fontSize: 19,
                     fontWeight: FontWeight.w700,
                     color: ShemaColors.marfim,
-                    shadows: [Shadow(color: Color(0xB3000000), blurRadius: 6)],
                   ),
                 ),
                 SizedBox(height: deitado ? 14 : 24),
@@ -746,11 +744,8 @@ class _HomeScreenState extends State<HomeScreen> {
     String? rotulo,
   }) {
     final caixa = Vidro(
-      cor: Color.lerp(
-        ShemaColors.superficie,
-        TemaLiturgicoScope.de(context).acento,
-        .16,
-      )!,
+      // Barra flutuante azul de tinta impasto (Cainã, 2026-12-27).
+      cor: ShemaColors.azulBarra,
       raio: BorderRadius.circular(999),
       padding: const EdgeInsets.all(5),
       elevacao: .8,
@@ -798,10 +793,10 @@ class _HomeScreenState extends State<HomeScreen> {
             body: Stack(
               fit: StackFit.expand,
               children: [
-                // Sem fundo próprio aqui: o vitral único da raiz
-                // fica fixo atrás de tudo; arrastar ou abrir
-                // perfil/configurações troca só os elementos,
-                // sem piscada de fundo.
+                // Sem fundo próprio aqui: o impasto único da raiz
+                // rola junto na vertical e fica fixo no gesto
+                // lateral; abrir perfil/configurações troca só
+                // os elementos, sem piscada de fundo.
                 MediaQuery(
                   data: MediaQuery.of(context).copyWith(padding: respiro),
                   child: Theme(
@@ -895,7 +890,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                 child: Icon(
                                   Icons.settings,
                                   size: tamanhoTopo - 22,
-                                  color: ShemaColors.douradoClaro,
+                                  color: ShemaColors.dourado,
                                 ),
                               ),
                             ),
@@ -918,7 +913,8 @@ class _HomeScreenState extends State<HomeScreen> {
                     child: Padding(
                       padding: const EdgeInsets.only(bottom: 38),
                       child: Vidro(
-                        cor: ShemaColors.superficieLimpa,
+                        // Barra inferior azul de tinta impasto.
+                        cor: ShemaColors.azulBarra,
                         raio: BorderRadius.circular(999),
                         padding: const EdgeInsets.symmetric(
                           horizontal: 10,
@@ -989,7 +985,20 @@ class _ItemMenuPrincipal extends StatelessWidget {
               curve: Curves.easeOutCubic,
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
               decoration: BoxDecoration(
-                color: selecionado ? ShemaColors.dourado : Colors.transparent,
+                // Selecionado amarelo de tinta impasto, como a
+                // barra azul (Cainã, 2026-12-27).
+                image: selecionado
+                    ? const DecorationImage(
+                        image: AssetImage(
+                          'assets/capas/impasto-clara-1.webp',
+                        ),
+                        fit: BoxFit.cover,
+                        colorFilter: ColorFilter.mode(
+                          ShemaColors.dourado,
+                          BlendMode.multiply,
+                        ),
+                      )
+                    : null,
                 borderRadius: BorderRadius.circular(999),
                 boxShadow: selecionado
                     ? [

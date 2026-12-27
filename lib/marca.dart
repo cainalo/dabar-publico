@@ -682,7 +682,7 @@ class MarcaWordmarkEntrada extends StatelessWidget {
   const MarcaWordmarkEntrada({
     super.key,
     this.tamanho = 30,
-    this.cor = MarcaCores.marfim,
+    this.cor = MarcaCores.tinta,
   });
 
   final double tamanho;
@@ -709,7 +709,6 @@ class MarcaWordmarkEntrada extends StatelessWidget {
                 letterSpacing: tamanho * 0.16,
                 height: 1.12,
                 color: cor,
-                shadows: const [Shadow(color: Color(0xCC000000), blurRadius: 7)],
               ),
             ),
           ),
@@ -852,7 +851,7 @@ class MarcaLogo extends StatelessWidget {
     super.key,
     this.tamanho = 150,
     this.corSol = MarcaCores.dourado,
-    this.corTexto = MarcaCores.marfim,
+    this.corTexto = MarcaCores.tinta,
   });
 
   final double tamanho;

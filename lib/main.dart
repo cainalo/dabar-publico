@@ -173,14 +173,11 @@ class _ShemaAppState extends State<ShemaApp> with WidgetsBindingObserver {
       theme: shemaTheme(decoracao.paleta),
       builder: (context, child) => TemaLiturgicoScope(
         paleta: decoracao.paleta,
-        // Um único vitral fixo atrás de todas as rotas/páginas:
-        // ao passar de página só os elementos mudam.
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            const FundoVitralFixo(),
-            FundoFixoScope(child: child ?? const SizedBox.shrink()),
-          ],
+        // Fundo impasto único atrás de todas as rotas: rola
+        // junto na vertical, fica fixo ao trocar de página
+        // para o lado (Cainã, 2026-12-27).
+        child: FundoImpastoApp(
+          child: child ?? const SizedBox.shrink(),
         ),
       ),
       scaffoldMessengerKey: _mensageiro,

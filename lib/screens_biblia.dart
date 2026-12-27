@@ -170,7 +170,7 @@ class _BibliaScreenState extends State<BibliaScreen> {
             button: true,
             label: _menuAberto ? 'Fechar menu da Bíblia' : 'Menu da Bíblia',
             child: Vidro(
-              cor: ShemaColors.superficieLimpa,
+              cor: ShemaColors.azulBarra,
               raio: BorderRadius.circular(999),
               elevacao: 1.1,
               desfoque: 10,
@@ -374,7 +374,7 @@ class _BibliaScreenState extends State<BibliaScreen> {
                                       fontWeight: FontWeight.w900,
                                       fontSize: 17,
                                       height: 1.1,
-                                      color: ShemaColors.marfim,
+                                      color: ShemaColors.creme,
                                       shadows: [
                                         Shadow(
                                           color: Color(0xCC000000),
@@ -896,9 +896,12 @@ class _LeituraBibliaScreenState extends State<LeituraBibliaScreen> {
   Widget _blocoVersiculo(Versiculo versiculo) {
     final marcacao = _marcacoes.de(versiculo);
     final cor = marcacao?.cor;
+    // Marcação de tinta impasto na cor escolhida (Cainã,
+    // 2026-12-27): a cor clareada vira a tinta da pincelada
+    // atrás do versículo, com o texto escuro legível por cima.
     final fundo = cor == null
         ? Colors.transparent
-        : Color.lerp(corDaMarcacao(cor), ShemaColors.noite, 0.52)!;
+        : Color.lerp(corDaMarcacao(cor), const Color(0xFFFFF6E3), 0.55)!;
     final selecionado = _selecionado == versiculo.chave;
     final naFaixa = _faixa.contains(versiculo.chave);
     // Chama dourada: há comentário da passagem.
@@ -939,8 +942,8 @@ class _LeituraBibliaScreenState extends State<LeituraBibliaScreen> {
                         ? ShemaColors.pastelDourado
                         : Color.lerp(
                             corDaMarcacao(cor),
-                            ShemaColors.noite,
-                            0.34,
+                            const Color(0xFFFFF6E3),
+                            0.38,
                           )!,
                     raio: BorderRadius.circular(16),
                     alphaTopo: 0.92,
@@ -952,8 +955,8 @@ class _LeituraBibliaScreenState extends State<LeituraBibliaScreen> {
                 : decoracaoVidro(
                     cor: fundo,
                     raio: BorderRadius.circular(16),
-                    alphaTopo: 0.78,
-                    alphaBase: 0.62,
+                    alphaTopo: 0.96,
+                    alphaBase: 0.96,
                     sombra: false,
                   ),
             child: Column(
@@ -1137,6 +1140,11 @@ class _LeituraBibliaScreenState extends State<LeituraBibliaScreen> {
                     // um capítulo cabe montado de uma vez.
                     child: Column(
                       children: [
+                        if (livro != null && capitulo != null)
+                          _TopoCapituloImpasto(
+                            livro: livro,
+                            capitulo: capitulo,
+                          ),
                         for (final versiculo in widget.versiculos)
                           _blocoVersiculo(versiculo),
                       ],
@@ -1449,6 +1457,107 @@ Future<void> _mostrarComentariosDaFaixa(
 /// Comentário da passagem na folha do versículo: chama, título,
 /// texto e quem assina, direto sobre o fundo da folha, sem card
 /// atrás (Cainã, 2026-12-22).
+/// Topo ilustrado de cada capítulo (Cainã, 2026-12-27):
+/// Bíblia ilustrada capítulo por capítulo — a pintura
+/// impasto do livro abre o capítulo, com o recorte variando
+/// de capítulo em capítulo, fundindo no fundo impasto e com
+/// o título por cima. Rola junto com o texto.
+class _TopoCapituloImpasto extends StatelessWidget {
+  const _TopoCapituloImpasto({required this.livro, required this.capitulo});
+  final LivroBiblia livro;
+  final int capitulo;
+
+  @override
+  Widget build(BuildContext context) {
+    // Recorte próprio de cada capítulo sobre a pintura do
+    // livro: alinhamento anda com o número do capítulo.
+    final passo = (capitulo % 9) / 4 - 1; // -1 .. 1
+    final passoY = ((capitulo * 3) % 9) / 4 - 1;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 2, 4, 18),
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(28),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x40000000),
+              offset: Offset(0, 8),
+              blurRadius: 20,
+            ),
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(28),
+          child: AspectRatio(
+            aspectRatio: 16 / 11,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                Transform(
+                  alignment: Alignment.center,
+                  transform: Matrix4.diagonal3Values(
+                    capitulo.isOdd ? 1 : -1,
+                    1,
+                    1,
+                  ),
+                  child: Image.asset(
+                    'assets/livros/${livro.codigo.toLowerCase()}.webp',
+                    fit: BoxFit.cover,
+                    alignment: Alignment(passo, passoY),
+                    errorBuilder: (_, _, _) => Image.asset(
+                      'assets/fundo/impasto-fundo.webp',
+                      fit: BoxFit.cover,
+                    ),
+                  ),
+                ),
+                const DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      stops: [0.45, 0.78, 1],
+                      colors: [
+                        Color(0x00000000),
+                        Color(0x66000000),
+                        Color(0xB3000000),
+                      ],
+                    ),
+                  ),
+                ),
+                Positioned(
+                  left: 20,
+                  right: 20,
+                  bottom: 16,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        livro.nome.toUpperCase(),
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 2.2,
+                          color: ShemaColors.dourado,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Capítulo $capitulo',
+                        style: estiloTitulo(30, cor: ShemaColors.creme),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _CardComentario extends StatelessWidget {
   const _CardComentario({required this.comentario});
 

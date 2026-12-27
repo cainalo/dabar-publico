@@ -31,13 +31,13 @@ class ShemaColors {
   static const noiteQuente = Color(0xFF1B1220);
 
   /// Superfície de card escuro.
-  static const superficie = Color(0xFF1E1B29);
+  static const superficie = Color(0xFFF3E3C2);
 
   /// Superfície um degrau acima (selecionado, diálogo, snackbar).
-  static const superficieAlta = Color(0xFF2C2639);
+  static const superficieAlta = Color(0xFFFFF6E3);
 
   static const dourado = Color(0xFFFFB81F);
-  static const douradoClaro = Color(0xFFF6D47C);
+  static const douradoClaro = Color(0xFF9A6B00);
   static const tijolo = Color(0xFFFF5A36);
   static const azul = Color(0xFF2E9BFF);
   static const oliva = Color(0xFF57D977);
@@ -46,30 +46,36 @@ class ShemaColors {
   static const ceu = Color(0xFF38B6FF);
 
   /// Texto principal sobre o escuro.
-  static const marfim = Color(0xFFFFF3DC);
+  static const marfim = Color(0xFF2A1D0E);
+
+  /// Creme claro para texto/ícone sobre peça escura ou colorida.
+  static const creme = Color(0xFFFFF3DC);
+
+  /// Azul impasto das barras flutuantes (Cainã, 2026-12-27).
+  static const azulBarra = Color(0xFF1D4E9E);
 
   /// Texto secundário dourado fosco (contraste conferido sobre a noite).
-  static const areia = Color(0xFFD8C491);
+  static const areia = Color(0xFF6B5320);
 
   /// Tinta de contorno e sombra; também texto sobre dourado.
   static const tinta = Color(0xFF17110C);
 
   // Superfícies profundas por cor-mãe (antes "pastéis"; hoje são os
   // fundos escuros tingidos de cada área, sempre com texto marfim).
-  static const pastelDourado = Color(0xFF3B2F17);
-  static const pastelTijolo = Color(0xFF40231D);
-  static const pastelAzul = Color(0xFF1E3049);
-  static const pastelOliva = Color(0xFF2A3A22);
-  static const pastelVinho = Color(0xFF3E2230);
-  static const pastelTerracota = Color(0xFF3E2A1D);
+  static const pastelDourado = Color(0xFFF3DFAE);
+  static const pastelTijolo = Color(0xFFF6CDBB);
+  static const pastelAzul = Color(0xFFC9DDF2);
+  static const pastelOliva = Color(0xFFCFE8C8);
+  static const pastelVinho = Color(0xFFF2CBD8);
+  static const pastelTerracota = Color(0xFFF6D7B8);
 
   // Teste de estilo limpo (pedido do Cainã, 2026-12-21): fundo
   // chapado quase preto, superfície neutra um degrau acima e fio
   // de borda discreto, como as interfaces limpas que ele citou
   // (Muse, ChatGPT, Instagram). As cores vivas da casa continuam.
-  static const fundoLimpo = Color(0xFF0A0A0B);
-  static const superficieLimpa = Color(0xFF17171A);
-  static const bordaLimpa = Color(0x14FFFFFF);
+  static const fundoLimpo = Color(0xFFF6ECD8);
+  static const superficieLimpa = Color(0xFFF1E2C4);
+  static const bordaLimpa = Color(0x2A6B5320);
 }
 
 /// Estilo limpo e minimalista aprovado pelo Cainã (2026-12-21),
@@ -503,106 +509,106 @@ class PaletaLiturgica {
     acento: ShemaColors.dourado,
     acentoClaro: ShemaColors.douradoClaro,
     ceu: ShemaColors.pastelDourado,
-    colina: Color(0xFF2A1626),
+    colina: Color(0xFFF3DFAE),
     motivo: MotivoLiturgico.nenhum,
   );
 
   static const roxa = PaletaLiturgica(
     nomeCor: 'Roxo',
     acento: Color(0xFFA06BFF),
-    acentoClaro: Color(0xFFC4A6FF),
-    ceu: Color(0xFF2E2148),
-    colina: Color(0xFF241536),
+    acentoClaro: Color(0xFF6D3FC4),
+    ceu: Color(0xFFE2D6F7),
+    colina: Color(0xFFD3C2F0),
     motivo: MotivoLiturgico.velas,
   );
 
   static const roxaDeserto = PaletaLiturgica(
     nomeCor: 'Roxo',
     acento: Color(0xFFA06BFF),
-    acentoClaro: Color(0xFFC4A6FF),
-    ceu: Color(0xFF33203F),
-    colina: Color(0xFF3A2418),
+    acentoClaro: Color(0xFF6D3FC4),
+    ceu: Color(0xFFE8D9E8),
+    colina: Color(0xFFF0DCC8),
     motivo: MotivoLiturgico.deserto,
   );
 
   static const rosa = PaletaLiturgica(
     nomeCor: 'Rosa',
     acento: Color(0xFFFF7BAC),
-    acentoClaro: Color(0xFFFFB3CC),
-    ceu: Color(0xFF40263A),
-    colina: Color(0xFF331A2E),
+    acentoClaro: Color(0xFFC2185B),
+    ceu: Color(0xFFF9DCE8),
+    colina: Color(0xFFF2CBD8),
     motivo: MotivoLiturgico.velas,
   );
 
   static const verde = PaletaLiturgica(
     nomeCor: 'Verde',
     acento: Color(0xFF3ECF6E),
-    acentoClaro: Color(0xFF8FE8AC),
-    ceu: Color(0xFF1E3826),
-    colina: Color(0xFF14281C),
+    acentoClaro: Color(0xFF1E7A3C),
+    ceu: Color(0xFFD8EFD2),
+    colina: Color(0xFFCFE8C8),
     motivo: MotivoLiturgico.oliveira,
   );
 
   static const branca = PaletaLiturgica(
     nomeCor: 'Branco',
-    acento: Color(0xFFFFF3DC),
-    acentoClaro: Color(0xFFFFFFFF),
-    ceu: Color(0xFF3B3423),
-    colina: Color(0xFF2A2118),
+    acento: Color(0xFFB8860B),
+    acentoClaro: Color(0xFF8A5A00),
+    ceu: Color(0xFFF6ECD8),
+    colina: Color(0xFFF3DFAE),
     motivo: MotivoLiturgico.solNascente,
   );
 
   static const brancaEstrela = PaletaLiturgica(
     nomeCor: 'Branco',
-    acento: Color(0xFFFFF3DC),
-    acentoClaro: Color(0xFFFFFFFF),
-    ceu: Color(0xFF2C2A45),
-    colina: Color(0xFF1D1B33),
+    acento: Color(0xFFB8860B),
+    acentoClaro: Color(0xFF8A5A00),
+    ceu: Color(0xFFE6E2F2),
+    colina: Color(0xFFD9D2EC),
     motivo: MotivoLiturgico.estrela,
   );
 
   static const vermelha = PaletaLiturgica(
     nomeCor: 'Vermelho',
     acento: Color(0xFFFF4D3D),
-    acentoClaro: Color(0xFFFF9A8A),
-    ceu: Color(0xFF46201E),
-    colina: Color(0xFF331416),
+    acentoClaro: Color(0xFFC62828),
+    ceu: Color(0xFFF7D8D2),
+    colina: Color(0xFFF0C4BC),
     motivo: MotivoLiturgico.chamas,
   );
 
   static const vermelhaCruz = PaletaLiturgica(
     nomeCor: 'Vermelho',
     acento: Color(0xFFFF4D3D),
-    acentoClaro: Color(0xFFFF9A8A),
-    ceu: Color(0xFF3A1B22),
-    colina: Color(0xFF26101A),
+    acentoClaro: Color(0xFFC62828),
+    ceu: Color(0xFFF2DCE0),
+    colina: Color(0xFFE8C8D2),
     motivo: MotivoLiturgico.cruz,
   );
 
   static const preta = PaletaLiturgica(
     nomeCor: 'Preto',
     acento: Color(0xFFB8B2C8),
-    acentoClaro: Color(0xFFDDD8EA),
-    ceu: Color(0xFF1B1B26),
-    colina: Color(0xFF101018),
+    acentoClaro: Color(0xFF3A3648),
+    ceu: Color(0xFFE4E2EA),
+    colina: Color(0xFFD2D0DC),
     motivo: MotivoLiturgico.velas,
   );
 
   static const mariana = PaletaLiturgica(
     nomeCor: 'Branco',
     acento: Color(0xFF4DA3FF),
-    acentoClaro: Color(0xFF9CC8FF),
-    ceu: Color(0xFF22354F),
-    colina: Color(0xFF18263C),
+    acentoClaro: Color(0xFF1565C0),
+    ceu: Color(0xFFD6E6F7),
+    colina: Color(0xFFC9DDF2),
     motivo: MotivoLiturgico.mariano,
   );
 
   static const santos = PaletaLiturgica(
     nomeCor: 'Branco',
-    acento: Color(0xFFF6D47C),
-    acentoClaro: Color(0xFFFFF3DC),
-    ceu: Color(0xFF3B2F17),
-    colina: Color(0xFF2A2118),
+    acento: Color(0xFFB8860B),
+    acentoClaro: Color(0xFF8A5A00),
+    ceu: Color(0xFFF3DFAE),
+    colina: Color(0xFFEAD29A),
     motivo: MotivoLiturgico.halos,
   );
 }
@@ -675,7 +681,7 @@ class TemaLiturgicoScope extends InheritedWidget {
 /// Cor de texto legível sobre [fundo]: tinta sobre claro, marfim sobre
 /// escuro. Usada em selos e botões para nunca perder contraste.
 Color corTextoSobre(Color fundo) =>
-    fundo.computeLuminance() > 0.32 ? ShemaColors.tinta : ShemaColors.marfim;
+    fundo.computeLuminance() > 0.32 ? ShemaColors.tinta : ShemaColors.creme;
 
 /// Texto/ícone sobre botão de vidro translúcido tingido de
 /// [cor] sobre a caverna escura: calcula sobre a cor já
@@ -688,7 +694,7 @@ Color corTextoSobreVidro(Color cor) =>
         ).computeLuminance() >
         0.16
     ? ShemaColors.tinta
-    : ShemaColors.marfim;
+    : ShemaColors.creme;
 
 class _TransicaoSoElementos extends PageTransitionsBuilder {
   const _TransicaoSoElementos();
@@ -711,21 +717,21 @@ class _TransicaoSoElementos extends PageTransitionsBuilder {
 ThemeData shemaTheme([PaletaLiturgica paleta = PaletaLiturgica.dourada]) {
   final base = ThemeData(
     useMaterial3: true,
-    brightness: Brightness.dark,
+    brightness: Brightness.light,
     scaffoldBackgroundColor: estiloLimpoAtivo
         ? Colors.transparent
         : ShemaColors.noite,
-    colorScheme: ColorScheme.dark(
+    colorScheme: ColorScheme.light(
       primary: paleta.acento,
       onPrimary: corTextoSobre(paleta.acento),
       secondary: ShemaColors.tijolo,
-      onSecondary: ShemaColors.marfim,
+      onSecondary: ShemaColors.creme,
       surface: estiloLimpoAtivo
           ? ShemaColors.superficieLimpa
           : Color.lerp(ShemaColors.superficie, paleta.ceu, 0.35)!,
       onSurface: ShemaColors.marfim,
       error: ShemaColors.tijolo,
-      onError: ShemaColors.marfim,
+      onError: ShemaColors.creme,
     ),
     fontFamily: 'Roboto',
   );
@@ -747,7 +753,7 @@ ThemeData shemaTheme([PaletaLiturgica paleta = PaletaLiturgica.dourada]) {
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: estiloLimpoAtivo
-          ? Colors.white.withValues(alpha: .06)
+          ? const Color(0xFF6B5320).withValues(alpha: .08)
           : ShemaColors.superficie.withValues(alpha: .55),
       hintStyle: const TextStyle(color: ShemaColors.areia),
       labelStyle: const TextStyle(color: ShemaColors.areia),
@@ -986,7 +992,15 @@ BoxDecoration decoracaoLimpa({
       : Color.lerp(ShemaColors.superficieLimpa, cor, 0.22)!;
   return BoxDecoration(
     borderRadius: raio,
-    color: alpha == null ? fundo : fundo.withValues(alpha: alpha),
+    // Textura de tinta em toda peça (Cainã, 2026-12-27):
+    // a pincelada impasto clara tingida na cor respectiva —
+    // card, botão, tag e barra flutuante são tinta, não cor lisa.
+    image: DecorationImage(
+      image: const AssetImage('assets/capas/impasto-clara-1.webp'),
+      fit: BoxFit.cover,
+      opacity: (alpha ?? 1).clamp(0.0, 1.0),
+      colorFilter: ColorFilter.mode(fundo, BlendMode.multiply),
+    ),
     border: bordaCor != null
         ? Border.all(color: bordaCor, width: bordaLargura)
         : viva
@@ -1054,7 +1068,7 @@ class Vidro extends StatelessWidget {
           // faz o botão vitrificado translúcido (Cainã,
           // 2026-12-22). Sem alfa pedido, o vidro leve padrão.
           alpha: alphaTopo == null
-              ? (desfoque > 0 ? 0.58 : null)
+              ? (desfoque > 0 ? 0.96 : null)
               : ((alphaTopo! + (alphaBase ?? alphaTopo!)) / 2).clamp(0.0, 1.0),
           bordaCor: bordaCor,
           bordaLargura: bordaLargura,
@@ -1076,15 +1090,7 @@ class Vidro extends StatelessWidget {
           borderRadius: raio,
           boxShadow: sombrasFlutuantes(cor, elevacao: elevacao),
         ),
-        child: ClipRRect(
-          borderRadius: raio,
-          child: desfoque <= 0
-              ? conteudoLimpo
-              : BackdropFilter(
-                  filter: ui.ImageFilter.blur(sigmaX: 14, sigmaY: 14),
-                  child: conteudoLimpo,
-                ),
-        ),
+        child: ClipRRect(borderRadius: raio, child: conteudoLimpo),
       );
     }
     Widget conteudo = Container(
@@ -1148,7 +1154,7 @@ class BotaoFiltrosRedondo extends StatelessWidget {
       button: true,
       label: visiveis ? 'Esconder filtros' : 'Mostrar filtros',
       child: Vidro(
-        cor: visiveis ? cor : ShemaColors.superficieLimpa,
+        cor: visiveis ? cor : ShemaColors.azulBarra,
         raio: BorderRadius.circular(999),
         alphaTopo: .62,
         alphaBase: .52,
@@ -1166,7 +1172,7 @@ class BotaoFiltrosRedondo extends StatelessWidget {
           child: Icon(
             Icons.filter_alt,
             size: 31,
-            color: visiveis ? ShemaColors.tinta : ShemaColors.douradoClaro,
+            color: visiveis ? ShemaColors.tinta : ShemaColors.dourado,
           ),
         ),
       ),
@@ -1364,34 +1370,28 @@ class _BotaoPrincipalState extends State<BotaoPrincipal> {
               ),
               child: ClipRRect(
                 borderRadius: raio,
-                child: BackdropFilter(
-                  // Vitrificado de verdade, como a barra inferior:
-                  // o que rola por baixo aparece desfocado.
-                  filter: ui.ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-                  child: Container(
+                child: Container(
                     decoration: BoxDecoration(
                       borderRadius: raio,
-                      gradient: LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [
-                          Color.lerp(
-                            fundo,
-                            Colors.white,
-                            .22,
-                          )!.withValues(alpha: alfaTopo),
-                          fundo.withValues(alpha: (alfaTopo + alfaBase) / 2),
-                          Color.lerp(
-                            fundo,
-                            ShemaColors.noite,
-                            .20,
-                          )!.withValues(alpha: alfaBase),
-                        ],
-                        stops: const [0, .45, 1],
+                      // Botão de tinta impasto na cor dele
+                      // (Cainã, 2026-12-27), sem cor lisa.
+                      image: DecorationImage(
+                        image: const AssetImage(
+                          'assets/capas/impasto-clara-1.webp',
+                        ),
+                        fit: BoxFit.cover,
+                        opacity: ((alfaTopo + alfaBase) / 2 + .18).clamp(
+                          0.0,
+                          1.0,
+                        ),
+                        colorFilter: ColorFilter.mode(
+                          fundo,
+                          BlendMode.multiply,
+                        ),
                       ),
                       border: Border.all(
                         color: widget.selecionado
-                            ? ShemaColors.marfim
+                            ? ShemaColors.tinta
                             : fundo.withValues(alpha: ativo ? .85 : .45),
                         width: widget.selecionado ? 2 : 1.4,
                       ),
@@ -1428,7 +1428,6 @@ class _BotaoPrincipalState extends State<BotaoPrincipal> {
                         ),
                       ],
                     ),
-                  ),
                 ),
               ),
             ),
@@ -1602,7 +1601,7 @@ class CampoDabar extends StatelessWidget {
             hintText: dica,
             counterText: '',
             filled: true,
-            fillColor: Colors.white.withValues(alpha: .06),
+            fillColor: const Color(0xFF6B5320).withValues(alpha: .08),
             prefixIcon: icone == null
                 ? null
                 : Icon(icone, color: ShemaColors.areia, size: 22),
@@ -1698,32 +1697,111 @@ class FundoFixoScope extends InheritedWidget {
   bool updateShouldNotify(FundoFixoScope old) => false;
 }
 
-/// Vitral único e fixo atrás de todo o app: trocar de página
-/// muda só os elementos por cima, nunca o fundo.
-class FundoVitralFixo extends StatelessWidget {
-  const FundoVitralFixo({super.key});
+/// Fundo impasto do app inteiro (Cainã, 2026-12-27): sai o
+/// vitral, entra a textura de pincelada grossa dos posts —
+/// branco/bege com poucas pinceladas coloridas leves, sem
+/// atrapalhar o texto.
+///
+/// Regra de rolagem dele: na vertical, o fundo rola JUNTO
+/// com o conteúdo, no mesmo tanto (não fica suspenso); ao
+/// trocar de página para o lado, o fundo fica FIXO na mesma
+/// posição e só os elementos trocam por cima — a página nova
+/// chega sobre o fundo parado e, ao rolar ela na vertical,
+/// o fundo volta a rolar junto a partir dali.
+class FundoImpastoApp extends StatefulWidget {
+  const FundoImpastoApp({super.key, required this.child});
+  final Widget child;
   @override
-  Widget build(BuildContext context) => const Stack(
-    fit: StackFit.expand,
-    children: [
-      Image(
-        image: AssetImage('assets/fundo/vitral-vld.jpg'),
-        fit: BoxFit.cover,
-        alignment: Alignment.topCenter,
-      ),
-      DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Color(0x94000000), Color(0xAD000000), Color(0xC7000000)],
-            stops: [0, 0.45, 1],
-          ),
-        ),
-      ),
-    ],
-  );
+  State<FundoImpastoApp> createState() => _FundoImpastoAppState();
 }
+
+class _FundoImpastoAppState extends State<FundoImpastoApp> {
+  double _desloc = 0;
+
+  bool _ouvir(ScrollNotification n) {
+    // Só a rolagem vertical principal move o fundo (depth 1
+    // dentro do PageView das páginas principais, 0 nas
+    // páginas abertas); o gesto lateral e listas internas
+    // profundas não mexem nele —
+    // trocar de página mantém o fundo na mesma posição.
+    if (n is ScrollUpdateNotification &&
+        n.depth <= 1 &&
+        n.metrics.axis == Axis.vertical &&
+        n.scrollDelta != null &&
+        n.scrollDelta != 0) {
+      setState(() => _desloc -= n.scrollDelta!);
+    }
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      NotificationListener<ScrollNotification>(
+        onNotification: _ouvir,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            FundoImpasto(desloc: _desloc),
+            FundoFixoScope(child: widget.child),
+          ],
+        ),
+      );
+}
+
+/// A textura impasto em ladrilhos espelhados sem emenda,
+/// deslocada de [desloc] — o fundo comprido infinito que
+/// rola junto com o conteúdo.
+class FundoImpasto extends StatelessWidget {
+  const FundoImpasto({super.key, this.desloc = 0});
+  final double desloc;
+
+  @override
+  Widget build(BuildContext context) {
+    return ColoredBox(
+      color: ShemaColors.fundoLimpo,
+      child: LayoutBuilder(
+        builder: (context, limites) {
+          final largura = limites.maxWidth;
+          final altura = limites.maxHeight;
+          final alturaLadrilho = largura * 950 / 760;
+          final indiceInicial = (-desloc / alturaLadrilho).floor();
+          final resto = -desloc - indiceInicial * alturaLadrilho;
+          final ladrilhos = ((altura + resto) / alturaLadrilho).ceil() + 1;
+          return ClipRect(
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                for (var i = 0; i < ladrilhos; i++)
+                  Positioned(
+                    top: -resto + i * alturaLadrilho,
+                    left: 0,
+                    width: largura,
+                    height: alturaLadrilho,
+                    child: Transform(
+                      alignment: Alignment.center,
+                      transform: Matrix4.diagonal3Values(
+                        1,
+                        (indiceInicial + i).isOdd ? -1 : 1,
+                        1,
+                      ),
+                      child: Image.asset(
+                        'assets/fundo/impasto-fundo.webp',
+                        fit: BoxFit.cover,
+                        alignment: Alignment.center,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// Compatibilidade: o fundo agora é o impasto, nunca o vitral.
+typedef FundoVitralFixo = FundoImpasto;
 
 class FundoShema extends StatelessWidget {
   const FundoShema({
@@ -1759,7 +1837,7 @@ class FundoShema extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (!cavernaRealista && FundoFixoScope.de(context)) {
+    if (FundoFixoScope.de(context)) {
       return SafeArea(top: seguroTopo, bottom: false, child: child);
     }
     // Paleta fixa do fundo padrão: a mesma combinação que
@@ -1781,7 +1859,7 @@ class FundoShema extends StatelessWidget {
         // mais escura e véu preto para leitura, no lugar do
         // vetorizado. Aguardando aprovação pelos prints.
         if (estiloLimpoAtivo)
-          const FundoVitralFixo()
+          const FundoImpasto()
         else
           RepaintBoundary(
             child: CustomPaint(
@@ -2467,7 +2545,7 @@ class Cabecalho extends StatelessWidget {
     final acoes = _acoes;
 
     Widget flutuante(Widget filho, {EdgeInsets? padding}) => Vidro(
-      cor: ShemaColors.superficieLimpa,
+      cor: ShemaColors.azulBarra,
       raio: BorderRadius.circular(999),
       // Flutua sobre o conteúdo: aqui o desfoque se vê.
       desfoque: 10,
@@ -2520,7 +2598,7 @@ class Cabecalho extends StatelessWidget {
                           height: compacto ? 34 : 40,
                         ),
                         icon: Icon(Icons.arrow_back, size: compacto ? 22 : 26),
-                        color: ShemaColors.douradoClaro,
+                        color: ShemaColors.dourado,
                         onPressed: () => Navigator.of(context).maybePop(),
                       ),
                     ),

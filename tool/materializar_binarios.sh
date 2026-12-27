@@ -87,3 +87,4 @@ mkdir -p "assets/capas" && base64 -d "assets/capas_b64/post-tres-perguntas-exame
 mkdir -p "assets/capas" && base64 -d "assets/capas_b64/impasto-clara-1.webp.b64" > "assets/capas/impasto-clara-1.webp"
 mkdir -p "assets/capas" && base64 -d "assets/capas_b64/impasto-azul-1.webp.b64" > "assets/capas/impasto-azul-1.webp"
 mkdir -p "assets/capas" && base64 -d "assets/capas_b64/impasto-escura-1.webp.b64" > "assets/capas/impasto-escura-1.webp"
+mkdir -p "assets/fundo" && base64 -d "assets/fundo_b64/impasto-fundo.webp.b64" > "assets/fundo/impasto-fundo.webp"

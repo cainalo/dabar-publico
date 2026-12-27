@@ -116,7 +116,7 @@ void main() {
       expect(decoracaoDoDia(DateTime(2026, 12, 19)).temSanto, isTrue);
     });
 
-    test('contraste do acento sobre a noite', () {
+    test('contraste do acento sobre o impasto claro', () {
       for (final paleta in [
         PaletaLiturgica.roxa,
         PaletaLiturgica.rosa,
@@ -126,8 +126,8 @@ void main() {
         PaletaLiturgica.preta,
       ]) {
         final l1 = paleta.acentoClaro.computeLuminance();
-        final l2 = ShemaColors.noite.computeLuminance();
-        final contraste = (l1 + 0.05) / (l2 + 0.05);
+        final l2 = ShemaColors.fundoLimpo.computeLuminance();
+        final contraste = (l2 + 0.05) / (l1 + 0.05);
         expect(contraste, greaterThan(4.5), reason: paleta.nomeCor);
       }
     });

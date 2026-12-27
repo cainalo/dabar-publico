@@ -70,7 +70,7 @@ void main() {
     );
   });
 
-  testWidgets('prints reais vitral', (tester) async {
+  testWidgets('prints reais impasto', (tester) async {
     final dir = Directory('/home/hatch/workspace/dabar-publico-prints-reais')
       ..createSync(recursive: true);
     addTearDown(tester.view.reset);
@@ -115,12 +115,8 @@ void main() {
         theme: shemaTheme(),
         builder: (context, child) => RepaintBoundary(
           key: chave,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              const FundoVitralFixo(),
-              FundoFixoScope(child: child ?? const SizedBox.shrink()),
-            ],
+          child: FundoImpastoApp(
+            child: child ?? const SizedBox.shrink(),
           ),
         ),
         home: AberturaShema(aoEntrar: () {}, agora: DateTime(2026, 12, 26)),
@@ -135,12 +131,8 @@ void main() {
         theme: shemaTheme(),
         builder: (context, child) => RepaintBoundary(
           key: chave,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              const FundoVitralFixo(),
-              FundoFixoScope(child: child ?? const SizedBox.shrink()),
-            ],
+          child: FundoImpastoApp(
+            child: child ?? const SizedBox.shrink(),
           ),
         ),
         home: HomeScreen(store: store, agora: DateTime(2026, 12, 26)),
@@ -179,7 +171,33 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
     }
     await foto('05-biblia-capitulos-real.png');
-    // Voltar e abrir Configurações pelo ícone do topo.
+    await tester.tap(find.text('1').first);
+    for (var j = 0; j < 24; j++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    await foto('05b-biblia-capitulo-ilustrado-real.png');
+    await tester.drag(
+      find.byType(SingleChildScrollView).last,
+      const Offset(0, -420),
+    );
+    for (var j = 0; j < 20; j++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    await foto('05c-biblia-capitulo-rolado-real.png');
+    // Voltar (capítulo -> capítulos -> Bíblia) e abrir
+    // Configurações pelo ícone do topo. Rolar de volta ao
+    // topo para o cabeçalho reaparecer antes de tocar.
+    await tester.drag(
+      find.byType(SingleChildScrollView).last,
+      const Offset(0, 900),
+    );
+    for (var j = 0; j < 20; j++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    await tester.tap(find.byIcon(Icons.arrow_back).first);
+    for (var j = 0; j < 20; j++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
     await tester.tap(find.byIcon(Icons.arrow_back).first);
     for (var j = 0; j < 20; j++) {
       await tester.pump(const Duration(milliseconds: 50));
@@ -196,12 +214,8 @@ void main() {
         theme: shemaTheme(),
         builder: (context, child) => RepaintBoundary(
           key: chave,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              const FundoVitralFixo(),
-              FundoFixoScope(child: child ?? const SizedBox.shrink()),
-            ],
+          child: FundoImpastoApp(
+            child: child ?? const SizedBox.shrink(),
           ),
         ),
         home: ConteudoScreen(store: store),
@@ -239,12 +253,8 @@ void main() {
         theme: shemaTheme(),
         builder: (context, child) => RepaintBoundary(
           key: chave,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              const FundoVitralFixo(),
-              FundoFixoScope(child: child ?? const SizedBox.shrink()),
-            ],
+          child: FundoImpastoApp(
+            child: child ?? const SizedBox.shrink(),
           ),
         ),
         home: ArtigoConteudoScreen(artigo: acervoPerfil[1]),
@@ -260,12 +270,8 @@ void main() {
         theme: shemaTheme(),
         builder: (context, child) => RepaintBoundary(
           key: chave,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              const FundoVitralFixo(),
-              FundoFixoScope(child: child ?? const SizedBox.shrink()),
-            ],
+          child: FundoImpastoApp(
+            child: child ?? const SizedBox.shrink(),
           ),
         ),
         home: TercoScreen(
@@ -284,12 +290,8 @@ void main() {
         theme: shemaTheme(),
         builder: (context, child) => RepaintBoundary(
           key: chave,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              const FundoVitralFixo(),
-              FundoFixoScope(child: child ?? const SizedBox.shrink()),
-            ],
+          child: FundoImpastoApp(
+            child: child ?? const SizedBox.shrink(),
           ),
         ),
         home: const Scaffold(

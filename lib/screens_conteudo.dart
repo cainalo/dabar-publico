@@ -83,7 +83,7 @@ class _ConteudoScreenState extends State<ConteudoScreen> {
                 ? 'Fechar filtro do Conteúdo'
                 : 'Filtrar Conteúdo',
             child: Vidro(
-              cor: ShemaColors.superficieLimpa,
+              cor: ShemaColors.azulBarra,
               raio: BorderRadius.circular(999),
               elevacao: 1.1,
               desfoque: 10,
