@@ -407,7 +407,9 @@ void main() {
       // Tocar na marcação volta ao capítulo, na página do versículo.
       await tester.tap(find.text('Lucas 1,5'));
       await tester.pumpAndSettle();
-      expect(find.text('Lucas 1'), findsOneWidget);
+      // Capítulo aberto: título na tela comprida, abaixo do desenho.
+      expect(find.text('LUCAS'), findsOneWidget);
+      expect(find.text('Capítulo 1'), findsOneWidget);
       expect(
         find.textContaining('turno sacerdotal de Abias', findRichText: true),
         findsOneWidget,
@@ -445,7 +447,8 @@ void main() {
       expect(find.text('Ler a referência'), findsOneWidget);
       await tester.tap(find.text('Lucas 1,5').last);
       await assentar(tester);
-      expect(find.text('Lucas 1'), findsOneWidget);
+      expect(find.text('LUCAS'), findsOneWidget);
+      expect(find.text('Capítulo 1'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
@@ -476,7 +479,8 @@ void main() {
       expect(tester.takeException(), isNull);
       await tester.tap(find.text('Continuar · Lucas 1'));
       await tester.pumpAndSettle();
-      expect(find.text('Lucas 1'), findsOneWidget);
+      expect(find.text('LUCAS'), findsOneWidget);
+      expect(find.text('Capítulo 1'), findsOneWidget);
       expect(tester.takeException(), isNull);
       // Ferramentas também cabem deitado.
       await tester.ensureVisible(

@@ -1,0 +1,106 @@
+// Capítulo da Bíblia (Cainã, 2026-12-27): a ilustração é
+// parte do desenho do fundo da tela, igual ao conteúdo
+// aberto — de ponta a ponta, SEM card (sem margem, sem
+// canto arredondado, sem sombra), fundindo na textura
+// impasto que continua atrás dos versículos.
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:dabar/biblia.dart';
+import 'package:dabar/screens.dart';
+import 'package:dabar/theme.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  testWidgets('ilustração do capítulo é fundo, sem card', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    const livro = LivroBiblia(
+      codigo: 'GEN',
+      nome: 'Gênesis',
+      abrev: 'Gn',
+      capitulos: [
+        ['No princípio, Deus criou os céus e a terra.'],
+        ['Assim foram acabados os céus e a terra.'],
+      ],
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: shemaTheme(),
+        home: LeituraBibliaScreen(
+          titulo: 'Gênesis 1',
+          versiculos: livro.versiculosDoCapitulo(1),
+          livro: livro,
+          capitulo: 1,
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 400));
+
+    // A pintura do livro ocupa a largura inteira da tela,
+    // encostada nas bordas e no topo: é fundo, não card.
+    final pintura = find.byWidgetPredicate(
+      (w) =>
+          w is Image &&
+          w.image is AssetImage &&
+          (w.image as AssetImage).assetName == 'assets/livros/gen.webp',
+    );
+    expect(pintura, findsOneWidget);
+    final rect = tester.getRect(pintura);
+    expect(rect.left, 0);
+    expect(rect.right, 390);
+    expect(rect.top, 0);
+    expect(rect.height, closeTo(844 * 0.54, 1));
+
+    // Nenhum recorte arredondado de card sobre a pintura.
+    expect(
+      find.ancestor(of: pintura, matching: find.byType(ClipRRect)),
+      findsNothing,
+    );
+
+    // Título na tela comprida, abaixo do desenho, e o
+    // versículo sobre a textura que continua.
+    expect(find.text('GÊNESIS'), findsOneWidget);
+    expect(find.text('Capítulo 1'), findsOneWidget);
+    expect(
+      find.textContaining('No princípio', findRichText: true),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('livros: mosaico interligado sem corte e sem capítulos', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.runAsync(() => Biblia.carregar());
+    await tester.pumpWidget(
+      MaterialApp(theme: shemaTheme(), home: const BibliaScreen()),
+    );
+    await tester.pumpAndSettle();
+
+    Finder pintura(String codigo) => find.byWidgetPredicate(
+      (w) =>
+          w is Image &&
+          w.image is AssetImage &&
+          (w.image as AssetImage).assetName == 'assets/livros/$codigo.webp',
+    );
+    final genesis = tester.getRect(pintura('gen'));
+    final exodo = tester.getRect(pintura('exo'));
+    // De ponta a ponta e coladas: sem margem nem vão entre elas.
+    expect(genesis.left, 0);
+    expect(exodo.left, genesis.right);
+    expect(exodo.right, 390);
+    expect(exodo.top, genesis.top);
+    // Nome pintado, sem contagem de capítulos.
+    expect(find.text('Gênesis'), findsOneWidget);
+    expect(find.text('50 capítulos'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+}

@@ -1,7 +1,6 @@
 # Novidades
 
-Dabar-Version: 1.7.0+21
+Dabar-Version: 1.7.1+22
 Dabar-Novidades:
-- O app inteiro em impasto | Sai o vitral: o fundo de todas as telas agora é a textura de pincelada grossa dos posts, branco e bege com poucas pinceladas coloridas leves. Ao rolar para cima e para baixo o fundo rola junto com o texto; ao passar de página para o lado, o fundo fica parado e só os elementos trocam.
-- Cards, botões e barras de tinta | Todos os cards, botões, tags e barras flutuantes ganharam a textura de tinta na cor de cada um: a barra inferior e as do topo são azuis de pincelada, e a página escolhida acende em amarelo também texturado.
-- Bíblia ilustrada capítulo por capítulo | Cada capítulo abre com a pintura impasto do livro no topo, com o recorte variando de capítulo em capítulo, e a marcação do versículo virou tinta texturada na cor escolhida.
+- Livros em mosaico de pinturas | As ilustrações dos livros agora são interligadas como fundo, sem corte entre uma e outra, cada pintura clicável inteira com o nome do livro pintado em tinta sobre ela, sem contagem de capítulos. Os títulos dos testamentos, das seções e do capítulo também são tinta pintada, parte do desenho do fundo.
+- Bíblia: ilustração do capítulo é fundo da tela | A pintura de cada capítulo deixou de ser um card: agora faz parte do desenho do fundo da tela, de ponta a ponta, igual às ilustrações do conteúdo aberto, fundindo na textura impasto que continua atrás dos versículos. Desenho, fundo e texto rolam juntos.
