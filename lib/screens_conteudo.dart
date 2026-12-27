@@ -440,8 +440,6 @@ class _TelaCompridaImpasto extends StatelessWidget {
     required this.clara,
     required this.alturaDesenho,
     this.capaReserva,
-    this.inicioFusao = 0.62,
-    this.escalaDesenho = 1,
   });
   final String capa;
   final String textura;
@@ -452,14 +450,7 @@ class _TelaCompridaImpasto extends StatelessWidget {
   /// aparelho (capítulos aguardando a pintura própria).
   final String? capaReserva;
 
-  /// Onde o desenho começa a fundir na textura (0–1 da
-  /// altura do desenho). Capítulo usa fusão mais tardia:
-  /// cena maior, sem faixa vazia até o título.
-  final double inicioFusao;
 
-  /// Amplia a cena dentro do desenho (capítulo: a cena
-  /// preenche até perto do título, sem faixa vazia).
-  final double escalaDesenho;
 
   @override
   Widget build(BuildContext context) {
@@ -511,12 +502,12 @@ class _TelaCompridaImpasto extends StatelessWidget {
                   shaderCallback: (rect) => LinearGradient(
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
-                    stops: [inicioFusao, 1],
+                    stops: [0.62, 1],
                     colors: [Colors.white, Colors.transparent],
                   ).createShader(rect),
                   blendMode: BlendMode.dstIn,
                   child: Transform.scale(
-                    scale: escalaDesenho,
+                    scale: 1,
                     alignment: Alignment.topCenter,
                     child: Image.asset(
                       capa,
