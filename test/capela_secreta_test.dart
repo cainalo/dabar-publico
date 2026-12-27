@@ -38,22 +38,22 @@ void main() {
     );
   });
 
-  test('rolagem comum e horizontal sozinho não abrem', () {
+  test('horizontal sozinho e cruz deformada não abrem', () {
     final r = ReconhecedorSinalDaCruz();
-    // Rolar a página: vertical curto, do meio para cima.
+    // Horizontal sozinho não abre; vira começo de tentativa
+    // e o próximo traço que não cruza também não.
     expect(
       r.registrar(
-        traco(const Offset(195, 600), const Offset(195, 250), agora),
+        traco(const Offset(30, 250), const Offset(360, 250), agora),
         tela,
       ),
       isFalse,
     );
-    // Passar para o lado sem o vertical antes: nada.
     expect(
       r.registrar(
         traco(
-          const Offset(30, 250),
-          const Offset(360, 250),
+          const Offset(30, 600),
+          const Offset(360, 600),
           agora.add(const Duration(seconds: 1)),
         ),
         tela,
@@ -108,6 +108,64 @@ void main() {
           const Offset(30, 250),
           const Offset(360, 250),
           agora.add(const Duration(seconds: 9)),
+        ),
+        tela,
+      ),
+      isFalse,
+    );
+  });
+
+  test('cruz pequena e torta, em qualquer lugar, reconhece', () {
+    final r = ReconhecedorSinalDaCruz();
+    // Vertical pequeno e inclinado, canto inferior esquerdo.
+    expect(
+      r.registrar(
+        traco(const Offset(80, 620), const Offset(105, 745), agora),
+        tela,
+      ),
+      isFalse,
+    );
+    // Braço curto e torto cruzando a parte de cima.
+    expect(
+      r.registrar(
+        traco(
+          const Offset(45, 675),
+          const Offset(145, 655),
+          agora.add(const Duration(seconds: 1)),
+        ),
+        tela,
+      ),
+      isTrue,
+    );
+    // Ordem trocada também vale.
+    final r2 = ReconhecedorSinalDaCruz();
+    r2.registrar(
+      traco(const Offset(240, 200), const Offset(340, 185), agora),
+      tela,
+    );
+    expect(
+      r2.registrar(
+        traco(
+          const Offset(295, 150),
+          const Offset(285, 300),
+          agora.add(const Duration(seconds: 1)),
+        ),
+        tela,
+      ),
+      isTrue,
+    );
+    // Rabisco pequeno demais não.
+    final r3 = ReconhecedorSinalDaCruz();
+    r3.registrar(
+      traco(const Offset(100, 100), const Offset(102, 130), agora),
+      tela,
+    );
+    expect(
+      r3.registrar(
+        traco(
+          const Offset(85, 110),
+          const Offset(120, 110),
+          agora.add(const Duration(seconds: 1)),
         ),
         tela,
       ),

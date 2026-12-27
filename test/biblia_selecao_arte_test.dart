@@ -49,7 +49,9 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 300));
     // Segura o 1, toca o 4: o 2 e o 3 NÃO entram (sem intervalo).
-    await tester.longPress(find.textContaining('versículo 1', findRichText: true));
+    await tester.longPress(
+      find.textContaining('versículo 1', findRichText: true),
+    );
     await tester.pump();
     await tester.tap(find.textContaining('versículo 4', findRichText: true));
     await tester.pump();
@@ -84,10 +86,28 @@ void main() {
     await tester.pump();
     await tester.tap(find.text('Story'));
     await tester.pump();
-    await tester.ensureVisible(find.text('Arte clara'));
-    await tester.pump();
-    await tester.tap(find.text('Arte clara'));
-    await tester.pump();
-    expect(find.text('Arte escura'), findsOneWidget);
+    expect(find.text('Arte clara'), findsNothing);
+    // Arte sem imagem/cena (Cainã, 2026-12-27): nenhuma
+    // pintura de capítulo/livro nem fundo com cena — só
+    // textura impasto, moldura de pinceladas e a logo.
+    final assets = tester
+        .widgetList<Image>(find.byType(Image))
+        .map((w) => w.image)
+        .whereType<AssetImage>()
+        .map((a) => a.assetName)
+        .toList();
+    expect(
+      assets.where(
+        (a) =>
+            a.startsWith('assets/capitulos/') ||
+            a.startsWith('assets/livros/') ||
+            a.contains('palavra') ||
+            a.contains('lamparina') ||
+            a.contains('capela'),
+      ),
+      isEmpty,
+    );
+    expect(assets, contains('assets/capas/impasto-clara-1.webp'));
+    expect(find.byType(CustomPaint), findsWidgets);
   });
 }

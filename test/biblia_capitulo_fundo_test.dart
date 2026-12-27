@@ -40,8 +40,10 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 400));
 
-    // A pintura do livro ocupa a largura inteira da tela,
-    // encostada nas bordas e no topo: é fundo, não card.
+    // A pintura do capítulo ocupa a largura inteira,
+    // encostada no topo, com a MESMA geometria do
+    // conteúdo aberto (54% da tela) e terminando acima
+    // do título (Cainã, 2026-12-27): é fundo, não card.
     final pintura = find.byWidgetPredicate(
       (w) =>
           w is Image &&
@@ -50,10 +52,10 @@ void main() {
     );
     expect(pintura, findsOneWidget);
     final rect = tester.getRect(pintura);
-    expect(rect.left, 0);
-    expect(rect.right, 390);
+    expect(rect.left, lessThanOrEqualTo(0));
+    expect(rect.right, greaterThanOrEqualTo(390));
     expect(rect.top, 0);
-    expect(rect.height, closeTo(844 * 0.54, 1));
+    expect(rect.height, closeTo(844 * 0.54, 2));
 
     // Nenhum recorte arredondado de card sobre a pintura.
     expect(
@@ -64,6 +66,10 @@ void main() {
     // Título na tela comprida, abaixo do desenho, e o
     // versículo sobre a textura que continua.
     expect(find.bySemanticsLabel('Gênesis'), findsOneWidget);
+    // O título começa onde o desenho termina, sem a
+    // pintura passar por baixo dele.
+    final titulo = tester.getRect(find.bySemanticsLabel('Gênesis'));
+    expect(titulo.top, greaterThanOrEqualTo(rect.bottom - 1));
     expect(find.bySemanticsLabel('Capítulo 1'), findsOneWidget);
     expect(
       find.textContaining('No princípio', findRichText: true),
@@ -112,9 +118,7 @@ void main() {
       find.bySemanticsLabel('Passar para o Novo Testamento'),
       findsOneWidget,
     );
-    await tester.tap(
-      find.bySemanticsLabel('Passar para o Novo Testamento'),
-    );
+    await tester.tap(find.bySemanticsLabel('Passar para o Novo Testamento'));
     await tester.pumpAndSettle();
     expect(find.text('Novo Testamento'), findsOneWidget);
     expect(find.text('Evangelhos e Atos'), findsOneWidget);

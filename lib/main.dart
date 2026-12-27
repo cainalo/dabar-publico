@@ -71,34 +71,40 @@ class _ShemaAppState extends State<ShemaApp> with WidgetsBindingObserver {
     final navegador = _navegador.currentState;
     if (navegador == null) return;
     _gestosAbertos = true;
-    final gesto = await navegador.push<GestoSecreto>(
-      PageRouteBuilder<GestoSecreto>(
+    await navegador.push<void>(
+      PageRouteBuilder<void>(
         opaque: true,
         transitionDuration: const Duration(milliseconds: 500),
         reverseTransitionDuration: const Duration(milliseconds: 500),
-        pageBuilder: (_, _, _) => const TelaGestosSecretos(),
+        pageBuilder: (_, _, _) => TelaGestosSecretos(aoCruz: _cruzReconhecida),
         transitionsBuilder: (_, animacao, _, child) =>
             FadeTransition(opacity: animacao, child: child),
       ),
     );
     _gestosAbertos = false;
-    if (gesto == GestoSecreto.cruz) _alternarCapela();
   }
 
-  void _alternarCapela() {
+  /// Cruz reconhecida na tela vermelha: troca a vermelha
+  /// DIRETO pela capela (pushReplacement, fade de uma para
+  /// a outra), sem voltar para a página de baixo e piscar
+  /// o fundo branco entre as duas (Cainã, 2026-12-27). Se
+  /// a capela já estava aberta por baixo, fecha as duas.
+  void _cruzReconhecida() {
     if (_trocandoCapela) return;
     final navegador = _navegador.currentState;
     if (navegador == null) return;
     _trocandoCapela = true;
     if (_capelaAberta) {
+      _capelaAberta = false;
+      navegador.pop();
       navegador.pop();
     } else {
       _capelaAberta = true;
       navegador
-          .push<void>(
+          .pushReplacement<void, void>(
             PageRouteBuilder<void>(
               opaque: true,
-              transitionDuration: const Duration(milliseconds: 900),
+              transitionDuration: const Duration(milliseconds: 800),
               reverseTransitionDuration: const Duration(milliseconds: 700),
               pageBuilder: (_, _, _) => const CapelaSecretaScreen(),
               transitionsBuilder: (_, animacao, _, child) =>

@@ -535,7 +535,8 @@ class _IntencoesTercoScreenState extends State<IntencoesTercoScreen> {
             ),
             Positioned(
               left: 18,
-              bottom: baseBotoesFlutuantes + MediaQuery.paddingOf(context).bottom,
+              bottom:
+                  baseBotoesFlutuantes + MediaQuery.paddingOf(context).bottom,
               child: BotaoFiltrosRedondo(
                 visiveis: _filtrosVisiveis,
                 onTap: () =>
@@ -3191,18 +3192,16 @@ class _TercoScreenState extends State<TercoScreen> {
           const SizedBox(height: 16),
           Text(
             'Amém',
-            style: estiloTituloOracaoTerco(42).copyWith(
-              color: ShemaColors.marfim,
-            ),
+            style: estiloTituloOracaoTerco(42)
+                .copyWith(color: ShemaColors.marfim),
           ),
           const SizedBox(height: 8),
           Text(
             widget.conjunto.tituloEm(_idioma),
             textAlign: TextAlign.center,
-            style: estiloTituloOracaoTerco(17).copyWith(
-              fontStyle: FontStyle.italic,
-              color: ShemaColors.marfim,
-            ),
+            style: estiloTituloOracaoTerco(
+              17,
+            ).copyWith(fontStyle: FontStyle.italic, color: ShemaColors.marfim),
           ),
         ],
       ),
@@ -3225,6 +3224,10 @@ class _TercoScreenState extends State<TercoScreen> {
     return Scaffold(
       body: FundoShema(
         cavernaRealista: true,
+        // Pintura do mistério até o topo da tela, atrás da
+        // barra do Android (Cainã, 2026-12-27): sem o recorte
+        // do SafeArea, que deixava a textura branca aparecendo.
+        seguroTopo: false,
         child: Stack(
           children: [
             Positioned.fill(
@@ -3283,7 +3286,12 @@ class _TercoScreenState extends State<TercoScreen> {
             // o começo do texto, seja ele curto ou longo. O topo
             // da área fica logo abaixo das contas do topo.
             Padding(
-              padding: EdgeInsets.fromLTRB(14, deitado ? 20 : 24, 14, 10),
+              padding: EdgeInsets.fromLTRB(
+                14,
+                (deitado ? 20 : 24) + MediaQuery.paddingOf(context).top,
+                14,
+                10,
+              ),
               child: Column(
                 children: [
                   Expanded(

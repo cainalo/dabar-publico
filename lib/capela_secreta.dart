@@ -22,92 +22,93 @@ class TracoSinal {
   final DateTime fim;
 }
 
-/// Reconhece o sinal da cruz em dois traços: primeiro o
-/// vertical, do topo até embaixo; depois o horizontal, da
-/// esquerda para a direita cruzando o vertical na parte de
-/// cima. Exige traços grandes (mais da metade da tela) e
-/// retos o bastante para não disparar numa rolagem comum:
-/// rolar a página e depois passar para o lado só abre se os
-/// dois gestos forem quase de ponta a ponta da tela.
+/// Reconhece o sinal da cruz em dois traços (Cainã,
+/// 2026-12-27, flexibilizado): pode ser pequeno, em
+/// qualquer lugar da tela, levemente torto, e em qualquer
+/// ordem — um traço mais vertical e um mais horizontal que
+/// se cruzem, com o braço cruzando a metade de cima do
+/// vertical (não no pé, senão vira T de cabeça para baixo).
+/// Antes exigia traços de ponta a ponta da tela e quase
+/// perfeitos; na tela vermelha só se desenha gesto, então
+/// dá para ser generoso sem disparar por engano.
 class ReconhecedorSinalDaCruz {
-  TracoSinal? _vertical;
+  TracoSinal? _primeiro;
 
-  /// Alimenta um traço terminado; devolve `true` quando o
-  /// sinal se completa (o horizontal depois do vertical).
   bool registrar(TracoSinal traco, Size tela) {
     if (tela.isEmpty || traco.pontos.length < 2) return false;
-    if (_ehVertical(traco, tela)) {
-      _vertical = traco;
+    final primeiro = _primeiro;
+    if (primeiro == null ||
+        traco.fim.difference(primeiro.fim) >
+            const Duration(milliseconds: 6000)) {
+      _primeiro = traco;
       return false;
     }
-    final vertical = _vertical;
-    if (vertical == null) return false;
-    // O horizontal tem de vir logo depois do vertical.
-    if (traco.fim.difference(vertical.fim) >
-        const Duration(milliseconds: 3500)) {
-      _vertical = null;
-      return false;
-    }
-    if (!_ehHorizontal(traco, tela)) return false;
-    // Os dois traços se cruzam: o horizontal atravessa a
-    // linha do vertical, e na altura dele.
-    final xVertical = _mediaX(vertical.pontos);
-    final yHorizontal = _mediaY(traco.pontos);
-    final cruzaX =
-        xVertical >= traco.pontos.first.dx && xVertical <= traco.pontos.last.dx;
-    final cruzaY =
-        yHorizontal >= vertical.pontos.first.dy &&
-        yHorizontal <= vertical.pontos.last.dy;
-    if (cruzaX && cruzaY) {
-      _vertical = null;
+    if (_formaCruz(primeiro, traco)) {
+      _primeiro = null;
       return true;
     }
+    // Não formou: o traço novo vira o começo da próxima
+    // tentativa (ex.: refez o vertical depois de errar).
+    _primeiro = traco;
     return false;
   }
 
-  bool _ehVertical(TracoSinal traco, Size tela) {
-    final inicio = traco.pontos.first;
-    final fim = traco.pontos.last;
-    final dy = fim.dy - inicio.dy;
-    final dx = (fim.dx - inicio.dx).abs();
-    if (dy < tela.height * .35) return false;
-    if (inicio.dy > tela.height * .45) return false;
-    if (fim.dy < tela.height * .55) return false;
-    if (dx > tela.width * .22 || dx > dy * .45) return false;
-    // Reto o bastante: nenhum ponto foge muito da linha.
-    for (final p in traco.pontos) {
-      final t = dy == 0 ? 0.0 : (p.dy - inicio.dy) / dy;
-      final xLinha = inicio.dx + (fim.dx - inicio.dx) * t.clamp(0, 1);
-      if ((p.dx - xLinha).abs() > tela.width * .18) return false;
+  bool _formaCruz(TracoSinal a, TracoSinal b) {
+    // Um é o vertical, o outro o horizontal, em qualquer ordem.
+    final (vertical, horizontal) = _inclinacao(a) <= _inclinacao(b)
+        ? (a, b)
+        : (b, a);
+    final v = _extremos(vertical);
+    final h = _extremos(horizontal);
+    // Tamanho mínimo: cruz pequena vale, rabisco não.
+    if (v.altura < 56 || h.largura < 48) return false;
+    // Vertical de verdade (aceita torto até ~35°) e
+    // horizontal de verdade (idem).
+    if (v.largura > v.altura * .7) return false;
+    if (h.altura > h.largura * .7) return false;
+    // Cruzam: o horizontal atravessa a faixa do vertical e
+    // a altura dele cai dentro do vertical, na metade de
+    // cima (com folga de 20% para o torto).
+    final yBraco = (h.topo + h.base) / 2;
+    final xVertical = (v.esquerda + v.direita) / 2;
+    if (xVertical < h.esquerda - 12 || xVertical > h.direita + 12) {
+      return false;
     }
-    return true;
+    final posicao = (yBraco - v.topo) / v.altura;
+    return posicao > -.15 && posicao < .68;
   }
 
-  bool _ehHorizontal(TracoSinal traco, Size tela) {
-    final inicio = traco.pontos.first;
-    final fim = traco.pontos.last;
-    final dx = fim.dx - inicio.dx;
-    final dy = (fim.dy - inicio.dy).abs();
-    if (dx < tela.width * .35) return false;
-    if (inicio.dx > tela.width * .45) return false;
-    if (fim.dx < tela.width * .55) return false;
-    // O braço da cruz fica na parte de cima da tela.
-    final y = _mediaY(traco.pontos);
-    if (y < tela.height * .06 || y > tela.height * .5) return false;
-    if (dy > tela.height * .18 || dy > dx * .45) return false;
-    for (final p in traco.pontos) {
-      final t = dx == 0 ? 0.0 : (p.dx - inicio.dx) / dx;
-      final yLinha = inicio.dy + (fim.dy - inicio.dy) * t.clamp(0, 1);
-      if ((p.dy - yLinha).abs() > tela.height * .14) return false;
-    }
-    return true;
+  double _inclinacao(TracoSinal traco) {
+    final e = _extremos(traco);
+    return e.altura == 0 ? 99 : e.largura / e.altura;
   }
 
-  double _mediaX(List<Offset> pontos) =>
-      pontos.fold(0.0, (s, p) => s + p.dx) / pontos.length;
-
-  double _mediaY(List<Offset> pontos) =>
-      pontos.fold(0.0, (s, p) => s + p.dy) / pontos.length;
+  ({
+    double esquerda,
+    double direita,
+    double topo,
+    double base,
+    double largura,
+    double altura,
+  })
+  _extremos(TracoSinal traco) {
+    var esquerda = traco.pontos.first.dx, direita = esquerda;
+    var topo = traco.pontos.first.dy, base = topo;
+    for (final p in traco.pontos) {
+      esquerda = math.min(esquerda, p.dx);
+      direita = math.max(direita, p.dx);
+      topo = math.min(topo, p.dy);
+      base = math.max(base, p.dy);
+    }
+    return (
+      esquerda: esquerda,
+      direita: direita,
+      topo: topo,
+      base: base,
+      largura: direita - esquerda,
+      altura: base - topo,
+    );
+  }
 }
 
 /// Gestos secretos reconhecidos na tela vermelha. Por
@@ -211,7 +212,14 @@ class _ToqueDuploSecretoDetectorState extends State<ToqueDuploSecretoDetector> {
 /// abre a capela. Gesto não reconhecido apaga devagar, para
 /// tentar de novo. Toque duplo ou voltar do Android fecha.
 class TelaGestosSecretos extends StatefulWidget {
-  const TelaGestosSecretos({super.key, this.tracosFixos});
+  const TelaGestosSecretos({super.key, this.tracosFixos, this.aoCruz});
+
+  /// Cruz reconhecida: quem chamou troca a tela vermelha
+  /// direto pela capela (pushReplacement com fade entre as
+  /// duas), sem sair para a página de baixo e piscar o
+  /// fundo branco no meio (Cainã, 2026-12-27). Sem o
+  /// callback, devolve [GestoSecreto.cruz] no pop.
+  final VoidCallback? aoCruz;
 
   /// Só para print: traços já pintados ao abrir.
   final List<List<Offset>>? tracosFixos;
@@ -294,7 +302,12 @@ class _TelaGestosSecretosState extends State<TelaGestosSecretos> {
       if (!mounted) return;
       if (completou) {
         _reconhecido = true;
-        Navigator.of(context).pop(GestoSecreto.cruz);
+        final aoCruz = widget.aoCruz;
+        if (aoCruz != null) {
+          aoCruz();
+        } else {
+          Navigator.of(context).pop(GestoSecreto.cruz);
+        }
       } else if (_tracos.length >= 2) {
         // Desenho terminado e não reconhecido: apaga devagar.
         setState(() => _opacidade = 0);

@@ -422,6 +422,54 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     await foto('13-capela-secreta-real.png');
 
+    // Amostra 2026-12-27: Juízes 21 (pintura nova, títulos
+    // cursivos) e arte de partilhar versículo.
+    final bibliaAmostra = await Biblia.carregar();
+    final juizes = bibliaAmostra.porCodigo('JDG')!;
+    await tester.pumpWidget(
+      MaterialApp(
+        key: UniqueKey(),
+        theme: shemaTheme(),
+        builder: (context, child) => RepaintBoundary(
+          key: chave,
+          child: FundoImpastoApp(child: child ?? const SizedBox.shrink()),
+        ),
+        home: LeituraBibliaScreen(
+          titulo: 'Juízes 21',
+          versiculos: juizes.versiculosDoCapitulo(21),
+          livro: juizes,
+          capitulo: 21,
+          store: store,
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    await foto('05d-juizes-21-real.png');
+    await tester.drag(
+      find.byType(SingleChildScrollView).last,
+      const Offset(0, -500),
+    );
+    for (var j = 0; j < 20; j++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    await foto('05e-juizes-21-rolado-real.png');
+
+    await tester.pumpWidget(
+      MaterialApp(
+        key: UniqueKey(),
+        theme: shemaTheme(),
+        builder: (context, child) => RepaintBoundary(
+          key: chave,
+          child: FundoImpastoApp(child: child ?? const SizedBox.shrink()),
+        ),
+        home: ArteVersiculosScreen(
+          versiculos: juizes.versiculosDoCapitulo(21).take(2).toList(),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    await foto('15-arte-versiculo-real.png');
+
     // Tela vermelha dos gestos: cruz pintada em dourado.
     await tester.pumpWidget(
       MaterialApp(

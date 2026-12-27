@@ -282,6 +282,19 @@ class ArtigoConteudoScreen extends StatelessWidget {
       body: Stack(
         fit: StackFit.expand,
         children: [
+          // Mesma textura atrás da rolagem (Cainã,
+          // 2026-12-27): no overscroll do topo/fim, o que
+          // aparece é a pincelada clara ou escura do próprio
+          // conteúdo esticando junto — nunca branco nem cor
+          // lisa por trás.
+          Positioned.fill(
+            child: Image.asset(artigo.texturaImpasto, fit: BoxFit.cover),
+          ),
+          Positioned.fill(
+            child: ColoredBox(
+              color: clara ? const Color(0x24FFF6E3) : const Color(0x38000000),
+            ),
+          ),
           SingleChildScrollView(
             child: ConstrainedBox(
               constraints: BoxConstraints(minHeight: alturaTela),
@@ -427,6 +440,8 @@ class _TelaCompridaImpasto extends StatelessWidget {
     required this.clara,
     required this.alturaDesenho,
     this.capaReserva,
+    this.inicioFusao = 0.62,
+    this.escalaDesenho = 1,
   });
   final String capa;
   final String textura;
@@ -436,6 +451,15 @@ class _TelaCompridaImpasto extends StatelessWidget {
   /// Imagem de reserva se a capa ainda não existe no
   /// aparelho (capítulos aguardando a pintura própria).
   final String? capaReserva;
+
+  /// Onde o desenho começa a fundir na textura (0–1 da
+  /// altura do desenho). Capítulo usa fusão mais tardia:
+  /// cena maior, sem faixa vazia até o título.
+  final double inicioFusao;
+
+  /// Amplia a cena dentro do desenho (capítulo: a cena
+  /// preenche até perto do título, sem faixa vazia).
+  final double escalaDesenho;
 
   @override
   Widget build(BuildContext context) {
@@ -484,24 +508,28 @@ class _TelaCompridaImpasto extends StatelessWidget {
                 right: 0,
                 height: alturaDesenho,
                 child: ShaderMask(
-                  shaderCallback: (rect) => const LinearGradient(
+                  shaderCallback: (rect) => LinearGradient(
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
-                    stops: [0.62, 1],
+                    stops: [inicioFusao, 1],
                     colors: [Colors.white, Colors.transparent],
                   ).createShader(rect),
                   blendMode: BlendMode.dstIn,
-                  child: Image.asset(
-                    capa,
-                    fit: BoxFit.cover,
+                  child: Transform.scale(
+                    scale: escalaDesenho,
                     alignment: Alignment.topCenter,
-                    errorBuilder: capaReserva == null
-                        ? null
-                        : (_, _, _) => Image.asset(
-                            capaReserva!,
-                            fit: BoxFit.cover,
-                            alignment: Alignment.topCenter,
-                          ),
+                    child: Image.asset(
+                      capa,
+                      fit: BoxFit.cover,
+                      alignment: Alignment.topCenter,
+                      errorBuilder: capaReserva == null
+                          ? null
+                          : (_, _, _) => Image.asset(
+                              capaReserva!,
+                              fit: BoxFit.cover,
+                              alignment: Alignment.topCenter,
+                            ),
+                    ),
                   ),
                 ),
               ),

@@ -52,7 +52,9 @@ class ShemaColors {
   static const creme = Color(0xFFFFF3DC);
 
   /// Azul impasto das barras flutuantes (Cainã, 2026-12-27).
-  static const azulBarra = Color(0xFF14315E); // azul escuro + amarelo (paleta Cainã)
+  static const azulBarra = Color(
+    0xFF14315E,
+  ); // azul escuro + amarelo (paleta Cainã)
 
   /// Texto secundário dourado fosco (contraste conferido sobre a noite).
   static const areia = Color(0xFF6B5320);
@@ -111,8 +113,7 @@ class ObservadorRotaAtual extends NavigatorObserver {
   static final atual = ValueNotifier<Route<dynamic>?>(null);
   final _pilha = <Route<dynamic>>[];
 
-  void _atualizar() =>
-      atual.value = _pilha.isEmpty ? null : _pilha.last;
+  void _atualizar() => atual.value = _pilha.isEmpty ? null : _pilha.last;
 
   @override
   void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
@@ -187,13 +188,88 @@ class BotaoVoltarFlutuante extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return _BotaoVoltarArrastavel(
+      rota: ModalRoute.of(context),
+      onTap: onPressed ?? () => Navigator.of(context).maybePop(),
+    );
+  }
+}
+
+/// Voltar arrastável (Cainã, 2026-12-27): dá para arrastar
+/// o botão para onde quiser na tela, direto, sem precisar
+/// segurar antes — toque curto continua voltando. Ao sair
+/// da página e retornar a ela, o botão volta sozinho para
+/// a posição inicial (direita, logo acima da barra).
+class _BotaoVoltarArrastavel extends StatefulWidget {
+  const _BotaoVoltarArrastavel({required this.onTap, this.rota});
+  final VoidCallback onTap;
+  final Route<dynamic>? rota;
+
+  @override
+  State<_BotaoVoltarArrastavel> createState() => _BotaoVoltarArrastavelState();
+}
+
+class _BotaoVoltarArrastavelState extends State<_BotaoVoltarArrastavel> {
+  Offset _deslocamento = Offset.zero;
+  bool _saiuDaPagina = false;
+
+  @override
+  void initState() {
+    super.initState();
+    ObservadorRotaAtual.atual.addListener(_ouvirRota);
+  }
+
+  @override
+  void dispose() {
+    ObservadorRotaAtual.atual.removeListener(_ouvirRota);
+    super.dispose();
+  }
+
+  void _ouvirRota() {
+    final atual = ObservadorRotaAtual.atual.value;
+    if (atual == null || widget.rota == null) return;
+    if (atual != widget.rota) {
+      _saiuDaPagina = true;
+    } else if (_saiuDaPagina) {
+      _saiuDaPagina = false;
+      if (mounted && _deslocamento != Offset.zero) {
+        setState(() => _deslocamento = Offset.zero);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tela = MediaQuery.sizeOf(context);
+    final base = MediaQuery.paddingOf(context).bottom;
+    // Posição inicial da regra + o quanto a pessoa arrastou,
+    // sempre dentro da tela.
+    final esquerda =
+        (tela.width - 18 - tamanhoBotaoFlutuante + _deslocamento.dx).clamp(
+          8.0,
+          tela.width - tamanhoBotaoFlutuante - 8,
+        );
+    final topo =
+        (tela.height -
+                base -
+                baseBotoesFlutuantes -
+                tamanhoBotaoFlutuante +
+                _deslocamento.dy)
+            .clamp(8.0, tela.height - tamanhoBotaoFlutuante - 8);
     return Positioned(
-      right: 18,
-      bottom: baseBotoesFlutuantes + MediaQuery.paddingOf(context).bottom,
-      child: BotaoFlutuanteRedondo(
-        icone: Icons.arrow_back,
-        rotulo: 'Voltar',
-        onTap: onPressed ?? () => Navigator.of(context).maybePop(),
+      left: esquerda,
+      top: topo,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        // Arrasta direto, sem segurar: o pan começa no
+        // primeiro movimento; toque sem mover volta.
+        onPanUpdate: (detalhes) =>
+            setState(() => _deslocamento += detalhes.delta),
+        child: BotaoFlutuanteRedondo(
+          icone: Icons.arrow_back,
+          rotulo: 'Voltar',
+          onTap: widget.onTap,
+        ),
       ),
     );
   }
@@ -216,8 +292,7 @@ class _BotaoVoltarSobrepostoState extends State<BotaoVoltarSobreposto> {
   OverlayEntry? _entrada;
   Route<dynamic>? _rota;
 
-  bool get _deveMostrar =>
-      widget.ativo && Navigator.of(context).canPop();
+  bool get _deveMostrar => widget.ativo && Navigator.of(context).canPop();
 
   void _sincronizar() {
     if (!mounted) return;
@@ -234,16 +309,9 @@ class _BotaoVoltarSobrepostoState extends State<BotaoVoltarSobreposto> {
             if (atual != null && atual != _rota) {
               return const SizedBox.shrink();
             }
-            return Positioned(
-              right: 18,
-              bottom:
-                  baseBotoesFlutuantes +
-                  MediaQuery.paddingOf(contexto).bottom,
-              child: BotaoFlutuanteRedondo(
-                icone: Icons.arrow_back,
-                rotulo: 'Voltar',
-                onTap: aoTocar ?? () => navegador.maybePop(),
-              ),
+            return _BotaoVoltarArrastavel(
+              rota: _rota,
+              onTap: aoTocar ?? () => navegador.maybePop(),
             );
           },
         ),
@@ -1225,7 +1293,8 @@ BoxDecoration decoracaoLimpa({
   final hsl = HSLColor.fromColor(cor);
   final viva =
       cor.computeLuminance() > 0.32 ||
-      (hsl.saturation > 0.45 && hsl.lightness > 0.14); // azul escuro continua azul
+      (hsl.saturation > 0.45 &&
+          hsl.lightness > 0.14); // azul escuro continua azul
   final fundo = viva
       ? cor
       : Color.lerp(ShemaColors.superficieLimpa, cor, 0.22)!;
@@ -1945,9 +2014,7 @@ class RolagemFundoJunto extends MaterialScrollBehavior {
 
   @override
   ScrollPhysics getScrollPhysics(BuildContext context) =>
-      const BouncingScrollPhysics(
-        parent: AlwaysScrollableScrollPhysics(),
-      );
+      const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics());
 
   @override
   Widget buildOverscrollIndicator(
