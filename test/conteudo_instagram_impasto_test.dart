@@ -4,6 +4,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:dabar/conteudo_acervo.dart';
+import 'package:dabar/screens.dart';
 import 'package:dabar/theme.dart';
 
 void main() {
@@ -25,8 +26,7 @@ void main() {
     }
   });
 
-  test('transição de página só fade dos elementos, scaffold transparente',
-      () {
+  test('transição de página só fade dos elementos, scaffold transparente', () {
     final tema = shemaTheme();
     expect(tema.scaffoldBackgroundColor, Colors.transparent);
     for (final plataforma in TargetPlatform.values) {
@@ -37,4 +37,41 @@ void main() {
       );
     }
   });
+  testWidgets(
+    'conteúdo aberto: textura impasto rola junto com imagem e texto',
+    (tester) async {
+      final artigo = acervoPerfil.first;
+      await tester.pumpWidget(
+        MaterialApp(home: ArtigoConteudoScreen(artigo: artigo)),
+      );
+      await tester.pump(const Duration(milliseconds: 300));
+
+      Finder textura() => find.byWidgetPredicate(
+        (w) =>
+            w is Image &&
+            w.image is AssetImage &&
+            (w.image as AssetImage).assetName == artigo.texturaImpasto,
+      );
+      expect(textura(), findsWidgets);
+      // Textura infinita: vários ladrilhos cobrindo o texto inteiro.
+      expect(textura().evaluate().length, greaterThan(2));
+
+      final topoTexturaAntes = tester.getTopLeft(textura().first).dy;
+      final topoTituloAntes = tester.getTopLeft(find.text(artigo.titulo)).dy;
+
+      await tester.drag(
+        find.byType(SingleChildScrollView),
+        const Offset(0, -420),
+      );
+      await tester.pump(const Duration(milliseconds: 300));
+
+      // Fundo NÃO é fixo: sobe junto, no mesmo tanto que o texto.
+      final deslocamentoTextura =
+          topoTexturaAntes - tester.getTopLeft(textura().first).dy;
+      final deslocamentoTitulo =
+          topoTituloAntes - tester.getTopLeft(find.text(artigo.titulo)).dy;
+      expect(deslocamentoTextura, greaterThan(300));
+      expect(deslocamentoTextura, closeTo(deslocamentoTitulo, 1));
+    },
+  );
 }

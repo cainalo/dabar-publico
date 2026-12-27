@@ -249,13 +249,12 @@ class _CardConteudo extends StatelessWidget {
   }
 }
 
-/// Artigo aprofundado (Cainã, 2026-12-26): a imagem do
-/// conteúdo expandida é o fundo da tela inteira, como
-/// continuação da própria imagem — nada de vitral por trás
-/// nem de bloco de capa sobre outro fundo. O fundo fica fixo
-/// e o texto rola por cima da textura desfocada dela, sobre véu na cor da capa (marfim
-/// nas claras, preto nas escuras) que cresce para baixo para
-/// a leitura continuar legível sem esconder a arte no topo.
+/// Artigo aprofundado (Cainã, 2026-12-26/27): uma tela
+/// comprida só — o desenho no topo e, abaixo dele, a
+/// textura impasto como continuação infinita da própria
+/// pintura, com o texto flutuando por cima. Imagem, fundo
+/// e texto rolam JUNTOS: o fundo NÃO é fixo na tela, é o
+/// fundo do próprio conteúdo rolável. Nada de vitral.
 class ArtigoConteudoScreen extends StatelessWidget {
   const ArtigoConteudoScreen({super.key, required this.artigo});
   final ArtigoPerfil artigo;
@@ -269,236 +268,170 @@ class ArtigoConteudoScreen extends StatelessWidget {
         ? const Color(0xFF8A5A00)
         : ShemaColors.douradoClaro;
     final alturaTela = MediaQuery.sizeOf(context).height;
+    final alturaDesenho = alturaTela * 0.54;
     return Scaffold(
-      backgroundColor: Colors.transparent,
+      // Cor da tela da pintura: nem no repique da rolagem
+      // aparece vitral por trás do conteúdo.
+      backgroundColor: clara
+          ? const Color(0xFFF1E2C4)
+          : const Color(0xFF0D1526),
       body: Stack(
         fit: StackFit.expand,
         children: [
-          // Expansão da pintura pela tela inteira (Cainã,
-          // 2026-12-26): NÃO é cor lisa nem véu apagando a
-          // arte. As cores da própria capa, suavizadas, tingem
-          // uma textura impasto de pincelada grossa que cobre a
-          // tela toda — bege nas claras, azul nas azuis — como
-          // se a página inteira fosse a tela da pintura. A
-          // pintura em si fica em destaque no topo e o texto
-          // rola por cima da textura.
-          if (clara) ...[
-            // Clara: a textura bege é a base, com a pincelada
-            // grossa bem marcada; as cores da capa só tingem
-            // por cima em luz suave, sem lavar a textura.
-            Image.asset(
-              artigo.texturaImpasto,
-              fit: BoxFit.cover,
-              alignment: Alignment.center,
-            ),
-            Opacity(
-              opacity: .5,
-              child: ImageFiltered(
-                imageFilter: ui.ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-                child: Image.asset(
-                  artigo.capaEfetiva,
-                  fit: BoxFit.cover,
-                  alignment: Alignment.center,
-                  color: const Color(0xFFFFE9C4),
-                  colorBlendMode: BlendMode.softLight,
-                ),
-              ),
-            ),
-          ] else ...[
-            Transform.scale(
-              scale: 1.18,
-              child: ImageFiltered(
-                imageFilter: ui.ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-                child: Image.asset(
-                  artigo.capaEfetiva,
-                  fit: BoxFit.cover,
-                  alignment: Alignment.center,
-                ),
-              ),
-            ),
-            Opacity(
-              opacity: .92,
-              child: Image.asset(
-                artigo.texturaImpasto,
-                fit: BoxFit.cover,
-                alignment: Alignment.center,
-                color: const Color(0xFFBFD2FF),
-                colorBlendMode: BlendMode.overlay,
-              ),
-            ),
-          ],
-          // Véu mínimo, só para assentar a leitura: a pincelada
-          // grossa continua bem visível em volta do texto.
-          DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                stops: const [0, 0.48, 1],
-                colors: clara
-                    ? const [
-                        Color(0x14FFF6E3),
-                        Color(0x24FFF6E3),
-                        Color(0x38FFF6E3),
-                      ]
-                    : const [
-                        Color(0x1A000000),
-                        Color(0x38000000),
-                        Color(0x4D000000),
-                      ],
-              ),
-            ),
-          ),
-          ListView(
-            padding: const EdgeInsets.only(bottom: 56),
-            children: [
-              // Imagem em destaque no topo, nítida, fundindo
-              // na textura expandida dela mesma (fade na base,
-              // sem emenda nem corte). Rola junto: o texto
-              // nunca passa sobre os rostos do destaque.
-              ShaderMask(
-                shaderCallback: (rect) => const LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  stops: [0.62, 1],
-                  colors: [Colors.white, Colors.transparent],
-                ).createShader(rect),
-                blendMode: BlendMode.dstIn,
-                child: SizedBox(
-                  height: alturaTela * 0.54,
-                  width: double.infinity,
-                  child: Image.asset(
-                    artigo.capaEfetiva,
-                    fit: BoxFit.cover,
-                    alignment: Alignment.topCenter,
+          SingleChildScrollView(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: alturaTela),
+              child: Stack(
+                children: [
+                  // A tela comprida inteira, atrás de tudo e
+                  // rolando junto: textura impasto infinita
+                  // (ladrilhos espelhados, sem emenda) com o
+                  // desenho fundindo nela no topo.
+                  Positioned.fill(
+                    child: _TelaCompridaImpasto(
+                      artigo: artigo,
+                      alturaDesenho: alturaDesenho,
+                    ),
                   ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(22, 0, 22, 0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      artigo.kicker.toUpperCase(),
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 1.1,
-                        color: corKicker,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      artigo.titulo,
-                      style: estiloTitulo(32, cor: corTitulo),
-                    ),
-                    if (artigo.linkInstagram != null) ...[
-                      const SizedBox(height: 16),
-                      Semantics(
-                        button: true,
-                        label: 'Ver este post no Instagram',
-                        child: Material(
-                          color: clara
-                              ? const Color(0xE62A1D0E)
-                              : ShemaColors.dourado,
-                          borderRadius: BorderRadius.circular(999),
-                          child: InkWell(
-                            borderRadius: BorderRadius.circular(999),
-                            onTap: () => launchUrl(
-                              Uri.parse(artigo.linkInstagram!),
-                              mode: LaunchMode.externalApplication,
-                            ),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 20,
-                                vertical: 14,
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      SizedBox(height: alturaDesenho),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(22, 0, 22, 0),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              artigo.kicker.toUpperCase(),
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: 1.1,
+                                color: corKicker,
                               ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    Icons.open_in_new,
-                                    size: 20,
-                                    color: clara
-                                        ? ShemaColors.marfim
-                                        : const Color(0xFF2A1D0E),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              artigo.titulo,
+                              style: estiloTitulo(32, cor: corTitulo),
+                            ),
+                            if (artigo.linkInstagram != null) ...[
+                              const SizedBox(height: 16),
+                              Semantics(
+                                button: true,
+                                label: 'Ver este post no Instagram',
+                                child: Material(
+                                  color: clara
+                                      ? const Color(0xE62A1D0E)
+                                      : ShemaColors.dourado,
+                                  borderRadius: BorderRadius.circular(999),
+                                  child: InkWell(
+                                    borderRadius: BorderRadius.circular(999),
+                                    onTap: () => launchUrl(
+                                      Uri.parse(artigo.linkInstagram!),
+                                      mode: LaunchMode.externalApplication,
+                                    ),
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 20,
+                                        vertical: 14,
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(
+                                            Icons.open_in_new,
+                                            size: 20,
+                                            color: clara
+                                                ? ShemaColors.marfim
+                                                : const Color(0xFF2A1D0E),
+                                          ),
+                                          const SizedBox(width: 10),
+                                          Text(
+                                            'Ver este post no Instagram',
+                                            style: TextStyle(
+                                              fontSize: 16,
+                                              fontWeight: FontWeight.w800,
+                                              color: clara
+                                                  ? ShemaColors.marfim
+                                                  : const Color(0xFF2A1D0E),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
                                   ),
-                                  const SizedBox(width: 10),
+                                ),
+                              ),
+                            ],
+                            const SizedBox(height: 16),
+                            Container(
+                              padding: const EdgeInsets.fromLTRB(
+                                16,
+                                14,
+                                16,
+                                14,
+                              ),
+                              decoration: BoxDecoration(
+                                color: clara
+                                    ? const Color(0x66FFFFFF)
+                                    : const Color(0x66121216),
+                                borderRadius: BorderRadius.circular(20),
+                                border: Border.all(
+                                  color:
+                                      (clara
+                                              ? const Color(0xFF8A5A00)
+                                              : ShemaColors.dourado)
+                                          .withValues(alpha: .6),
+                                ),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
                                   Text(
-                                    'Ver este post no Instagram',
+                                    '“${artigo.citacao}”',
                                     style: TextStyle(
-                                      fontSize: 16,
+                                      fontFamily: 'ShemaSerif',
+                                      fontStyle: FontStyle.italic,
+                                      fontSize: 18,
+                                      height: 1.4,
+                                      color: corTexto,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    artigo.referencia,
+                                    style: TextStyle(
                                       fontWeight: FontWeight.w800,
-                                      color: clara
-                                          ? ShemaColors.marfim
-                                          : const Color(0xFF2A1D0E),
+                                      color: corKicker,
                                     ),
                                   ),
                                 ],
                               ),
                             ),
-                          ),
+                            const SizedBox(height: 20),
+                            for (final p in artigo.paragrafos) ...[
+                              Text(
+                                p,
+                                textAlign: TextAlign.justify,
+                                style: TextStyle(
+                                  fontSize: 17.5,
+                                  height: 1.55,
+                                  color: corTexto,
+                                ),
+                              ),
+                              const SizedBox(height: 16),
+                            ],
+                          ],
                         ),
                       ),
+                      const SizedBox(height: 56),
                     ],
-                    const SizedBox(height: 16),
-                    Container(
-                      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-                      decoration: BoxDecoration(
-                        color: clara
-                            ? const Color(0x66FFFFFF)
-                            : const Color(0x66121216),
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(
-                          color:
-                              (clara
-                                      ? const Color(0xFF8A5A00)
-                                      : ShemaColors.dourado)
-                                  .withValues(alpha: .6),
-                        ),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            '“${artigo.citacao}”',
-                            style: TextStyle(
-                              fontFamily: 'ShemaSerif',
-                              fontStyle: FontStyle.italic,
-                              fontSize: 18,
-                              height: 1.4,
-                              color: corTexto,
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            artigo.referencia,
-                            style: TextStyle(
-                              fontWeight: FontWeight.w800,
-                              color: corKicker,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-                    for (final p in artigo.paragrafos) ...[
-                      Text(
-                        p,
-                        textAlign: TextAlign.justify,
-                        style: TextStyle(
-                          fontSize: 17.5,
-                          height: 1.55,
-                          color: corTexto,
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                    ],
-                  ],
-                ),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
           Positioned(
             top: 0,
@@ -512,6 +445,91 @@ class ArtigoConteudoScreen extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Fundo do conteúdo aberto: uma imagem bem comprida —
+/// desenho em cima, resto só a textura de pincelada grossa
+/// continuando sem fim. A textura se repete em ladrilhos
+/// espelhados na vertical (o fim de um é o começo do
+/// próximo, sem emenda nem corte) até cobrir a altura
+/// inteira do texto, seja ele curto ou longo. Vive dentro
+/// da rolagem: sobe junto com imagem e texto.
+class _TelaCompridaImpasto extends StatelessWidget {
+  const _TelaCompridaImpasto({
+    required this.artigo,
+    required this.alturaDesenho,
+  });
+  final ArtigoPerfil artigo;
+  final double alturaDesenho;
+
+  @override
+  Widget build(BuildContext context) {
+    final clara = artigo.clara;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final largura = constraints.maxWidth;
+        final altura = constraints.maxHeight;
+        // Texturas são 760x950 (4:5): ladrilho na largura
+        // cheia, altura proporcional.
+        final alturaLadrilho = largura * 950 / 760;
+        final ladrilhos = (altura / alturaLadrilho).ceil() + 1;
+        return ClipRect(
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              for (var i = 0; i < ladrilhos; i++)
+                Positioned(
+                  top: i * alturaLadrilho,
+                  left: 0,
+                  width: largura,
+                  height: alturaLadrilho,
+                  child: Transform(
+                    alignment: Alignment.center,
+                    transform: Matrix4.diagonal3Values(1, i.isOdd ? -1 : 1, 1),
+                    child: Image.asset(
+                      artigo.texturaImpasto,
+                      fit: BoxFit.cover,
+                      alignment: Alignment.center,
+                    ),
+                  ),
+                ),
+              // Véu leve e uniforme sobre a textura (não é
+              // fundo de cor lisa): só assenta a leitura,
+              // a pincelada grossa continua bem visível.
+              ColoredBox(
+                color: clara
+                    ? const Color(0x24FFF6E3)
+                    : const Color(0x38000000),
+              ),
+              // O desenho, nítido no topo, fundindo na
+              // textura na base — continuação da mesma tela,
+              // sem emenda nem corte.
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                height: alturaDesenho,
+                child: ShaderMask(
+                  shaderCallback: (rect) => const LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    stops: [0.62, 1],
+                    colors: [Colors.white, Colors.transparent],
+                  ).createShader(rect),
+                  blendMode: BlendMode.dstIn,
+                  child: Image.asset(
+                    artigo.capaEfetiva,
+                    fit: BoxFit.cover,
+                    alignment: Alignment.topCenter,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

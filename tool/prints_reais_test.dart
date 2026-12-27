@@ -223,8 +223,11 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
     }
     await foto('02b-artigo-conteudo-real.png');
-    // Artigo rolado: o fundo continua sendo a imagem expandida.
-    await tester.drag(find.byType(ListView).last, const Offset(0, -520));
+    // Artigo rolado: imagem, textura e texto rolam juntos (tela comprida).
+    await tester.drag(
+      find.byType(SingleChildScrollView).last,
+      const Offset(0, -520),
+    );
     for (var j = 0; j < 20; j++) {
       await tester.pump(const Duration(milliseconds: 50));
     }
