@@ -56,7 +56,9 @@ void main() {
       // Textura infinita: vários ladrilhos cobrindo o texto inteiro.
       expect(textura().evaluate().length, greaterThan(2));
 
-      final topoTexturaAntes = tester.getTopLeft(textura().first).dy;
+      // A primeira textura é a de trás da rolagem (overscroll);
+      // a que rola junto é a seguinte, dentro do conteúdo.
+      final topoTexturaAntes = tester.getTopLeft(textura().at(1)).dy;
       final topoTituloAntes = tester.getTopLeft(find.text(artigo.titulo)).dy;
 
       await tester.drag(
@@ -67,7 +69,7 @@ void main() {
 
       // Fundo NÃO é fixo: sobe junto, no mesmo tanto que o texto.
       final deslocamentoTextura =
-          topoTexturaAntes - tester.getTopLeft(textura().first).dy;
+          topoTexturaAntes - tester.getTopLeft(textura().at(1)).dy;
       final deslocamentoTitulo =
           topoTituloAntes - tester.getTopLeft(find.text(artigo.titulo)).dy;
       expect(deslocamentoTextura, greaterThan(300));
