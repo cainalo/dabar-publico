@@ -23,6 +23,33 @@ void main() {
     ),
   ];
 
+  test('rota de atualização aponta para o repo que publica as releases', () {
+    // Regressão 2026-12-26: apontava para dabarcatolico/dabar-publico
+    // (404) e a atualização nunca chegava ao app instalado.
+    expect(
+      urlVersao,
+      'https://api.github.com/repos/cainalo/dabar-publico/releases/latest',
+    );
+    expect(
+      urlDownloadOficial(
+        'https://github.com/cainalo/dabar-publico/releases/download/dabar-77/Dabar.apk',
+      ),
+      isTrue,
+    );
+    expect(
+      urlDownloadOficial(
+        'https://github.com/dabarcatolico/dabar-publico/releases/download/dabar-77/Dabar.apk',
+      ),
+      isFalse,
+    );
+    expect(
+      imagemNovidadeOficial(
+        'https://raw.githubusercontent.com/cainalo/dabar-publico/main/assets/novidades_b64/x.b64',
+      ),
+      isTrue,
+    );
+  });
+
   test('tour só quando a versão mudou e já houve versão vista', () {
     expect(deveMostrarTour(versaoVista: '', atual: '2.26.0+51'), isFalse);
     expect(
