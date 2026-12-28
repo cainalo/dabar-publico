@@ -65,7 +65,11 @@ void main() {
     // fora do relógio falso do teste.
     await tester.runAsync(() async {
       await tester.tap(find.text('Baixar atualização'));
-      await Future<void>.delayed(const Duration(milliseconds: 300));
+      // Espera pelo efeito (instalador chamado), não por tempo
+      // fixo: no CI o download falso pode passar de 300 ms.
+      for (var i = 0; i < 200 && chamadas.isEmpty; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      }
     });
     await tester.pump();
     await tester.pump();

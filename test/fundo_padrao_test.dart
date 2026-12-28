@@ -28,12 +28,18 @@ void main() {
           ),
         ),
       );
-      // Fundo agora é imagem (caverna do story, aprovado pelo
-      // Cainã): esperar o asset carregar antes de capturar,
-      // senão a primeira captura sai sem a imagem.
+      // Fundo agora é imagem: esperar o asset carregar de
+      // verdade antes de capturar, senão a primeira captura
+      // sai sem a imagem. Espera determinística pelo provider
+      // (delay fixo falhava no CI com cache frio e CPU
+      // disputada: 1ª captura chapada, 2ª texturizada).
       await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 300)),
+        () => precacheImage(
+          const AssetImage('assets/fundo/impasto-fundo.webp'),
+          chave.currentContext!,
+        ),
       );
+      await tester.pump();
       await tester.pump();
       final fronteira =
           chave.currentContext!.findRenderObject()! as RenderRepaintBoundary;

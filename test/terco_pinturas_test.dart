@@ -23,5 +23,7 @@ void main() {
         codec.dispose();
       }
     }
-  });
+    // Decodifica 20 pinturas: no CI disputado pode passar dos
+    // 30 s padrão de test() puro.
+  }, timeout: const Timeout(Duration(minutes: 3)));
 }
