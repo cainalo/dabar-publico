@@ -32,8 +32,13 @@ Finder _imagem(String asset) => find.byWidgetPredicate(
 );
 
 Future<void> _fontes() async {
-  const dir =
-      '/home/hatch/workspace/flutter-sdk/bin/cache/artifacts/material_fonts';
+  // FLUTTER_ROOT vem do `flutter test` (local e CI); o
+  // caminho fixo antigo só existia nesta máquina e no CI
+  // as fontes reais não carregavam (métrica de texto outra).
+  final raizFlutter = Platform.environment['FLUTTER_ROOT'];
+  final dir = raizFlutter != null
+      ? '$raizFlutter/bin/cache/artifacts/material_fonts'
+      : '/home/hatch/workspace/flutter-sdk/bin/cache/artifacts/material_fonts';
   final familias = <String, List<String>>{
     'Roboto': [
       '$dir/Roboto-Regular.ttf',
@@ -88,9 +93,19 @@ void main() {
   testWidgets('pagina inteira sem bloco: exodo claro e interna angelus', (
     tester,
   ) async {
-    final dir = Directory(
-      '/home/hatch/workspace/dabar-publico-amostra-fundo-bloco/prints',
-    )..createSync(recursive: true);
+    // Prints: na máquina do Cainã vão para a pasta de
+    // sempre; no CI /home/hatch não existe nem é gravável
+    // (era a falha dos runs 263/264) — cai para build/,
+    // que existe e é ignorado pelo git nos dois ambientes.
+    Directory dir;
+    try {
+      dir = Directory(
+        '/home/hatch/workspace/dabar-publico-amostra-fundo-bloco/prints',
+      )..createSync(recursive: true);
+    } on FileSystemException {
+      dir = Directory('build/prints/dabar-publico-amostra-fundo-bloco')
+        ..createSync(recursive: true);
+    }
     addTearDown(tester.view.reset);
     final chave = GlobalKey();
     // ignore: invalid_use_of_visible_for_testing_member
@@ -230,5 +245,9 @@ void main() {
     await gestoFim.up();
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-  });
+    // foto() espera tempo real de decode a cada print
+    // (8 prints no bloco, 4 na página inteira): o teto
+    // padrão de 30s estoura num CI mais lento, mesmo
+    // com todas as asserções passando.
+  }, timeout: const Timeout(Duration(minutes: 3)));
 }
