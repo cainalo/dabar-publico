@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.9.0+26
+version: 1.10.0+27
 
 environment:
   sdk: ^3.14.2
@@ -86,6 +86,32 @@ flutter:
     - assets/biblia/
     - assets/marca/
     - assets/installer/
+    - assets/conteudo/2026-12-27-noticia-angelus/
+    - assets/conteudo/2026-12-27-domingo-sagrada-familia/
+    - assets/conteudo/2026-12-27-sao-joao-evangelista/
+    - assets/conteudo/2026-12-27-liturgia/
+    - assets/conteudo/2026-12-26-reel-palavra-do-dia/
+    - assets/conteudo/2026-12-26-reel-santo-estevao/
+    - assets/conteudo/2026-12-26-reel-o-que-e-o-caminho/
+    - assets/conteudo/2026-12-26-noticia-urbi-et-orbi/
+    - assets/conteudo/2026-12-26-maria-guardava/
+    - assets/conteudo/2026-12-26-santo-estevao/
+    - assets/conteudo/2026-12-26-liturgia/
+    - assets/conteudo/2026-12-25-noticia-paz-do-natal/
+    - assets/conteudo/2026-12-25-combate-espiritual/
+    - assets/conteudo/2026-12-25-santa-anastacia/
+    - assets/conteudo/2026-12-25-liturgia/
+    - assets/conteudo/2026-12-24-noticia-missa-natal/
+    - assets/conteudo/2026-12-24-historia-presepio/
+    - assets/conteudo/2026-12-24-santa-paula-cerioli/
+    - assets/conteudo/2026-12-24-liturgia/
+    - assets/conteudo/2026-12-22-santa-cabrini/
+    - assets/conteudo/2026-12-22-tripe-do-caminho/
+    - assets/conteudo/2026-12-28-noticia-angelus/
+    - assets/conteudo/2026-12-28-palavra-raquel/
+    - assets/conteudo/2026-12-28-santos-inocentes/
+    - assets/conteudo/2026-12-28-liturgia/
+    - assets/conteudo_interna/
   fonts:
     - family: ShemaSerif
       fonts:

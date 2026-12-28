@@ -1,9 +1,13 @@
 # Novidades
 
-Dabar-Version: 1.9.0+26
+Dabar-Version: 1.10.0+27
 Dabar-Novidades:
-- Bíblia refeita em impasto | Os 73 livros ganharam arte nova de tinta grossa e pincelada bem marcada, no mesmo nível dos cards do Conteúdo, com o nome pintado à mão na imagem. O livro inteiro segue a mesma cor do card, claro ou escuro, em todos os capítulos.
-- Capítulo como conteúdo | A pintura do capítulo termina acima do título, igual à página interna de conteúdo, e os títulos de categorias, livros e capítulos são escritos em caligrafia cursiva de pincel direto no fundo.
-- Arte do versículo | Compartilhar a seleção gera uma arte só com textura impasto e moldura de pinceladas grossas, texto inteiro em destaque, sem imagem cortada e com a logo do app.
-- Voltar arrastável | O botão de voltar, à direita logo acima da barra, pode ser arrastado para o lado sem precisar segurar, para não tampar outros botões; ao voltar à página ele retorna à posição inicial.
-- Ajustes finos | Sem sombra entre as rolagens horizontais da Bíblia, mistérios do terço ocupando a tela inteira até o topo e esticamento das páginas sem revelar branco atrás.
+- Bíblia inteira em impasto | Os 73 livros e os 1.328 capítulos ganharam pintura própria de tinta grossa: cena e fundo são uma pintura só, o livro inteiro na mesma cor do card e o título desenhado na arte, nome do livro em cima e capítulo embaixo. Tudo dentro do app, sem precisar de internet.
+- Botão AT/NT embaixo | Trocar entre Antigo e Novo Testamento agora é pelo botão embaixo, simétrico ao menu, mostrando AT ou NT conforme a página.
+- Seleção suave | Marcar versículos ficou com cor de papel manchado de café, confortável para os olhos.
+- Terço legível | Contraste corrigido, afastado do recorte da câmera e sem o ícone que tampava a oração.
+- Fundo sem recorte | A textura não desgruda mais do topo nem do fim das páginas, em nenhuma tela.
+- Música nova | Trilha mais profunda, clássica e suave.
+- Conteúdo do perfil no app | A página Conteúdo agora espelha as publicações reais do @dabar.catolico: os carrosséis inteiros, arrastando para o lado dentro de cada publicação, e os Reels tocando dentro do app, tudo offline. Ao abrir, cada conteúdo tem pintura própria fundindo na textura e texto bem mais completo e aprofundado; o botão Ver a publicação abre o carrossel ou reel real por cima da tela, e outro botão leva ao post exato no Instagram.
+- Agora também em espanhol | Nas configurações dá para escolher Português ou Español; a interface e o Conteúdo acompanham o idioma escolhido.
+- Feed vivo | O app ficou vivo: no Conteúdo, o card centralizado levanta suavemente ao rolar e os Reels tocam sozinhos sem som quando entram em foco, pausando ao sair — tocar liga o som. Transições e elementos com movimento em todas as páginas.
