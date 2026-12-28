@@ -110,8 +110,9 @@ done
 
 # Conteúdo: reels reais de 26/12/2026 (vídeo offline + capa 9:16).
 # O b64 de cada vídeo passa de 16 MiB (limite do push em lotes),
-# então vai partido em video.mp4.b64.parteNN (14 MiB cada, bytes
-# idênticos, sem recomprimir); aqui as partes se juntam e decodam.
+# então vai partido em video.mp4.b64.parteNN* (pedaços menores,
+# bytes idênticos, sem recomprimir); aqui as partes se juntam
+# em ordem alfabética e decodam.
 for id in 2026-12-26-reel-palavra-do-dia 2026-12-26-reel-santo-estevao 2026-12-26-reel-o-que-e-o-caminho; do
   mkdir -p "assets/conteudo/$id"
   cat "assets/conteudo_b64/$id"/video.mp4.b64.parte* | base64 -d > "assets/conteudo/$id/video.mp4"
