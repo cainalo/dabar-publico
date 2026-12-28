@@ -18,6 +18,18 @@ part of 'screens.dart';
 // modal por cima da tela. Tags são só internas:
 // nunca aparecem nos cards. Interface e conteúdo acompanham
 // o idioma escolhido nas Configurações (PT/ES).
+//
+// Integração 2026-12-28: no topo do feed (Tudo e nos filtros
+// próprios) entram o card da Palavra do dia (prévia da arte
+// impasto, sem cena, clara/azul/escura no xadrez do feed; toque
+// abre a arte de compartilhar) e os cards de santo (santo do dia
+// e santos seguidos com um momento, Seguir/Seguindo persistente
+// e Ver perfil). Sem check/bookmark sobre o post (Cainã,
+// 2026-12-28: ele não pediu; interações só pelo fitilho); a página
+// interna ganha Guardar/Marcar como lido e Ouvir/Escuchar com o
+// ControladorAudioLeitura sobre a voz TTS do aparelho (canal
+// nativo br.com.dabarcatolico.dabar/voz), parando ao sair, ao
+// abrir a publicação em modal e ao sair para o Instagram.
 // ---------------------------------------------------------------------------
 
 class ConteudoScreen extends StatefulWidget {
@@ -29,11 +41,18 @@ class ConteudoScreen extends StatefulWidget {
 
 class _ConteudoScreenState extends State<ConteudoScreen> {
   String? _secao;
-  bool _filtroAberto = false;
 
   /// Rolagem do feed vivo: alimenta o foco de cada card
   /// (centralizado levanta; reel em foco toca sozinho).
   final _rolagem = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    // Coleção e santos seguidos vivem no aparelho: carrega uma
+    // vez; a interface ouve os notifiers e se atualiza sozinha.
+    unawaited(_carregarColecaoESeguidos());
+  }
 
   @override
   void dispose() {
@@ -41,89 +60,118 @@ class _ConteudoScreenState extends State<ConteudoScreen> {
     super.dispose();
   }
 
-  /// Filtro do Conteúdo em menu flutuante à esquerda, perto da
-  /// barra inferior (regra dos flutuantes, Cainã 2026-12-26/27):
-  /// tocou, sobem as seções em pílulas coloridas; tocou numa,
-  /// filtra e fecha. Sem faixa de chips no topo.
+  /// Filtro do feed na barra auxiliar café (Cainã,
+  /// 2026-12-28): abinhas nas bordas, puxar abre a barra
+  /// com as seções. Nada de botão redondo.
   Widget _filtroFlutuante(List<String> secoes) {
-    const cores = [
-      ShemaColors.dourado,
-      ShemaColors.azul,
-      ShemaColors.vinho,
-      ShemaColors.oliva,
-      ShemaColors.tijolo,
-      ShemaColors.terracota,
-      ShemaColors.ceu,
+    Widget chip(String? secao) {
+      final selecionado = _secao == secao;
+      return Padding(
+        padding: const EdgeInsets.only(right: 8),
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => setState(() => _secao = secao),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+            decoration: BoxDecoration(
+              color: selecionado
+                  ? ShemaColors.dourado
+                  : const Color(0x33FFF3DC),
+              borderRadius: BorderRadius.circular(999),
+            ),
+            child: Text(
+              secao ?? textos.tudo,
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w900,
+                color: selecionado
+                    ? ShemaColors.tinta
+                    : const Color(0xFFFFF3DC),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return BarraAuxiliarAbinhas(
+      rotulo: textos.filtrarConteudo,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        children: [chip(null), for (final secao in secoes) chip(secao)],
+      ),
+    );
+  }
+
+  /// Cards do topo do feed: Palavra do dia em Tudo/filtro
+  /// Palavra; santo do dia e santos seguidos (com momento) em
+  /// Tudo/filtro Santo do dia. Os tons clara/azul/escura seguem
+  /// o xadrez de trás para a frente a partir da primeira
+  /// publicação visível, para nenhum vizinho repetir claro/escuro.
+  List<Widget> _cardsDoTopo(
+    String? secaoValida,
+    List<PublicacaoInstagram> publicacoes,
+  ) {
+    final mostrarPalavra =
+        secaoValida == null || secaoValida == textos.palavraDoDia;
+    final mostrarSantos =
+        secaoValida == null || secaoValida == textos.santoDoDia;
+    if (!mostrarPalavra && !mostrarSantos) return const [];
+
+    final hoje = DateTime.now();
+    final doDia = mostrarSantos
+        ? _santosDoDiaDeHoje(hoje)
+        : const <SantoInfo>[];
+    final nomesDoDia = {for (final santo in doDia) santo.nome};
+    final seguidos = mostrarSantos
+        ? [
+            for (final id in SantosSeguidos.instancia.ids)
+              if (!nomesDoDia.contains(id))
+                if (santoInfoPorNome(id) case final santo?)
+                  (id: id, santo: santo),
+          ]
+        : const <({String id, SantoInfo santo})>[];
+
+    final total = (mostrarPalavra ? 1 : 0) + doDia.length + seguidos.length;
+    if (total == 0) return const [];
+    final primeiraClara =
+        publicacoes.firstOrNull?.clara ?? indiceDiaPalavraDia(hoje).isEven;
+    var posicao = 0;
+    Widget noFeed(Widget card) {
+      final i = posicao++;
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 20),
+        child: EntradaViva(
+          atraso: i,
+          child: _FocoVivo(
+            rolagem: _rolagem,
+            builder: (context, focado) => card,
+          ),
+        ),
+      );
+    }
+
+    _TomCardTopo tom() => _tomDoTopo(
+      posicao: posicao,
+      total: total,
+      primeiraPublicacaoClara: primeiraClara,
+      dia: hoje,
+    );
+
+    return [
+      if (mostrarPalavra) noFeed(_CardPalavraDia(tom: tom(), data: hoje)),
+      for (final santo in doDia)
+        noFeed(_CardSantoFeed(santo: santo, tom: tom(), ehDoDia: true)),
+      for (final seguido in seguidos)
+        noFeed(
+          _CardSantoFeed(
+            santo: seguido.santo,
+            idSeguido: seguido.id,
+            tom: tom(),
+            ehDoDia: false,
+          ),
+        ),
     ];
-    Widget item(String? secao, int i) => Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: BotaoPrincipal(
-        texto: secao ?? textos.tudo,
-        icone: _secao == secao ? Icons.check : Icons.filter_list,
-        altura: 50,
-        cor: cores[i % cores.length],
-        selecionado: _secao == secao,
-        onPressed: () => setState(() {
-          _secao = secao;
-          _filtroAberto = false;
-        }),
-      ),
-    );
-    return Positioned(
-      left: 18,
-      bottom: baseBotoesFlutuantes + MediaQuery.paddingOf(context).bottom,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          AnimatedSlide(
-            offset: _filtroAberto ? Offset.zero : const Offset(0, .18),
-            duration: const Duration(milliseconds: 240),
-            curve: Curves.easeOutCubic,
-            child: AnimatedOpacity(
-              opacity: _filtroAberto ? 1 : 0,
-              duration: const Duration(milliseconds: 200),
-              child: IgnorePointer(
-                ignoring: !_filtroAberto,
-                child: SizedBox(
-                  width: 250,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      item(null, 0),
-                      for (var i = 0; i < secoes.length; i++)
-                        item(secoes[i], i + 1),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-          Semantics(
-            button: true,
-            label: _filtroAberto ? textos.fecharFiltro : textos.filtrarConteudo,
-            child: Vidro(
-              cor: ShemaColors.azulBarra,
-              raio: BorderRadius.circular(999),
-              elevacao: 1.1,
-              desfoque: 10,
-              bordaCor: ShemaColors.dourado.withValues(alpha: .55),
-              onTap: () => setState(() => _filtroAberto = !_filtroAberto),
-              child: SizedBox(
-                width: tamanhoBotaoFlutuante,
-                height: tamanhoBotaoFlutuante,
-                child: Icon(
-                  _filtroAberto ? Icons.close : Icons.filter_list,
-                  size: 27,
-                  color: ShemaColors.dourado,
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
   }
 
   @override
@@ -155,20 +203,33 @@ class _ConteudoScreenState extends State<ConteudoScreen> {
                 RolagemFlutuante(
                   respiroTopo: 2,
                   folgaTopoInicial: 112,
-                  builder: (context, folgaTopo, folgaBase) => ListView.builder(
-                    controller: _rolagem,
-                    padding: EdgeInsets.fromLTRB(
-                      18,
-                      folgaTopo + 56,
-                      18,
-                      folgaBarraInferior,
-                    ),
-                    itemCount: publicacoes.length,
-                    itemBuilder: (context, i) => _CardConteudo(
-                      publicacao: publicacoes[i],
-                      rolagem: _rolagem,
-                      atraso: i,
-                    ),
+                  builder: (context, folgaTopo, folgaBase) => AnimatedBuilder(
+                    // Guardar/lido e seguir/deixar de seguir
+                    // refletem na hora em todo o feed.
+                    animation: Listenable.merge([
+                      ColecaoPessoal.instancia,
+                      SantosSeguidos.instancia,
+                    ]),
+                    builder: (context, _) {
+                      final topo = _cardsDoTopo(secaoValida, publicacoes);
+                      return ListView.builder(
+                        controller: _rolagem,
+                        padding: EdgeInsets.fromLTRB(
+                          18,
+                          folgaTopo + 56,
+                          18,
+                          folgaBarraInferior,
+                        ),
+                        itemCount: topo.length + publicacoes.length,
+                        itemBuilder: (context, i) => i < topo.length
+                            ? topo[i]
+                            : _CardConteudo(
+                                publicacao: publicacoes[i - topo.length],
+                                rolagem: _rolagem,
+                                atraso: i,
+                              ),
+                      );
+                    },
                   ),
                 ),
                 _filtroFlutuante(secoes),
@@ -210,9 +271,13 @@ class _CardConteudo extends StatelessWidget {
         atraso: atraso,
         child: _FocoVivo(
           rolagem: rolagem,
-          builder: (context, focado) => publicacao.ehReel
-              ? _CardReel(publicacao: publicacao, focado: focado)
-              : _CarrosselFeed(publicacao: publicacao),
+          builder: (context, focado) => _PostSocial(
+            publicacao: publicacao,
+            focado: focado,
+            child: publicacao.ehReel
+                ? _CardReel(publicacao: publicacao, focado: focado)
+                : _CarrosselFeed(publicacao: publicacao),
+          ),
         ),
       ),
     );
@@ -280,6 +345,9 @@ class _FocoVivoState extends State<_FocoVivo> {
 
   @override
   Widget build(BuildContext context) {
+    // Remede após assentar a rolagem/layout, senão o fitilho
+    // do post centralizado pode não sair.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _medir());
     return TweenAnimationBuilder<double>(
       tween: Tween(end: _foco),
       duration: const Duration(milliseconds: 180),
@@ -290,16 +358,10 @@ class _FocoVivoState extends State<_FocoVivo> {
           scale: 1 + .035 * foco,
           child: Container(
             key: _chave,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(24),
-              boxShadow: [
-                BoxShadow(
-                  color: Color.fromRGBO(0, 0, 0, .18 + .30 * foco),
-                  offset: Offset(0, 8 + 12 * foco),
-                  blurRadius: 18 + 18 * foco,
-                ),
-              ],
-            ),
+            // Sem camada cinza sob o post (Cainã, 2026-12-28):
+            // o levantamento é só escala/subida, sem sombra
+            // pesada desenhando um retângulo atrás do card.
+            decoration: const BoxDecoration(),
             child: filho,
           ),
         ),
@@ -318,9 +380,7 @@ void _abrirPublicacao(BuildContext context, PublicacaoInstagram publicacao) {
 }
 
 /// Sombra única dos cards do feed (carrossel e reel).
-const _sombraCardFeed = [
-  BoxShadow(color: Color(0x59000000), offset: Offset(0, 10), blurRadius: 22),
-];
+const _sombraCardFeed = <BoxShadow>[];
 
 class _CarrosselFeed extends StatefulWidget {
   const _CarrosselFeed({required this.publicacao});
@@ -347,97 +407,72 @@ class _CarrosselFeedState extends State<_CarrosselFeed> {
       button: true,
       label: '${publicacao.tituloAtual} · ${textos.cardDe(_indice + 1, total)}',
       child: Container(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(24),
-          boxShadow: _sombraCardFeed,
-        ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(24),
-          child: AspectRatio(
-            aspectRatio: 4 / 5,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                // Arrastar para o lado troca o card; o toque
-                // sem arrasto (reconhecedor de toque perde
-                // para o arrasto horizontal depois do limiar)
-                // abre a página interna aprofundada.
-                GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => _abrirPublicacao(context, publicacao),
-                  child: PageView.builder(
-                    controller: _controlador,
-                    itemCount: total,
-                    onPageChanged: (i) => setState(() => _indice = i),
-                    itemBuilder: (context, i) => Image.asset(
+        decoration: const BoxDecoration(boxShadow: _sombraCardFeed),
+        child: AspectRatio(
+          aspectRatio: 4 / 5,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              // Arrastar para o lado troca o card; o toque
+              // sem arrasto (reconhecedor de toque perde
+              // para o arrasto horizontal depois do limiar)
+              // abre a página interna aprofundada.
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => _abrirPublicacao(context, publicacao),
+                child: PageView.builder(
+                  controller: _controlador,
+                  itemCount: total,
+                  onPageChanged: (i) => setState(() => _indice = i),
+                  itemBuilder: (context, i) => ClipRRect(
+                    borderRadius: cantosImagemCarrossel(i, total),
+                    child: Image.asset(
                       publicacao.cards[i],
                       fit: BoxFit.cover,
                       semanticLabel: textos.cardDe(i + 1, total),
                     ),
                   ),
                 ),
-                // Contador de posição, grande e legível.
-                Positioned(
-                  top: 14,
-                  right: 14,
-                  child: IgnorePointer(
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 5,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xB3000000),
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      child: Text(
-                        '${_indice + 1}/$total',
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w900,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                // Pontinhos de posição embaixo, ao centro.
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  bottom: 14,
-                  child: IgnorePointer(
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        for (var i = 0; i < total; i++)
-                          AnimatedContainer(
-                            duration: const Duration(milliseconds: 220),
-                            margin: const EdgeInsets.symmetric(horizontal: 3.5),
-                            width: i == _indice ? 22 : 9,
-                            height: 9,
-                            decoration: BoxDecoration(
-                              color: i == _indice
-                                  ? ShemaColors.dourado
-                                  : Colors.white.withValues(alpha: .75),
-                              borderRadius: BorderRadius.circular(999),
-                              border: Border.all(
-                                color: const Color(0x66000000),
+              ),
+              Positioned(
+                top: 12,
+                right: 12,
+                child: _ContadorCarrossel(indice: _indice, total: total),
+              ),
+              // Pontinhos de posição embaixo, ao centro.
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 14,
+                child: IgnorePointer(
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      for (var i = 0; i < total; i++)
+                        AnimatedContainer(
+                          duration: const Duration(milliseconds: 220),
+                          margin: const EdgeInsets.symmetric(horizontal: 3.5),
+                          width: i == _indice ? 22 : 9,
+                          height: 9,
+                          decoration: BoxDecoration(
+                            color: i == _indice
+                                ? ShemaColors.dourado
+                                : Colors.white.withValues(alpha: .75),
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(color: const Color(0x66000000)),
+                            boxShadow: const [
+                              BoxShadow(
+                                color: Color(0x80000000),
+                                blurRadius: 6,
                               ),
-                              boxShadow: const [
-                                BoxShadow(
-                                  color: Color(0x80000000),
-                                  blurRadius: 6,
-                                ),
-                              ],
-                            ),
+                            ],
                           ),
-                      ],
-                    ),
+                        ),
+                    ],
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
@@ -468,10 +503,15 @@ class _CardReel extends StatelessWidget {
         borderRadius: BorderRadius.circular(24),
         child: AspectRatio(
           aspectRatio: 9 / 16,
-          child: _ReelPlayer(
-            publicacao: publicacao,
-            autoPlay: focado,
-            onAprofundar: () => _abrirPublicacao(context, publicacao),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              _ReelPlayer(
+                publicacao: publicacao,
+                autoPlay: focado,
+                onAprofundar: () => _abrirPublicacao(context, publicacao),
+              ),
+            ],
           ),
         ),
       ),
@@ -804,17 +844,265 @@ class _ReelPlayerState extends State<_ReelPlayer> {
 /// aprofundado, tudo rolando junto, sem degradê,
 /// transparência, véu, sombra nem fonte cursiva sobre a
 /// pintura. As imagens da publicação ficam só no card do
-/// feed; aqui, o botão "Ver a publicação" abre o
-/// carrossel/reel real em modal por cima da tela. Botão
-/// para o post exato no Instagram. Voltar flutuante à
-/// direita acima da barra, sem setinha no topo.
-class PublicacaoConteudoScreen extends StatelessWidget {
+/// feed; aqui, só no fim da leitura (Cainã, 2026-12-28:
+/// sem duplicar no topo), o botão "Ver a publicação" abre
+/// o carrossel/reel real em modal por cima da tela, junto
+/// do botão para o post exato no Instagram. Voltar
+/// flutuante à direita acima da barra, sem setinha no topo.
+class PublicacaoConteudoScreen extends StatefulWidget {
   const PublicacaoConteudoScreen({super.key, required this.publicacao});
   final PublicacaoInstagram publicacao;
 
-  String get _textura => publicacao.clara
-      ? 'assets/capas/impasto-clara-1.webp'
-      : 'assets/capas/impasto-azul-1.webp';
+  @override
+  State<PublicacaoConteudoScreen> createState() =>
+      _PublicacaoConteudoScreenState();
+}
+
+class _PublicacaoConteudoScreenState extends State<PublicacaoConteudoScreen>
+    with WidgetsBindingObserver {
+  PublicacaoInstagram get publicacao => widget.publicacao;
+
+  /// Ouvir/Escuchar: fila de trechos do ControladorAudioLeitura
+  /// sobre a voz TTS do aparelho (canal nativo existente).
+  final _audio = ControladorAudioLeitura(voz: _VozNativaConteudo());
+  StreamSubscription<SituacaoAudioLeitura>? _assinaturaAudio;
+  SituacaoAudioLeitura _situacaoAudio = const SituacaoAudioLeitura();
+
+  String get _donoAudio => 'conteudo:${publicacao.id}';
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    unawaited(_carregarColecaoESeguidos());
+    _assinaturaAudio = _audio.mudancas.listen((situacao) {
+      if (mounted) setState(() => _situacaoAudio = situacao);
+    });
+    // Trocou o idioma no meio da leitura: para, para não seguir
+    // falando o texto do idioma anterior.
+    idiomaAtual.addListener(_pararAudio);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState estado) {
+    // Saiu do app (ou a tela apagou): a leitura para, nunca
+    // continua falando sozinha em segundo plano.
+    if (estado == AppLifecycleState.paused ||
+        estado == AppLifecycleState.inactive ||
+        estado == AppLifecycleState.detached) {
+      _pararAudio();
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    idiomaAtual.removeListener(_pararAudio);
+    // Sair da interna para a leitura desta publicação.
+    unawaited(_assinaturaAudio?.cancel());
+    unawaited(_audio.dispose());
+    super.dispose();
+  }
+
+  void _pararAudio() => unawaited(_audio.parar(dono: _donoAudio));
+
+  Future<void> _ouvirOuPausar() async {
+    final situacao = _situacaoAudio;
+    if (situacao.falando) {
+      await _audio.pausar(dono: _donoAudio);
+      return;
+    }
+    if (situacao.pausado) {
+      await _audio.retomar(dono: _donoAudio);
+      return;
+    }
+    final texto = [
+      publicacao.tituloAtual,
+      '${publicacao.citacaoAtual} — ${publicacao.referenciaAtual}',
+      ...publicacao.aprofundamentoAtual,
+    ].join('\n\n');
+    await _audio.ler(
+      texto,
+      dono: _donoAudio,
+      idioma: emEspanhol ? IdiomaLeitura.espanol : IdiomaLeitura.portugues,
+    );
+  }
+
+  /// Ações da interna: Ouvir/Escuchar (com Pausar/Continuar e
+  /// Parar), Guardar e Marcar como lido persistentes, e — nas
+  /// publicações de santo do catálogo — Seguir e Ver perfil.
+  Widget _acoesInterna() {
+    final situacao = _situacaoAudio;
+    return AnimatedBuilder(
+      animation: Listenable.merge([
+        ColecaoPessoal.instancia,
+        SantosSeguidos.instancia,
+      ]),
+      builder: (context, _) {
+        final colecao = ColecaoPessoal.instancia;
+        final guardado = colecao.ehFavorito(
+          TipoColecao.conteudo,
+          publicacao.id,
+        );
+        final lido = colecao.foiLido(TipoColecao.conteudo, publicacao.id);
+        final santoId = publicacao.santoId;
+        final seguindo =
+            santoId != null && SantosSeguidos.instancia.segue(santoId);
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  flex: 2,
+                  child: BotaoPrincipal(
+                    texto: situacao.falando
+                        ? textos.pausar
+                        : situacao.pausado
+                        ? textos.continuar
+                        : textos.ouvir,
+                    icone: situacao.falando ? Icons.pause : Icons.volume_up,
+                    cor: ShemaColors.oliva,
+                    altura: 54,
+                    onPressed: () => unawaited(_ouvirOuPausar()),
+                  ),
+                ),
+                if (situacao.ativo) ...[
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: BotaoPrincipal(
+                      texto: textos.parar,
+                      icone: Icons.stop,
+                      cor: ShemaColors.tijolo,
+                      altura: 54,
+                      onPressed: _pararAudio,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+            if (situacao.ativo && situacao.totalTrechos > 0) ...[
+              const SizedBox(height: 8),
+              Text(
+                '${situacao.indiceAtual + 1}/${situacao.totalTrechos}',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w800,
+                  color: publicacao.clara
+                      ? const Color(0xFF8A5A00)
+                      : const Color(0xFFFFC21F),
+                ),
+              ),
+            ],
+            if (situacao.estado == EstadoAudioLeitura.erro) ...[
+              const SizedBox(height: 8),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    Icons.volume_off,
+                    size: 22,
+                    color: publicacao.clara
+                        ? const Color(0xFF8A5A00)
+                        : const Color(0xFFFFC21F),
+                  ),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      emEspanhol
+                          ? 'Voz no disponible en este dispositivo.'
+                          : 'Voz não disponível neste aparelho.',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        color: publicacao.clara
+                            ? const Color(0xFF382A16)
+                            : ShemaColors.creme,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
+                  child: BotaoPrincipal(
+                    texto: guardado ? textos.guardado : textos.guardar,
+                    icone: guardado ? Icons.bookmark : Icons.bookmark_border,
+                    cor: ShemaColors.dourado,
+                    altura: 54,
+                    selecionado: guardado,
+                    onPressed: () => unawaited(
+                      _alternarColecao(
+                        context,
+                        () => colecao.alternarFavorito(
+                          TipoColecao.conteudo,
+                          publicacao.id,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: BotaoPrincipal(
+                    texto: lido ? textos.jaLido : textos.marcarLido,
+                    icone: Icons.check_circle,
+                    cor: ShemaColors.ceu,
+                    altura: 54,
+                    selecionado: lido,
+                    onPressed: () => unawaited(
+                      _alternarColecao(
+                        context,
+                        () => colecao.alternarLido(
+                          TipoColecao.conteudo,
+                          publicacao.id,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            if (santoId != null) ...[
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: BotaoPrincipal(
+                      texto: seguindo ? textos.seguindo : textos.seguir,
+                      icone: seguindo ? Icons.check : Icons.person_add_alt_1,
+                      cor: ShemaColors.vinho,
+                      altura: 54,
+                      selecionado: seguindo,
+                      onPressed: () =>
+                          unawaited(_alternarSeguir(context, santoId)),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: BotaoPrincipal(
+                      texto: textos.verPerfil,
+                      icone: Icons.auto_stories,
+                      cor: ShemaColors.azul,
+                      altura: 54,
+                      onPressed: () {
+                        _pararAudio();
+                        _abrirPerfilSanto(context, santoId);
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ],
+        );
+      },
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -832,6 +1120,20 @@ class PublicacaoConteudoScreen extends StatelessWidget {
         // largura: cena no topo, dissolvendo na textura da
         // própria pintura, que continua atrás do texto.
         final alturaArte = MediaQuery.sizeOf(context).width * 900 / 720;
+        // AMOSTRA fundo longo (Cainã, 2026-12-28, item 6): só
+        // esta interna — Angelus 27/12, clara — troca a faixa
+        // de 28px copiada/espelhada por UMA textura longa
+        // única (720×2880, traços marcados, sem repetição),
+        // grudada embaixo da pintura e no fim da página, com
+        // overscroll ancorado (só estica um pouco, topo no
+        // topo e fim no fim, nunca desgruda nem desce
+        // continuando a textura). As outras internas, os
+        // capítulos e as páginas iniciais ficam como estão
+        // até ele aprovar a amostra pelos prints.
+        // Fundo página inteira em todas as internas
+        // (2026-12-28): textura longa única, sem faixa de
+        // 28px, overscroll ancorado. Ver
+        // fundo_pagina_inteira.dart.
         Widget botaoPublicacao() => BotaoPrincipal(
           texto: publicacao.ehReel
               ? textos.verReelPublicacao
@@ -841,17 +1143,27 @@ class PublicacaoConteudoScreen extends StatelessWidget {
               : Icons.photo_library,
           cor: ShemaColors.dourado,
           altura: 56,
-          onPressed: () => _mostrarPublicacaoModal(context, publicacao),
+          onPressed: () {
+            // Modal da publicação por cima: a leitura para.
+            _pararAudio();
+            unawaited(_mostrarPublicacaoModal(context, publicacao));
+          },
         );
         Widget botaoInstagram() => BotaoPrincipal(
           texto: publicacao.ehReel ? textos.verEsteReel : textos.verEstePost,
           icone: Icons.open_in_new,
           cor: ShemaColors.azul,
           altura: 54,
-          onPressed: () => launchUrl(
-            Uri.parse(publicacao.linkInstagram!),
-            mode: LaunchMode.externalApplication,
-          ),
+          onPressed: () {
+            // Saiu para o Instagram: a leitura para antes.
+            _pararAudio();
+            unawaited(
+              launchUrl(
+                Uri.parse(publicacao.linkInstagram!),
+                mode: LaunchMode.externalApplication,
+              ),
+            );
+          },
         );
         return Scaffold(
           backgroundColor: clara
@@ -860,163 +1172,167 @@ class PublicacaoConteudoScreen extends StatelessWidget {
           body: Stack(
             fit: StackFit.expand,
             children: [
-              SingleChildScrollView(
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(minHeight: alturaTela),
-                  child: Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      // Imagem e fundo uma coisa só: a pintura
-                      // própria deste conteúdo, opaca, com a
-                      // faixa de textura da base repetida
-                      // espelhada até o fim do texto e acima
-                      // do topo no overscroll — sem emenda,
-                      // sem branco, sem outra textura.
-                      Positioned.fill(
-                        child: IgnorePointer(
-                          child: _TelaCompridaImpasto(
-                            capa: publicacao.imagemInterna,
-                            textura: _textura,
-                            clara: clara,
-                            alturaDesenho: alturaArte,
-                            continuacaoDaPintura: true,
+              // Amostra: física que trava na borda (nada de
+              // conteúdo descendo e revelando continuação da
+              // textura) + esticão ancorado do Android 12 —
+              // puxar no topo estica um pouco com o topo
+              // grudado no topo; puxar no fim, com o fim
+              // grudado no fim. Fora da amostra, a rolagem
+              // elástica de sempre.
+              StretchingOverscrollIndicator(
+                axisDirection: AxisDirection.down,
+                child: SingleChildScrollView(
+                  physics: fisicaAncorada,
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(minHeight: alturaTela),
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        // Imagem e fundo uma coisa só: a pintura
+                        // própria deste conteúdo, opaca, com a
+                        // faixa de textura da base repetida
+                        // espelhada até o fim do texto e acima
+                        // do topo no overscroll — sem emenda,
+                        // sem branco, sem outra textura.
+                        Positioned.fill(
+                          child: IgnorePointer(
+                            child: FundoPaginaInteira(
+                              tom: clara
+                                  ? TomFundoPagina.clara
+                                  : TomFundoPagina.azul,
+                              capa: publicacao.imagemInterna,
+                              alturaDesenho: alturaArte,
+                            ),
                           ),
                         ),
-                      ),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          // Respiro da cena: o título entra já
-                          // sobre a textura vazia da própria
-                          // pintura, abaixo da dissolução.
-                          Semantics(
-                            label: publicacao.tituloAtual,
-                            image: true,
-                            child: SizedBox(height: alturaArte * .66),
-                          ),
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(22, 0, 22, 0),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  ('${publicacao.secaoAtual} · '
-                                          '${publicacao.dataFormatada}'
-                                          '${publicacao.ehReel ? ' · ${textos.reelPublicado}' : ''}')
-                                      .toUpperCase(),
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w900,
-                                    letterSpacing: 1.1,
-                                    color: corKicker,
-                                  ),
-                                ),
-                                const SizedBox(height: 8),
-                                Text(
-                                  publicacao.tituloAtual,
-                                  style: estiloTitulo(32, cor: corTitulo),
-                                ),
-                                const SizedBox(height: 18),
-                                Padding(
-                                  padding: const EdgeInsets.only(right: 72),
-                                  child: botaoPublicacao(),
-                                ),
-                                if (publicacao.linkInstagram != null) ...[
-                                  const SizedBox(height: 12),
-                                  Padding(
-                                    padding: const EdgeInsets.only(right: 72),
-                                    child: botaoInstagram(),
-                                  ),
-                                ],
-                                const SizedBox(height: 20),
-                                Container(
-                                  padding: const EdgeInsets.fromLTRB(
-                                    16,
-                                    14,
-                                    16,
-                                    14,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: clara
-                                        ? const Color(0x66FFFFFF)
-                                        : const Color(0x66121216),
-                                    borderRadius: BorderRadius.circular(20),
-                                    border: Border.all(
-                                      color:
-                                          (clara
-                                                  ? const Color(0xFF8A5A00)
-                                                  : ShemaColors.dourado)
-                                              .withValues(alpha: .6),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            // Respiro da cena: o título entra já
+                            // sobre a textura vazia da própria
+                            // pintura, abaixo da dissolução.
+                            Semantics(
+                              label: publicacao.tituloAtual,
+                              image: true,
+                              child: SizedBox(height: alturaArte * .66),
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(22, 0, 22, 0),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    ('${publicacao.secaoAtual} · '
+                                            '${publicacao.dataFormatada}'
+                                            '${publicacao.ehReel ? ' · ${textos.reelPublicado}' : ''}')
+                                        .toUpperCase(),
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w900,
+                                      letterSpacing: 1.1,
+                                      color: corKicker,
                                     ),
                                   ),
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        '“${publicacao.citacaoAtual}”',
-                                        style: TextStyle(
-                                          fontFamily: 'ShemaSerif',
-                                          fontStyle: FontStyle.italic,
-                                          fontSize: 18,
-                                          height: 1.4,
-                                          color: corTexto,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 6),
-                                      Text(
-                                        publicacao.referenciaAtual,
-                                        style: TextStyle(
-                                          fontWeight: FontWeight.w800,
-                                          color: corKicker,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                const SizedBox(height: 20),
-                                for (final p
-                                    in publicacao.aprofundamentoAtual) ...[
+                                  const SizedBox(height: 8),
                                   Text(
-                                    p,
-                                    textAlign: TextAlign.justify,
+                                    publicacao.tituloAtual,
+                                    style: estiloTitulo(32, cor: corTitulo),
+                                  ),
+                                  const SizedBox(height: 18),
+                                  _acoesInterna(),
+                                  const SizedBox(height: 20),
+                                  Container(
+                                    padding: const EdgeInsets.fromLTRB(
+                                      16,
+                                      14,
+                                      16,
+                                      14,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: clara
+                                          ? const Color(0x66FFFFFF)
+                                          : const Color(0x66121216),
+                                      borderRadius: BorderRadius.circular(20),
+                                      border: Border.all(
+                                        color:
+                                            (clara
+                                                    ? const Color(0xFF8A5A00)
+                                                    : ShemaColors.dourado)
+                                                .withValues(alpha: .6),
+                                      ),
+                                    ),
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          '“${publicacao.citacaoAtual}”',
+                                          style: TextStyle(
+                                            fontFamily: 'ShemaSerif',
+                                            fontStyle: FontStyle.italic,
+                                            fontSize: 18,
+                                            height: 1.4,
+                                            color: corTexto,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 6),
+                                        Text(
+                                          publicacao.referenciaAtual,
+                                          style: TextStyle(
+                                            fontWeight: FontWeight.w800,
+                                            color: corKicker,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(height: 20),
+                                  for (final p
+                                      in publicacao.aprofundamentoAtual) ...[
+                                    Text(
+                                      p,
+                                      textAlign: TextAlign.justify,
+                                      style: TextStyle(
+                                        fontSize: 17.5,
+                                        height: 1.55,
+                                        color: corTexto,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 16),
+                                  ],
+                                  Text(
+                                    '${textos.fontes}: '
+                                    '${publicacao.fontesAtual}',
                                     style: TextStyle(
-                                      fontSize: 17.5,
-                                      height: 1.55,
+                                      fontSize: 15,
+                                      height: 1.45,
+                                      fontStyle: FontStyle.italic,
                                       color: corTexto,
                                     ),
                                   ),
-                                  const SizedBox(height: 16),
-                                ],
-                                Text(
-                                  '${textos.fontes}: '
-                                  '${publicacao.fontesAtual}',
-                                  style: TextStyle(
-                                    fontSize: 15,
-                                    height: 1.45,
-                                    fontStyle: FontStyle.italic,
-                                    color: corTexto,
-                                  ),
-                                ),
-                                const SizedBox(height: 24),
-                                Padding(
-                                  padding: const EdgeInsets.only(right: 72),
-                                  child: botaoPublicacao(),
-                                ),
-                                if (publicacao.linkInstagram != null) ...[
-                                  const SizedBox(height: 12),
+                                  // Conjunto único, no fim da
+                                  // leitura (Cainã, 2026-12-28):
+                                  // nada duplicado no topo.
+                                  const SizedBox(height: 24),
                                   Padding(
                                     padding: const EdgeInsets.only(right: 72),
-                                    child: botaoInstagram(),
+                                    child: botaoPublicacao(),
                                   ),
+                                  if (publicacao.linkInstagram != null) ...[
+                                    const SizedBox(height: 12),
+                                    Padding(
+                                      padding: const EdgeInsets.only(right: 72),
+                                      child: botaoInstagram(),
+                                    ),
+                                  ],
                                 ],
-                              ],
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 110),
-                        ],
-                      ),
-                    ],
+                            const SizedBox(height: 110),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -1159,52 +1475,31 @@ class _ModalPublicacaoState extends State<_ModalPublicacao> {
                 else ...[
                   AspectRatio(
                     aspectRatio: 4 / 5,
-                    child: Container(
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(22),
-                      ),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(22),
-                        child: Stack(
-                          fit: StackFit.expand,
-                          children: [
-                            PageView.builder(
-                              controller: _controlador,
-                              itemCount: total,
-                              onPageChanged: (i) => setState(() => _indice = i),
-                              itemBuilder: (context, i) => Image.asset(
-                                publicacao.cards[i],
-                                fit: BoxFit.cover,
-                                semanticLabel: textos.cardDe(i + 1, total),
-                              ),
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        PageView.builder(
+                          controller: _controlador,
+                          itemCount: total,
+                          onPageChanged: (i) => setState(() => _indice = i),
+                          itemBuilder: (context, i) => ClipRRect(
+                            borderRadius: cantosImagemCarrossel(i, total),
+                            child: Image.asset(
+                              publicacao.cards[i],
+                              fit: BoxFit.cover,
+                              semanticLabel: textos.cardDe(i + 1, total),
                             ),
-                            Positioned(
-                              top: 12,
-                              right: 12,
-                              child: IgnorePointer(
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 12,
-                                    vertical: 5,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xB3000000),
-                                    borderRadius: BorderRadius.circular(999),
-                                  ),
-                                  child: Text(
-                                    '${_indice + 1}/$total',
-                                    style: const TextStyle(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.w900,
-                                      color: Colors.white,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
+                          ),
                         ),
-                      ),
+                        Positioned(
+                          top: 12,
+                          right: 12,
+                          child: _ContadorCarrossel(
+                            indice: _indice,
+                            total: total,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                   const SizedBox(height: 10),
@@ -1289,6 +1584,7 @@ class _TelaCompridaImpasto extends StatelessWidget {
     required this.alturaDesenho,
     this.capaReserva,
     this.continuacaoDaPintura = false,
+    this.paginaInteira = false,
   });
   final String capa;
   final String textura;
@@ -1310,8 +1606,33 @@ class _TelaCompridaImpasto extends StatelessWidget {
   /// aparelho (capítulos aguardando a pintura própria).
   final String? capaReserva;
 
+  /// AMOSTRA página inteira (Cainã, 2026-12-28): a capa é
+  /// UMA pintura comprida só — cena, título pintado e a
+  /// textura impasto continuando na mesma imagem até o fim
+  /// da rolagem. Nada por cima dela: sem bloco repetido,
+  /// sem faixa espelhada, sem alfa/desfoque sobre o título
+  /// e sem recorte de textura. A imagem cobre a altura
+  /// inteira do conteúdo de uma vez.
+  final bool paginaInteira;
+
   @override
   Widget build(BuildContext context) {
+    if (paginaInteira) {
+      return SizedBox.expand(
+        child: Image.asset(
+          capa,
+          fit: BoxFit.cover,
+          alignment: Alignment.topCenter,
+          errorBuilder: capaReserva == null
+              ? null
+              : (_, _, _) => Image.asset(
+                  capaReserva!,
+                  fit: BoxFit.cover,
+                  alignment: Alignment.topCenter,
+                ),
+        ),
+      );
+    }
     return LayoutBuilder(
       builder: (context, constraints) {
         // Fundo nunca desgruda do topo nem do fim.
@@ -1371,7 +1692,9 @@ class _TelaCompridaImpasto extends StatelessWidget {
             // mesmo desenho ESPELHADO: ao puxar a página
             // para baixo (overscroll), a pintura continua
             // sem linha reta de recorte — o fundo nunca
-            // desgruda do topo.
+            // desgruda do topo. Na amostra do fundo longo
+            // NÃO há espelho: o topo fica grudado no topo e
+            // puxar só estica um pouco (overscroll ancorado).
             Positioned(
               top: -alturaDesenho,
               left: 0,
@@ -1482,5 +1805,799 @@ class _TelaCompridaImpasto extends StatelessWidget {
         );
       },
     );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Integração 2026-12-28: Palavra do dia, santos, coleção e áudio.
+// ---------------------------------------------------------------------------
+
+/// Carrega coleção e santos seguidos do aparelho. Falha de
+/// leitura não quebra a tela: os botões tentam de novo ao tocar
+/// (cada alteração recarrega antes de gravar).
+Future<void> _carregarColecaoESeguidos() async {
+  try {
+    await Future.wait([
+      ColecaoPessoal.instancia.carregar(),
+      SantosSeguidos.instancia.carregar(),
+    ]);
+  } catch (_) {
+    // Sem coleção carregada, os estados nascem desligados; o
+    // toque seguinte tenta carregar outra vez.
+  }
+}
+
+void _avisarFalhaGuardar(BuildContext context) {
+  if (!context.mounted) return;
+  _avisar(
+    context,
+    emEspanhol
+        ? 'No se pudo guardar en este dispositivo.'
+        : 'Não consegui guardar neste aparelho.',
+  );
+}
+
+Future<void> _alternarColecao(
+  BuildContext context,
+  Future<bool> Function() acao,
+) async {
+  try {
+    await acao();
+  } catch (_) {
+    if (context.mounted) _avisarFalhaGuardar(context);
+  }
+}
+
+Future<void> _alternarSeguir(BuildContext context, String santoId) async {
+  try {
+    await SantosSeguidos.instancia.alternar(santoId);
+  } catch (_) {
+    if (context.mounted) _avisarFalhaGuardar(context);
+  }
+}
+
+void _abrirPerfilSanto(BuildContext context, String santoNome) {
+  Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => HistoriaSantoScreen(
+        decoracao: decoracaoDoDia(),
+        santoNome: santoNome,
+      ),
+    ),
+  );
+}
+
+/// Santos de hoje pelo catálogo; sem ficha do dia, cai para o
+/// santo da Liturgia do dia, se ele tiver ficha.
+List<SantoInfo> _santosDoDiaDeHoje(DateTime hoje) {
+  final doDia = santosDoDia(hoje);
+  if (doDia.isNotEmpty) return doDia;
+  final nomeLiturgia = decoracaoDoDia(hoje).liturgia.santo;
+  final info = nomeLiturgia.isEmpty ? null : santoInfoPorNome(nomeLiturgia);
+  return info == null ? const [] : [info];
+}
+
+/// Tom impasto dos cards do topo: clara, azul e escura, sem cena.
+enum _TomCardTopo {
+  clara('assets/capas/impasto-clara-1.webp', false),
+  azul('assets/capas/impasto-azul-1.webp', true),
+  escura('assets/capas/impasto-escura-1.webp', true);
+
+  const _TomCardTopo(this.asset, this.escuro);
+  final String asset;
+  final bool escuro;
+
+  Color get corTitulo => escuro ? ShemaColors.creme : const Color(0xFF2A1D0E);
+  Color get corTexto => escuro ? ShemaColors.creme : const Color(0xFF382A16);
+  Color get corKicker =>
+      escuro ? const Color(0xFFFFC21F) : const Color(0xFF8A5A00);
+}
+
+/// Xadrez do topo, de trás para a frente: o card colado na
+/// primeira publicação tem o tom oposto ao dela, e assim por
+/// diante; os escuros alternam azul/escura (e giram com o dia).
+_TomCardTopo _tomDoTopo({
+  required int posicao,
+  required int total,
+  required bool primeiraPublicacaoClara,
+  required DateTime dia,
+}) {
+  final distancia = total - posicao; // 1 = colado na 1ª publicação
+  final claro = primeiraPublicacaoClara ? distancia.isEven : distancia.isOdd;
+  if (claro) return _TomCardTopo.clara;
+  final ordemEscuro = (distancia - 1) ~/ 2 + indiceDiaPalavraDia(dia);
+  return ordemEscuro.isEven ? _TomCardTopo.azul : _TomCardTopo.escura;
+}
+
+/// Superfície impasto dos cards do topo: textura inteira, sem
+/// cena, cantos arredondados e nada cortado (altura pelo texto).
+Widget _superficieTopo({
+  required _TomCardTopo tom,
+  required Widget child,
+  VoidCallback? onTap,
+  String? rotuloSemantico,
+}) {
+  final conteudo = Container(
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(24),
+      boxShadow: _sombraCardFeed,
+      image: DecorationImage(image: AssetImage(tom.asset), fit: BoxFit.cover),
+    ),
+    child: ClipRRect(
+      borderRadius: BorderRadius.circular(24),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(onTap: onTap, child: child),
+      ),
+    ),
+  );
+  if (rotuloSemantico == null) return conteudo;
+  return Semantics(
+    button: onTap != null,
+    label: rotuloSemantico,
+    child: conteudo,
+  );
+}
+
+/// Texto inteiro numa altura fixa: se não couber, a fonte
+/// encolhe — nunca corta, nunca reticências (mesma regra da
+/// arte do versículo). Mantém os cards do topo com altura
+/// previsível, sem empurrar o feed.
+Widget _textoQueEncolhe(
+  String texto, {
+  required TextStyle estilo,
+  required double altura,
+}) {
+  return SizedBox(
+    height: altura,
+    child: LayoutBuilder(
+      builder: (context, constraints) => FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerLeft,
+        child: SizedBox(
+          width: constraints.maxWidth,
+          child: Text(texto, style: estilo),
+        ),
+      ),
+    ),
+  );
+}
+
+/// Card da Palavra do dia: prévia da arte impasto (só textura,
+/// sem cena) com o versículo inteiro; tocar abre a arte de
+/// compartilhar — em português a ArteVersiculosScreen existente,
+/// em espanhol a mesma arte com texto e referência em espanhol.
+class _CardPalavraDia extends StatefulWidget {
+  const _CardPalavraDia({required this.tom, required this.data});
+  final _TomCardTopo tom;
+  final DateTime data;
+  @override
+  State<_CardPalavraDia> createState() => _CardPalavraDiaState();
+}
+
+class _CardPalavraDiaState extends State<_CardPalavraDia> {
+  // Uma leitura só da Bíblia embutida (já adiantada na abertura
+  // do app); sem refazer o futuro a cada reconstrução do feed.
+  late final Future<Biblia> _biblia = Biblia.carregar();
+
+  _TomCardTopo get tom => widget.tom;
+  DateTime get data => widget.data;
+
+  Future<void> _abrirArte(BuildContext context, PalavraDia palavra) async {
+    if (emEspanhol) {
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => _ArtePalavraDiaScreen(palavra: palavra, tom: tom),
+        ),
+      );
+      return;
+    }
+    final biblia = await Biblia.carregar();
+    if (!context.mounted) return;
+    final versiculo = palavra.versiculoPt(biblia);
+    if (versiculo == null) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ArteVersiculosScreen(versiculos: [versiculo]),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final palavra = palavraDoDia(data);
+    return FutureBuilder<Biblia>(
+      future: _biblia,
+      builder: (context, snapshot) {
+        final biblia = snapshot.data;
+        final texto = biblia == null
+            ? (emEspanhol ? palavra.textoEs : '')
+            : palavra.textoEm(biblia, espanhol: emEspanhol) ?? '';
+        final referencia = biblia == null
+            ? (emEspanhol ? palavra.referenciaEs : '')
+            : palavra.referenciaEm(biblia, espanhol: emEspanhol) ?? '';
+        return _superficieTopo(
+          tom: tom,
+          rotuloSemantico:
+              '${textos.palavraDoDia} · $referencia · ${textos.arteCompartilhar}',
+          onTap: () => unawaited(_abrirArte(context, palavra)),
+          child: Stack(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 14, 20, 14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Padding(
+                      padding: EdgeInsets.zero,
+                      child: _textoQueEncolhe(
+                        textos.palavraDoDia.toUpperCase(),
+                        altura: 20,
+                        estilo: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 1.2,
+                          color: tom.corKicker,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    // Versículo inteiro, sem corte nem reticências:
+                    // versículo longo encolhe a fonte, não some.
+                    _textoQueEncolhe(
+                      texto.isEmpty ? '“…”' : '“$texto”',
+                      altura: 80,
+                      estilo: TextStyle(
+                        fontFamily: 'ShemaSerif',
+                        fontStyle: FontStyle.italic,
+                        fontSize: 20,
+                        height: 1.35,
+                        fontWeight: FontWeight.w700,
+                        color: tom.corTexto,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _textoQueEncolhe(
+                            referencia,
+                            altura: 24,
+                            estilo: TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w900,
+                              color: tom.corKicker,
+                            ),
+                          ),
+                        ),
+                        Icon(Icons.ios_share, size: 24, color: tom.corKicker),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerRight,
+                            child: Text(
+                              textos.arteCompartilhar,
+                              maxLines: 1,
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w800,
+                                color: tom.corTitulo,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Card de santo no topo: santo do dia ou santo seguido com um
+/// momento do perfil dele (gira por dia). Seguir/Seguindo
+/// persistente e Ver perfil abre a HistoriaSantoScreen.
+class _CardSantoFeed extends StatelessWidget {
+  const _CardSantoFeed({
+    required this.santo,
+    required this.tom,
+    required this.ehDoDia,
+    this.idSeguido,
+  });
+  final SantoInfo santo;
+  final _TomCardTopo tom;
+  final bool ehDoDia;
+
+  /// Id como está gravado em SantosSeguidos (pode ser uma forma
+  /// antiga do nome); seguir/deixar de seguir mexe neste id.
+  final String? idSeguido;
+
+  String get _id => idSeguido ?? santo.nome;
+
+  /// Momento/texto do card, sempre inteiro (nunca cortado):
+  /// seguido mostra um momento do perfil, girando por dia;
+  /// santo do dia mostra a frase ou um fato completo e curto.
+  ({String texto, String quando}) get _momento {
+    final completo = santoCompletoPorNome(santo.nome);
+    if (!ehDoDia && completo != null) {
+      final telas = [
+        for (final destaque in completo.destaques) ...destaque.telas,
+      ];
+      final candidatos = telas.isNotEmpty
+          ? [for (final tela in telas) (texto: tela.texto, quando: tela.quando)]
+          : [
+              for (final post in completo.posts)
+                (texto: post.texto, quando: post.quando),
+            ];
+      if (candidatos.isNotEmpty) {
+        final giro = indiceDiaPalavraDia(DateTime.now()) + santo.nome.hashCode;
+        return candidatos[giro.abs() % candidatos.length];
+      }
+    }
+    if (santo.frase.isNotEmpty) return (texto: santo.frase, quando: '');
+    final fatos = [...santo.fatos]
+      ..sort((a, b) => a.length.compareTo(b.length));
+    return (texto: fatos.firstOrNull ?? '', quando: '');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final completo = santoCompletoPorNome(santo.nome);
+    final imagem = (completo?.imagem.isNotEmpty ?? false)
+        ? completo!.imagem
+        : santo.imagem;
+    final momento = _momento;
+    final kicker = ehDoDia
+        ? textos.santoDoDia
+        : '${textos.voceSegue}'
+              '${momento.quando.isEmpty ? '' : ' · ${momento.quando}'}';
+    return AnimatedBuilder(
+      animation: SantosSeguidos.instancia,
+      builder: (context, _) {
+        final seguindo = SantosSeguidos.instancia.segue(_id);
+        return _superficieTopo(
+          tom: tom,
+          rotuloSemantico: '$kicker · ${santo.nome}',
+          onTap: () => _abrirPerfilSanto(context, santo.nome),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(18, 12, 18, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 52,
+                      height: 52,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: ShemaColors.dourado,
+                          width: 2.5,
+                        ),
+                        color: ShemaColors.superficieAlta,
+                      ),
+                      child: ClipOval(
+                        child: imagem.isNotEmpty
+                            ? _ImagemSanto(
+                                imagem,
+                                width: 52,
+                                height: 52,
+                                fit: BoxFit.cover,
+                                alignment: Alignment.topCenter,
+                              )
+                            : Icon(
+                                Icons.auto_stories,
+                                size: 28,
+                                color: tom.corKicker,
+                              ),
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _textoQueEncolhe(
+                            kicker.toUpperCase(),
+                            altura: 18,
+                            estilo: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: 1.1,
+                              color: tom.corKicker,
+                            ),
+                          ),
+                          const SizedBox(height: 3),
+                          _textoQueEncolhe(
+                            santo.nome,
+                            altura: 30,
+                            estilo: estiloTitulo(24, cor: tom.corTitulo),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                if (momento.texto.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  _textoQueEncolhe(
+                    momento.texto,
+                    altura: 64,
+                    estilo: TextStyle(
+                      fontSize: 16.5,
+                      height: 1.4,
+                      fontWeight: FontWeight.w600,
+                      color: tom.corTexto,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: BotaoPrincipal(
+                        texto: seguindo ? textos.seguindo : textos.seguir,
+                        icone: seguindo ? Icons.check : Icons.person_add_alt_1,
+                        cor: ShemaColors.vinho,
+                        altura: 46,
+                        selecionado: seguindo,
+                        onPressed: () =>
+                            unawaited(_alternarSeguir(context, _id)),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: BotaoPrincipal(
+                        texto: textos.verPerfil,
+                        icone: Icons.auto_stories,
+                        cor: ShemaColors.azul,
+                        altura: 48,
+                        onPressed: () => _abrirPerfilSanto(context, santo.nome),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Arte da Palavra do dia em espanhol: a mesma arte impasto da
+/// ArteVersiculosScreen (só textura, sem cena, texto inteiro),
+/// com o versículo e a referência em espanhol e a interface em
+/// espanhol — a tela existente é só em português.
+class _ArtePalavraDiaScreen extends StatefulWidget {
+  const _ArtePalavraDiaScreen({required this.palavra, required this.tom});
+  final PalavraDia palavra;
+  final _TomCardTopo tom;
+  @override
+  State<_ArtePalavraDiaScreen> createState() => _ArtePalavraDiaScreenState();
+}
+
+class _ArtePalavraDiaScreenState extends State<_ArtePalavraDiaScreen> {
+  final _chaveArte = GlobalKey();
+  FormatoArteVersiculo _formato = FormatoArteVersiculo.post;
+  bool _ocupado = false;
+  late _FundoArte _fundo = switch (widget.tom) {
+    _TomCardTopo.clara => _FundoArte.clara,
+    _TomCardTopo.azul => _FundoArte.azul,
+    _TomCardTopo.escura => _FundoArte.escura,
+  };
+
+  Versiculo get _versiculo => Versiculo(
+    widget.palavra.capitulo,
+    widget.palavra.numero,
+    widget.palavra.textoEs,
+    livroCodigo: widget.palavra.codigo,
+  );
+
+  String get _citacao =>
+      '${widget.palavra.textoEs} — ${widget.palavra.referenciaEs}';
+
+  Future<Uint8List?> _png() async {
+    final fronteira =
+        _chaveArte.currentContext?.findRenderObject() as RenderRepaintBoundary?;
+    if (fronteira == null) return null;
+    final imagem = await fronteira.toImage(pixelRatio: 2);
+    final dados = await imagem.toByteData(format: ui.ImageByteFormat.png);
+    return dados?.buffer.asUint8List();
+  }
+
+  Future<void> _partilhar() async {
+    if (_ocupado) return;
+    setState(() => _ocupado = true);
+    var ok = false;
+    try {
+      final png = await _png();
+      if (png != null) {
+        final dir = await getApplicationDocumentsDirectory();
+        final arquivo = File(
+          '${dir.path}/palabra_${DateTime.now().millisecondsSinceEpoch}.png',
+        );
+        await arquivo.writeAsBytes(png);
+        ok = await partilharImagemArte(arquivo.path, _citacao);
+      }
+    } catch (_) {
+      ok = false;
+    }
+    if (mounted) {
+      setState(() => _ocupado = false);
+      if (!ok) _avisar(context, 'No se pudo abrir para compartir.');
+    }
+  }
+
+  Future<void> _salvar() async {
+    if (_ocupado) return;
+    setState(() => _ocupado = true);
+    final png = await _png();
+    final ok =
+        png != null &&
+        await salvarImagemArte(png, 'palabra-${_formato.name}.png');
+    if (mounted) {
+      setState(() => _ocupado = false);
+      _avisar(
+        context,
+        ok ? 'Arte guardada en la galería.' : 'No se pudo guardar el arte.',
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: FundoShema(
+        seguroTopo: false,
+        child: RolagemFlutuante(
+          margem: 20,
+          folgaTopoInicial: 90,
+          folgaBaseInicial: 110,
+          topo: Cabecalho(
+            titulo: textos.arteCompartilhar,
+            centro: _TituloTinta(
+              textos.arteCompartilhar,
+              tamanho: 24,
+              largura: 230,
+            ),
+          ),
+          builder: (context, folgaTopo, folgaBase) => SingleChildScrollView(
+            padding: EdgeInsets.fromLTRB(20, folgaTopo, 20, folgaBase),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: RepaintBoundary(
+                      key: _chaveArte,
+                      child: _ArteVersiculo(
+                        versiculos: [_versiculo],
+                        referencia: widget.palavra.referenciaEs,
+                        formato: _formato,
+                        fundo: _fundo,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 18),
+                Row(
+                  children: [
+                    for (final formato in FormatoArteVersiculo.values) ...[
+                      if (formato != FormatoArteVersiculo.values.first)
+                        const SizedBox(width: 10),
+                      Expanded(
+                        child: BotaoPrincipal(
+                          texto: switch (formato) {
+                            FormatoArteVersiculo.post => 'Post',
+                            FormatoArteVersiculo.story => 'Story',
+                            FormatoArteVersiculo.quadrado => 'Cuadrado',
+                          },
+                          icone: switch (formato) {
+                            FormatoArteVersiculo.post => Icons.crop_portrait,
+                            FormatoArteVersiculo.story => Icons.phone_iphone,
+                            FormatoArteVersiculo.quadrado => Icons.crop_square,
+                          },
+                          cor: ShemaColors.azul,
+                          altura: 52,
+                          selecionado: formato == _formato,
+                          onPressed: () => setState(() => _formato = formato),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+                const SizedBox(height: 14),
+                SizedBox(
+                  height: 84,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: _FundoArte.values.length,
+                    separatorBuilder: (_, _) => const SizedBox(width: 10),
+                    itemBuilder: (context, i) {
+                      final fundo = _FundoArte.values[i];
+                      final escolhido = fundo == _fundo;
+                      return GestureDetector(
+                        onTap: () => setState(() => _fundo = fundo),
+                        child: Container(
+                          width: 67,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                              color: escolhido
+                                  ? ShemaColors.dourado
+                                  : Colors.transparent,
+                              width: 3,
+                            ),
+                          ),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(11),
+                            child: Image.asset(fundo.asset, fit: BoxFit.cover),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+                const SizedBox(height: 14),
+                BotaoPrincipal(
+                  texto: textos.arteCompartilhar,
+                  icone: Icons.ios_share,
+                  altura: 58,
+                  cor: ShemaColors.azulBarra,
+                  onPressed: _ocupado ? null : () => unawaited(_partilhar()),
+                ),
+                const SizedBox(height: 10),
+                BotaoPrincipal(
+                  texto: 'Guardar en la galería',
+                  icone: Icons.download,
+                  altura: 54,
+                  cor: ShemaColors.dourado,
+                  onPressed: _ocupado ? null : () => unawaited(_salvar()),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Voz TTS do aparelho pelo canal nativo existente
+/// (br.com.dabarcatolico.dabar/voz), adaptada ao contrato do
+/// ControladorAudioLeitura.
+///
+/// Limitação honesta do canal: ele só tem `falar` (enfileira e
+/// responde na hora) e `parar` — não avisa o fim da fala nem
+/// pausa de verdade. Por isso o fim de cada trecho é estimado
+/// pelo tamanho do texto (ritmo de leitura), e pausar para a
+/// voz e retomar relê o trecho a partir da palavra estimada
+/// onde a pausa caiu. Se o aparelho recusar a voz (resposta
+/// falsa ou canal ausente), `falar` lança e o controlador põe
+/// a leitura em estado de erro, mostrado na tela.
+class _VozNativaConteudo implements VozAudioLeitura {
+  static const _canal = MethodChannel('br.com.dabarcatolico.dabar/voz');
+
+  int _geracao = 0;
+  Completer<void>? _fimTrecho;
+  Timer? _temporizador;
+  DateTime? _inicioFala;
+  Duration _duracaoEstimada = Duration.zero;
+  String _restante = '';
+  IdiomaLeitura _idioma = IdiomaLeitura.portugues;
+  bool _pausado = false;
+
+  /// Ritmo estimado da voz do aparelho: ~12 caracteres por
+  /// segundo no ritmo pedido abaixo, com respiro no fim.
+  Duration _estimar(String texto) =>
+      Duration(milliseconds: 450 + (texto.length * 1000 ~/ 12));
+
+  Future<void> _falarNativo(String texto, IdiomaLeitura idioma) async {
+    final ok = await _canal.invokeMethod<bool>('falar', {
+      'texto': texto,
+      'idioma': idioma == IdiomaLeitura.espanol ? 'es-ES' : 'pt-BR',
+      'voz': '',
+      'tom': 0.92,
+      'ritmo': 0.92,
+    });
+    if (ok != true) {
+      throw StateError('Voz do aparelho indisponível.');
+    }
+  }
+
+  void _agendarFim(int geracao) {
+    _temporizador?.cancel();
+    _inicioFala = DateTime.now();
+    _duracaoEstimada = _estimar(_restante);
+    _temporizador = Timer(_duracaoEstimada, () {
+      if (geracao != _geracao) return;
+      final fim = _fimTrecho;
+      _fimTrecho = null;
+      _restante = '';
+      fim?.complete();
+    });
+  }
+
+  @override
+  Future<void> falar(String texto, {required IdiomaLeitura idioma}) async {
+    final geracao = ++_geracao;
+    _pausado = false;
+    _idioma = idioma;
+    _restante = texto;
+    _inicioFala = null;
+    _duracaoEstimada = Duration.zero;
+    _fimTrecho = Completer<void>();
+    await _falarNativo(texto, idioma);
+    if (geracao != _geracao) return;
+    _agendarFim(geracao);
+    await _fimTrecho!.future;
+  }
+
+  @override
+  Future<void> pausar() async {
+    if (_pausado || _fimTrecho == null) return;
+    _pausado = true;
+    _temporizador?.cancel();
+    // Onde a pausa caiu, pela fração estimada já falada; a
+    // retomada relê da próxima palavra inteira.
+    final inicio = _inicioFala;
+    if (inicio != null && _duracaoEstimada.inMilliseconds > 0) {
+      final fracao =
+          (DateTime.now().difference(inicio).inMilliseconds /
+                  _duracaoEstimada.inMilliseconds)
+              .clamp(0.0, 1.0);
+      var corte = (_restante.length * fracao).floor();
+      while (corte < _restante.length && _restante[corte] != ' ') {
+        corte++;
+      }
+      _restante = _restante.substring(corte).trimLeft();
+    }
+    try {
+      await _canal.invokeMethod<bool>('parar');
+    } catch (_) {
+      // Pausar nunca quebra a leitura.
+    }
+  }
+
+  @override
+  Future<void> retomar() async {
+    if (!_pausado) return;
+    _pausado = false;
+    if (_restante.isEmpty) {
+      final fim = _fimTrecho;
+      _fimTrecho = null;
+      fim?.complete();
+      return;
+    }
+    final geracao = _geracao;
+    await _falarNativo(_restante, _idioma);
+    if (geracao != _geracao || _pausado) return;
+    _agendarFim(geracao);
+  }
+
+  @override
+  Future<void> parar() async {
+    _geracao++;
+    _pausado = false;
+    _temporizador?.cancel();
+    _restante = '';
+    final fim = _fimTrecho;
+    _fimTrecho = null;
+    fim?.complete();
+    try {
+      await _canal.invokeMethod<bool>('parar');
+    } catch (_) {
+      // Parar nunca quebra quem chamou.
+    }
   }
 }

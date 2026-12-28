@@ -180,7 +180,9 @@ GestoSecreto? reconhecerFormaPura(List<Offset> pontos) {
     // Círculo antes do triângulo: círculo tremido com quinas
     // do dedo continua círculo pelo desvio radial baixo.
     final aspecto = largura / altura;
-    if (aspecto > .72 && aspecto < 1.38) {
+    // Coração (largo, desvio radial maior) NÃO é
+      // círculo: não reconhece e apaga (Cainã, 2026-12-28).
+      if (aspecto > .78 && aspecto < 1.25) {
       var soma = 0.0, soma2 = 0.0;
       for (final q in pontos) {
         final r = (q - centro).distance;
@@ -191,7 +193,7 @@ GestoSecreto? reconhecerFormaPura(List<Offset> pontos) {
       final desvio = math.sqrt(
         math.max(0, soma2 / pontos.length - media * media),
       );
-      if (media > 0 && desvio / media < .16) return GestoSecreto.circulo;
+      if (media > 0 && desvio / media < .13) return GestoSecreto.circulo;
     }
     // Peixe: lente larga com as duas pontas, não qualquer
     // forma larga (triângulo largo continua triângulo).
@@ -225,11 +227,36 @@ GestoSecreto? reconhecerFormaPura(List<Offset> pontos) {
   return null;
 }
 
-/// Escuta o toque duplo por cima de qualquer página sem
-/// roubar gesto nenhum (só observa): dois toques rápidos e
-/// perto um do outro chamam [aoToqueDuplo], que abre a tela
-/// vermelha dos gestos secretos. Rolagem e arrastar não
-/// contam como toque.
+/// Zonas onde o toque duplo tem outro dono (post do feed:
+/// duplo toque curte). Fora delas, o toque duplo continua
+/// abrindo a tela vermelha secreta (Cainã, 2026-12-28).
+class ZonasSemToqueSecreto {
+  static final _chaves = <GlobalKey>{};
+  static void registrar(GlobalKey chave) => _chaves.add(chave);
+  static void remover(GlobalKey chave) => _chaves.remove(chave);
+  static bool contem(Offset ponto) {
+    for (final chave in _chaves) {
+      final caixa = chave.currentContext?.findRenderObject();
+      if (caixa is RenderBox && caixa.hasSize && caixa.attached) {
+        final origem = caixa.localToGlobal(Offset.zero);
+        if ((origem & caixa.size).contains(ponto)) return true;
+      }
+    }
+    return false;
+  }
+}
+
+/// Escuta o toque duplo por cima de qualquer página
+/// (Cainã, 2026-12-28): o clique simples de baixo ESPERA
+/// o delayzinho do reconhecimento — se vier o segundo
+/// toque, abre a tela vermelha secreta sem a página de
+/// baixo ter trocado/clicado em nada antes (ex.: na
+/// Liturgia, o primeiro toque não entra na leitura).
+/// Se não vier, o clique simples acontece normalmente,
+/// só um fio depois. É o comportamento da arena de
+/// gestos do Flutter com onTap+onDoubleTap por cima:
+/// o toque de baixo só vence quando o duplo expira.
+/// Rolagem e arrastar vencem os dois e não contam.
 class ToqueDuploSecretoDetector extends StatefulWidget {
   const ToqueDuploSecretoDetector({
     super.key,
@@ -245,65 +272,25 @@ class ToqueDuploSecretoDetector extends StatefulWidget {
 }
 
 class _ToqueDuploSecretoDetectorState extends State<ToqueDuploSecretoDetector> {
-  int? _ponteiro;
-  Offset? _desceuEm;
-  Duration? _desceuQuando;
-  Offset? _ultimoToqueEm;
-  Duration? _ultimoToqueQuando;
-
-  void _desceu(PointerDownEvent e) {
-    if (_ponteiro != null) return;
-    _ponteiro = e.pointer;
-    _desceuEm = e.position;
-    _desceuQuando = e.timeStamp;
-  }
-
-  void _subiu(PointerUpEvent e) {
-    if (e.pointer != _ponteiro) return;
-    _ponteiro = null;
-    final desceuEm = _desceuEm;
-    final desceuQuando = _desceuQuando;
-    _desceuEm = null;
-    _desceuQuando = null;
-    if (desceuEm == null || desceuQuando == null) return;
-    final agora = e.timeStamp;
-    // Toque de verdade: rápido e quase sem sair do lugar.
-    if (agora - desceuQuando > const Duration(milliseconds: 300) ||
-        (e.position - desceuEm).distance > 24) {
-      _ultimoToqueEm = null;
-      _ultimoToqueQuando = null;
-      return;
-    }
-    final ultimoEm = _ultimoToqueEm;
-    final ultimoQuando = _ultimoToqueQuando;
-    if (ultimoEm != null &&
-        ultimoQuando != null &&
-        agora - ultimoQuando <= const Duration(milliseconds: 280) &&
-        (e.position - ultimoEm).distance <= 56) {
-      _ultimoToqueEm = null;
-      _ultimoToqueQuando = null;
-      widget.aoToqueDuplo();
-      return;
-    }
-    _ultimoToqueEm = e.position;
-    _ultimoToqueQuando = agora;
-  }
-
-  void _cancelou(PointerCancelEvent e) {
-    if (e.pointer == _ponteiro) {
-      _ponteiro = null;
-      _desceuEm = null;
-      _desceuQuando = null;
-    }
-  }
+  Offset? _posicaoDuplo;
 
   @override
   Widget build(BuildContext context) {
-    return Listener(
+    return GestureDetector(
       behavior: HitTestBehavior.translucent,
-      onPointerDown: _desceu,
-      onPointerUp: _subiu,
-      onPointerCancel: _cancelou,
+      // onTap vazio é o que segura o clique de baixo até
+      // saber se é duplo; sem ele, o primeiro toque
+      // disparava na página antes da tela vermelha.
+      onTap: () {},
+      onDoubleTapDown: (d) => _posicaoDuplo = d.globalPosition,
+      onDoubleTap: () {
+        final posicao = _posicaoDuplo;
+        _posicaoDuplo = null;
+        // Duplo toque dentro de post do feed é curtida,
+        // não segredo.
+        if (posicao != null && ZonasSemToqueSecreto.contem(posicao)) return;
+        widget.aoToqueDuplo();
+      },
       child: widget.child,
     );
   }
@@ -315,7 +302,7 @@ class _ToqueDuploSecretoDetectorState extends State<ToqueDuploSecretoDetector> {
 /// marcada, sem nada escrito e sem botão. O dedo vira
 /// pincel: onde ele passa, a textura do fundo continua a
 /// mesma, só muda a cor para dourado. Ao soltar o dedo,
-/// espera um pouco (1,6 s) para
+/// espera um pouco (~1,5 s) para
 /// terminar de registrar o movimento; se o desenho for o
 /// sinal da cruz, devolve [GestoSecreto.cruz] e quem chamou
 /// abre a capela. Gesto não reconhecido apaga devagar, para
@@ -410,8 +397,13 @@ class _TelaGestosSecretosState extends State<TelaGestosSecretos> {
     _agendarReconhecimento(gesto, forma, comprimento);
   }
 
-  // Soltou o dedo: espera 1,6 s para terminar de registrar
-  // o movimento antes de reconhecer/apagar.
+  // Soltou o dedo: espera ~1,5 s para ver se continua
+  // desenhando (Cainã, 2026-12-28). Continuou, a espera
+  // recomeça. Não continuou: gesto reconhecido abre a
+  // tela; não reconhecido APAGA o desenho e volta à
+  // vermelha limpa — nunca acumula risco sobre risco.
+  // Vale para qualquer desenho, inclusive um traço só
+  // (ex.: coração, ou o vertical da cruz sem o braço).
   void _agendarReconhecimento(
     GestoSecreto? gesto,
     GestoSecreto? forma,
@@ -419,7 +411,7 @@ class _TelaGestosSecretosState extends State<TelaGestosSecretos> {
   ) {
     _espera?.cancel();
     final geracao = ++_geracaoApagar;
-    _espera = Timer(const Duration(milliseconds: 1600), () {
+    _espera = Timer(const Duration(milliseconds: 1500), () {
       if (!mounted) return;
       // Toque curto reagendou sem gesto: reavalia os traços.
       final gestoFinal = gesto ?? _ultimoGesto;
@@ -432,21 +424,22 @@ class _TelaGestosSecretosState extends State<TelaGestosSecretos> {
         } else {
           Navigator.of(context).pop(gestoFinal);
         }
-      } else if (_tracos.length >= 2 ||
-          forma == null && _tracos.length == 1 && comprimento > 260) {
-        // Desenho terminado e não reconhecido: apaga devagar.
-        // Geração nova (desenhou de novo) cancela o apagar.
-        setState(() => _opacidade = 0);
-        Future<void>.delayed(const Duration(milliseconds: 700), () {
-          if (!mounted || geracao != _geracaoApagar) return;
-          setState(() {
-            _tracos.clear();
-            _opacidade = 1;
-          });
-        });
+        return;
       }
-      // Um traço só: fica esperando o próximo (ex.: o braço
-      // horizontal da cruz) sem apagar.
+      // Não reconhecido: apaga devagar e limpa tudo,
+      // inclusive o reconhecedor, para o próximo gesto
+      // começar do zero. Geração nova (desenhou de novo
+      // durante o apagar) cancela a limpeza.
+      setState(() => _opacidade = 0);
+      Future<void>.delayed(const Duration(milliseconds: 700), () {
+        if (!mounted || geracao != _geracaoApagar) return;
+        _reconhecedor.reiniciar();
+        _ultimoGesto = null;
+        setState(() {
+          _tracos.clear();
+          _opacidade = 1;
+        });
+      });
     });
   }
 

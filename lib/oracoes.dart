@@ -1,20 +1,36 @@
 /// Orações tradicionais e terço guiado do Dabar.
 ///
-/// Textos de fórmulas antigas de domínio público, em português e
-/// latim. A grafia latina segue a forma litúrgica sem acentos de
-/// pronúncia. Nenhuma tradução editorial moderna é copiada.
+/// Textos de fórmulas antigas de domínio público, em português,
+/// espanhol e latim. A grafia latina segue a forma litúrgica sem
+/// acentos de pronúncia. Nenhuma tradução editorial moderna é
+/// copiada. Os textos em espanhol moram em oracoes_es.dart.
 library;
 
-enum IdiomaOracao { portugues, latim }
+import 'idioma.dart';
+import 'oracoes_es.dart';
+
+enum IdiomaOracao { portugues, espanol, latim }
+
+/// Idioma de oração que acompanha o idioma do app: interface em
+/// espanhol reza em espanhol (ou latim), nunca em português.
+IdiomaOracao get idiomaOracaoDoApp =>
+    emEspanhol ? IdiomaOracao.espanol : IdiomaOracao.portugues;
 
 extension IdiomaOracaoTexto on IdiomaOracao {
   String get rotulo => switch (this) {
     IdiomaOracao.portugues => 'Português',
+    IdiomaOracao.espanol => 'Español',
     IdiomaOracao.latim => 'Latim',
   };
 
+  /// Rótulo do latim no idioma da interface: quem reza em
+  /// espanhol vê "Latín", nunca "Latim".
+  String rotuloNoIdioma({required bool interfaceEspanhol}) =>
+      this == IdiomaOracao.latim && interfaceEspanhol ? 'Latín' : rotulo;
+
   String get codigoVoz => switch (this) {
     IdiomaOracao.portugues => 'pt-BR',
+    IdiomaOracao.espanol => 'es',
     IdiomaOracao.latim => 'la',
   };
 }
@@ -38,11 +54,17 @@ class Oracao {
   /// Chave do desenho vetorial próprio da oração.
   final String simbolo;
 
-  String tituloEm(IdiomaOracao idioma) =>
-      idioma == IdiomaOracao.latim ? tituloLatim : titulo;
+  String tituloEm(IdiomaOracao idioma) => switch (idioma) {
+    IdiomaOracao.latim => tituloLatim,
+    IdiomaOracao.espanol => oracoesEspanhol[id]?.$1 ?? titulo,
+    IdiomaOracao.portugues => titulo,
+  };
 
-  String textoEm(IdiomaOracao idioma) =>
-      idioma == IdiomaOracao.latim ? latim : portugues;
+  String textoEm(IdiomaOracao idioma) => switch (idioma) {
+    IdiomaOracao.latim => latim,
+    IdiomaOracao.espanol => oracoesEspanhol[id]?.$2 ?? portugues,
+    IdiomaOracao.portugues => portugues,
+  };
 }
 
 const oracaoSinalDaCruz = Oracao(
@@ -672,8 +694,16 @@ extension ConjuntoMisteriosTexto on ConjuntoMisterios {
     ConjuntoMisterios.gloriosos => 'Quarta e domingo',
   };
 
-  String tituloEm(IdiomaOracao idioma) =>
-      idioma == IdiomaOracao.latim ? tituloLatim : titulo;
+  String tituloEm(IdiomaOracao idioma) => switch (idioma) {
+    IdiomaOracao.latim => tituloLatim,
+    IdiomaOracao.espanol => conjuntosEspanhol[id]?.$1 ?? titulo,
+    IdiomaOracao.portugues => titulo,
+  };
+
+  String diasEm(IdiomaOracao idioma) => switch (idioma) {
+    IdiomaOracao.espanol => conjuntosEspanhol[id]?.$2 ?? dias,
+    _ => dias,
+  };
 }
 
 ConjuntoMisterios conjuntoMisteriosPorId(String? id) =>
@@ -722,17 +752,29 @@ class Misterio {
   final String explicacao;
   final String explicacaoLatim;
 
-  String tituloEm(IdiomaOracao idioma) =>
-      idioma == IdiomaOracao.latim ? tituloLatim : titulo;
+  String tituloEm(IdiomaOracao idioma) => switch (idioma) {
+    IdiomaOracao.latim => tituloLatim,
+    IdiomaOracao.espanol => misteriosEspanhol[tituloLatim]?.$1 ?? titulo,
+    IdiomaOracao.portugues => titulo,
+  };
 
-  String frutoEm(IdiomaOracao idioma) =>
-      idioma == IdiomaOracao.latim ? frutoLatim : fruto;
+  String frutoEm(IdiomaOracao idioma) => switch (idioma) {
+    IdiomaOracao.latim => frutoLatim,
+    IdiomaOracao.espanol => misteriosEspanhol[tituloLatim]?.$2 ?? fruto,
+    IdiomaOracao.portugues => fruto,
+  };
 
-  String leituraEm(IdiomaOracao idioma) =>
-      idioma == IdiomaOracao.latim ? leituraLatim : leitura;
+  String leituraEm(IdiomaOracao idioma) => switch (idioma) {
+    IdiomaOracao.latim => leituraLatim,
+    IdiomaOracao.espanol => misteriosEspanhol[tituloLatim]?.$3 ?? leitura,
+    IdiomaOracao.portugues => leitura,
+  };
 
-  String explicacaoEm(IdiomaOracao idioma) =>
-      idioma == IdiomaOracao.latim ? explicacaoLatim : explicacao;
+  String explicacaoEm(IdiomaOracao idioma) => switch (idioma) {
+    IdiomaOracao.latim => explicacaoLatim,
+    IdiomaOracao.espanol => misteriosEspanhol[tituloLatim]?.$4 ?? explicacao,
+    IdiomaOracao.portugues => explicacao,
+  };
 }
 
 const misteriosDoTerco = <ConjuntoMisterios, List<Misterio>>{
@@ -1012,6 +1054,8 @@ class PassoTerco {
     required this.tituloLatim,
     required this.texto,
     required this.textoLatim,
+    this.tituloEspanol,
+    this.textoEspanol,
     this.dezena,
     this.conta,
     this.misterio,
@@ -1024,6 +1068,11 @@ class PassoTerco {
   final String texto;
   final String textoLatim;
 
+  /// Espanhol do passo; nulo só em texto da pessoa (intenções),
+  /// que fica como ela escreveu em qualquer idioma.
+  final String? tituloEspanol;
+  final String? textoEspanol;
+
   /// 1..5 nas dezenas; nulo na abertura e no encerramento.
   final int? dezena;
 
@@ -1034,11 +1083,17 @@ class PassoTerco {
   /// Oração gravada correspondente, quando o passo é uma oração.
   final String? oracaoId;
 
-  String tituloEm(IdiomaOracao idioma) =>
-      idioma == IdiomaOracao.latim ? tituloLatim : titulo;
+  String tituloEm(IdiomaOracao idioma) => switch (idioma) {
+    IdiomaOracao.latim => tituloLatim,
+    IdiomaOracao.espanol => tituloEspanol ?? titulo,
+    IdiomaOracao.portugues => titulo,
+  };
 
-  String textoEm(IdiomaOracao idioma) =>
-      idioma == IdiomaOracao.latim ? textoLatim : texto;
+  String textoEm(IdiomaOracao idioma) => switch (idioma) {
+    IdiomaOracao.latim => textoLatim,
+    IdiomaOracao.espanol => textoEspanol ?? texto,
+    IdiomaOracao.portugues => texto,
+  };
 
   bool get ehContaGrande =>
       tipo == TipoPassoTerco.credo ||
@@ -1055,12 +1110,15 @@ PassoTerco _passoOracao(
   Misterio? misterio,
   String? titulo,
   String? tituloLatim,
+  String? tituloEspanol,
 }) => PassoTerco(
   tipo: tipo,
   titulo: titulo ?? oracao.titulo,
   tituloLatim: tituloLatim ?? oracao.tituloLatim,
+  tituloEspanol: tituloEspanol ?? oracao.tituloEm(IdiomaOracao.espanol),
   texto: oracao.portugues,
   textoLatim: oracao.latim,
+  textoEspanol: oracao.textoEm(IdiomaOracao.espanol),
   dezena: dezena,
   conta: conta,
   misterio: misterio,
@@ -1071,6 +1129,8 @@ PassoTerco _passoOhMeuJesus({int? dezena, Misterio? misterio}) => PassoTerco(
   tipo: TipoPassoTerco.ohMeuJesus,
   titulo: 'Ó meu Jesus',
   tituloLatim: 'O mi Iesu',
+  tituloEspanol: 'Oh Jesús mío',
+  textoEspanol: textoOhMeuJesusTercoEspanhol,
   // Texto inteiro, com o Abençoai Santo Padre: gravação própria
   // do terço, no mesmo narrador do perfil.
   texto: textoOhMeuJesusTerco,
@@ -1084,8 +1144,10 @@ PassoTerco _passoImaculada({int? dezena, Misterio? misterio}) => PassoTerco(
   tipo: TipoPassoTerco.imaculada,
   titulo: oracaoImaculada.titulo,
   tituloLatim: oracaoImaculada.tituloLatim,
+  tituloEspanol: oracaoImaculada.tituloEm(IdiomaOracao.espanol),
   texto: oracaoImaculada.portugues,
   textoLatim: oracaoImaculada.latim,
+  textoEspanol: oracaoImaculada.textoEm(IdiomaOracao.espanol),
   oracaoId: oracaoImaculada.id,
   dezena: dezena,
   misterio: misterio,
@@ -1112,6 +1174,14 @@ List<PassoTerco> passosDoTerco(
       tipo: TipoPassoTerco.oferecimento,
       titulo: 'Oferecimento',
       tituloLatim: 'Oblatio',
+      tituloEspanol: 'Ofrecimiento',
+      textoEspanol:
+          'Divino Jesús, te ofrezco este rosario que voy a rezar, '
+          'meditando en los misterios de nuestra redención. Concédeme, '
+          'por intercesión de la Virgen María, Madre de Dios y Madre '
+          'nuestra, las virtudes que me son necesarias para rezarlo '
+          'bien y la gracia de ganar las indulgencias de esta santa '
+          'devoción.',
       oracaoId: 'oferecimento',
       texto:
           'Divino Jesus, eu vos ofereço este terço que vou rezar, '
@@ -1131,9 +1201,9 @@ List<PassoTerco> passosDoTerco(
   ];
 
   const virtudes = [
-    ('Ave Maria · Fé', 'Ave Maria · Fides'),
-    ('Ave Maria · Esperança', 'Ave Maria · Spes'),
-    ('Ave Maria · Caridade', 'Ave Maria · Caritas'),
+    ('Ave Maria · Fé', 'Ave Maria · Fides', 'Ave María · Fe'),
+    ('Ave Maria · Esperança', 'Ave Maria · Spes', 'Ave María · Esperanza'),
+    ('Ave Maria · Caridade', 'Ave Maria · Caritas', 'Ave María · Caridad'),
   ];
   // Invocações do Angelus antes de cada uma das três Ave Marias,
   // como na versão mais recente do Rede Católica (consulta).
@@ -1141,14 +1211,17 @@ List<PassoTerco> passosDoTerco(
     (
       'O anjo anunciou a Maria e ela concebeu do Espírito Santo.',
       'Angelus Domini nuntiavit Mariae, et concepit de Spiritu Sancto.',
+      'El ángel anunció a María y concibió por obra del Espíritu Santo.',
     ),
     (
       'Eis aqui a escrava do Senhor. Faça-se em mim segundo a vossa palavra.',
       'Ecce ancilla Domini; fiat mihi secundum verbum tuum.',
+      'He aquí la esclava del Señor. Hágase en mí según tu palabra.',
     ),
     (
       'E o Verbo divino se fez carne e habitou entre nós.',
       'Et Verbum caro factum est, et habitavit in nobis.',
+      'Y el Verbo divino se hizo carne y habitó entre nosotros.',
     ),
   ];
   for (var i = 0; i < 3; i++) {
@@ -1157,8 +1230,12 @@ List<PassoTerco> passosDoTerco(
         tipo: TipoPassoTerco.aveMaria,
         titulo: virtudes[i].$1,
         tituloLatim: virtudes[i].$2,
+        tituloEspanol: virtudes[i].$3,
         texto: '${invocacoes[i].$1}\n\n${oracaoAveMaria.portugues}',
         textoLatim: '${invocacoes[i].$2}\n\n${oracaoAveMaria.latim}',
+        textoEspanol:
+            '${invocacoes[i].$3}\n\n'
+            '${oracaoAveMaria.textoEm(IdiomaOracao.espanol)}',
         oracaoId: 'angelus-${i + 1}',
         conta: i + 1,
       ),
@@ -1177,6 +1254,12 @@ List<PassoTerco> passosDoTerco(
         tipo: TipoPassoTerco.misterio,
         titulo: '$dezenaº mistério',
         tituloLatim: 'Mysterium $dezena',
+        tituloEspanol: '$dezena.º misterio',
+        textoEspanol:
+            '${misterio.tituloEm(IdiomaOracao.espanol)}. '
+            '${misterio.explicacaoEm(IdiomaOracao.espanol)} '
+            'Fruto del misterio: '
+            '${misterio.frutoEm(IdiomaOracao.espanol)}.',
         // A voz lê o mistério como ele aparece na tela: título,
         // reflexão e fruto. A leitura não entra no terço — ela
         // abre completa no modal, pelo botão da tela do mistério.
@@ -1199,6 +1282,7 @@ List<PassoTerco> passosDoTerco(
             tipo: TipoPassoTerco.intencoes,
             titulo: 'Intenções',
             tituloLatim: 'Intentiones',
+            tituloEspanol: 'Intenciones',
             texto: lista.join('\n'),
             // Intenção é anotação dele: fica como ele escreveu,
             // também no latim.
@@ -1234,6 +1318,7 @@ List<PassoTerco> passosDoTerco(
           misterio: misterio,
           titulo: 'Ave Maria · $conta de 10',
           tituloLatim: 'Ave Maria · $conta ex 10',
+          tituloEspanol: 'Ave María · $conta de 10',
         ),
       );
     }
@@ -1254,6 +1339,13 @@ List<PassoTerco> passosDoTerco(
       tipo: TipoPassoTerco.agradecimento,
       titulo: 'Agradecimento',
       tituloLatim: 'Gratiarum actio',
+      tituloEspanol: 'Acción de gracias',
+      textoEspanol:
+          'Infinitas gracias te damos, Soberana Reina, por los '
+          'beneficios que cada día recibimos de tus manos liberales. '
+          'Dígnate, ahora y para siempre, tomarnos bajo tu poderoso '
+          'amparo y, para obligarte más, te saludamos con una Salve '
+          'Regina.',
       oracaoId: 'infinitas-gracas',
       texto:
           'Infinitas graças vos damos, Soberana Rainha, pelos '
@@ -1272,8 +1364,10 @@ List<PassoTerco> passosDoTerco(
       tipo: TipoPassoTerco.providencia,
       titulo: oracaoProvidencia.titulo,
       tituloLatim: oracaoProvidencia.tituloLatim,
+      tituloEspanol: oracaoProvidencia.tituloEm(IdiomaOracao.espanol),
       texto: oracaoProvidencia.portugues,
       textoLatim: oracaoProvidencia.latim,
+      textoEspanol: oracaoProvidencia.textoEm(IdiomaOracao.espanol),
       oracaoId: oracaoProvidencia.id,
     ),
     _passoOracao(
@@ -1281,6 +1375,7 @@ List<PassoTerco> passosDoTerco(
       TipoPassoTerco.conclusao,
       titulo: 'Sinal da cruz',
       tituloLatim: 'Signum Crucis',
+      tituloEspanol: 'Señal de la cruz',
     ),
   ]);
   return passos;

@@ -1,6 +1,6 @@
-/// Notificações do Dabar, por tipos: Orações (rotina do dia),
-/// Liturgia/// volta pela ponte — Cainã, 2026-12-22) e Atualização (aviso
-/// de versão nova disponível — Cainã, 2026-12-23).
+/// Notificações do Verbum Logos Dabar, por tipos: Orações
+/// (rotina do dia), Liturgia (a da manhã) e Atualização (aviso
+/// de versão nova disponível).
 ///
 /// Rotina de orações recomendada (Cainã, 2026-12-22): guia ao
 /// longo do dia com horários tradicionais — Angelus às 06:00,
@@ -8,23 +8,44 @@
 /// Misericórdia às 15:00 — sem ser Liturgia das Horas. Só o
 /// Angelus do meio-dia nasce ligado, como ele pediu; o resto do
 /// plano vem marcado como recomendado, desligado, para ele ligar
-/// o que quiser. Liturgia do dia (07:00) já nascia ligada.
+/// o que quiser.
+///
+/// Liturgia da manhã: nasce ligada às 07:00, com horário
+/// configurável nas Configurações. O corpo traz a celebração do
+/// dia, a referência do Evangelho, o santo do dia (sem repetir
+/// quando a celebração já é ele) e a palavra do dia — em
+/// português, o primeiro versículo do Evangelho, lido da
+/// Bíblia embutida; em espanhol, a palavra sorteada de
+/// `palavra_dia.dart`, que já nasce em espanhol. Expandido
+/// (BigText), o aviso mostra o corpo inteiro.
 ///
 /// Sem servidor: agenda os próximos 30 dias no próprio aparelho
 /// (o corpo da Liturgia e o Angelus/Regina Caeli mudam com o dia)
 /// e reagenda a cada abertura do app, então a fila nunca acaba.
 /// Agendamento inexato de propósito, como nos avisos de
-/// celebração. Tocando no aviso, abre direto a oração.
+/// celebração. Tocando no aviso, abre direto o destino dele.
+///
+/// Idioma: títulos e rótulos seguem o idioma do app (PT/ES). O
+/// dado da Liturgia — celebração, santo, versículo — continua em
+/// português, porque é assim que ele existe no app; nada aqui
+/// finge tradução dele.
+///
+/// O plugin é o compartilhado de `avisos.dart`
+/// ([PluginNotificacoes]): inicialização única para celebrações,
+/// rotina, Liturgia e atualização, com um só toque despachado
+/// para o destino certo.
 library;
 
-import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:timezone/data/latest_all.dart' as tz_dados;
 import 'package:timezone/timezone.dart' as tz;
 
+import 'avisos.dart';
+import 'biblia.dart';
+import 'idioma.dart';
 import 'liturgia.dart';
+import 'palavra_dia.dart';
 import 'theme.dart';
 
 /// Tipos agendáveis. Os três primeiros já existiam — a ordem não
@@ -52,6 +73,21 @@ extension TipoNotificacaoRotina on TipoNotificacao {
     TipoNotificacao.misericordia => 'Hora da Misericórdia',
     TipoNotificacao.angelusTarde => 'Angelus da tarde',
   };
+
+  /// Nombre en la rutina del día.
+  String get nomeEs => switch (this) {
+    TipoNotificacao.liturgia => 'Liturgia del día',
+    TipoNotificacao.terco => 'Rosario',
+    TipoNotificacao.exame => 'Examen de la noche',
+    TipoNotificacao.oferecimento => 'Ofrecimiento del día',
+    TipoNotificacao.angelusManha => 'Ángelus de la mañana',
+    TipoNotificacao.angelusMeioDia => 'Ángelus',
+    TipoNotificacao.misericordia => 'Hora de la Misericordia',
+    TipoNotificacao.angelusTarde => 'Ángelus de la tarde',
+  };
+
+  /// Nome no idioma do app.
+  String get nomeAtual => emEspanhol ? nomeEs : nome;
 
   /// Oração que o item abre ao tocar (null = tela própria).
   String? get oracaoId => switch (this) {
@@ -290,61 +326,157 @@ String formatarHora(int minutos) =>
     '${(minutos ~/ 60).toString().padLeft(2, '0')}:'
     '${(minutos % 60).toString().padLeft(2, '0')}';
 
-/// Corpo da Liturgia de um dia: celebração, Evangelho e santo.
-(String, String) textoLiturgia(DateTime dia) {
+/// O santo já é a celebração do dia? "Santo Estêvão, primeiro
+/// mártir" como título e como santo não entra duas vezes no
+/// corpo. Compara sem acento nem caixa, e um contendo o outro
+/// também conta ("São João, evangelista" dentro de um título
+/// maior, ou o contrário).
+bool santoJaEhCelebracao(String titulo, String santo) {
+  final t = normalizarTexto(titulo).trim();
+  final s = normalizarTexto(santo).trim();
+  if (t.isEmpty || s.isEmpty) return false;
+  if (t == s || t.contains(s) || s.contains(t)) return true;
+  // Núcleo do nome, sem o aposto: "São João" dentro de um
+  // título maior já é o santo, mesmo com ", evangelista" fora.
+  final nucleoSanto = s.split(',').first.trim();
+  final nucleoTitulo = t.split(',').first.trim();
+  return (nucleoSanto.length > 3 && t.contains(nucleoSanto)) ||
+      (nucleoTitulo.length > 3 && s.contains(nucleoTitulo));
+}
+
+/// Palavra do dia para o corpo do aviso. Em português, o
+/// primeiro versículo do Evangelho do dia, da Bíblia
+/// embutida. Em espanhol, a palavra sorteada de
+/// `palavra_dia.dart`, que já nasce em espanhol — melhor uma
+/// palavra de verdade na língua da pessoa que o versículo do
+/// Evangelho em português com rótulo espanhol. Sem Bíblia em
+/// português, não há palavra: o corpo segue com celebração,
+/// Evangelho e santo, sem inventar texto.
+({String texto, String referencia})? _palavraDoAviso(
+  DateTime dia,
+  LeituraLiturgica? evangelho, {
+  required bool espanhol,
+  Biblia? biblia,
+}) {
+  if (espanhol) {
+    final palavra = palavraDoDia(dia);
+    return (texto: palavra.textoEs, referencia: palavra.referenciaEs);
+  }
+  if (biblia != null && evangelho != null) {
+    final versiculos = biblia.resolver(evangelho.referencia);
+    if (versiculos.isNotEmpty) {
+      final primeiro = versiculos.first;
+      return (texto: primeiro.texto.trim(), referencia: primeiro.referencia);
+    }
+  }
+  if (biblia != null) {
+    final palavra = palavraDoDia(dia);
+    final texto = palavra.textoPt(biblia);
+    final referencia = palavra.referenciaPt(biblia);
+    if (texto != null && referencia != null) {
+      return (texto: texto.trim(), referencia: referencia);
+    }
+  }
+  return null;
+}
+
+/// Versículo longo não estoura o aviso: corta com reticências,
+/// que é corte honesto de prévia, não texto alterado.
+String _resumirPalavra(String texto, {int maximo = 280}) {
+  final limpo = texto.replaceAll(RegExp(r'\s+'), ' ').trim();
+  if (limpo.length <= maximo) return limpo;
+  final corte = limpo.lastIndexOf(' ', maximo);
+  return '${limpo.substring(0, corte > 0 ? corte : maximo).trim()}…';
+}
+
+/// Título e corpo da Liturgia da manhã de um dia: celebração,
+/// Evangelho, santo do dia sem duplicar e palavra do dia, uma
+/// parte por linha (o BigText mostra tudo ao expandir).
+///
+/// Rótulos no idioma pedido; celebração e santo são o dado
+/// em português do app, sem fingir tradução, e a palavra em
+/// espanhol é a sorteada, espanhola de verdade. [biblia]
+/// entra de quem agenda (já carregada); sem ela, o corpo em
+/// português sai sem a palavra.
+(String, String) textoLiturgia(DateTime dia, {bool? espanhol, Biblia? biblia}) {
+  final es = espanhol ?? emEspanhol;
   final l = liturgiaDoDia(dia);
   final evangelho = l.leituras
       .where((leitura) => leitura.rotulo.toLowerCase().contains('evangelho'))
       .firstOrNull;
+  final palavra = _palavraDoAviso(dia, evangelho, espanhol: es, biblia: biblia);
   final partes = [
     l.titulo,
-    if (evangelho != null) 'Evangelho: ${evangelho.referencia}',
-    if (l.santo.isNotEmpty) l.santo,
+    if (evangelho != null)
+      '${es ? 'Evangelio' : 'Evangelho'}: ${evangelho.referencia}',
+    if (l.santo.isNotEmpty && !santoJaEhCelebracao(l.titulo, l.santo))
+      '${es ? 'Santo del día' : 'Santo do dia'}: ${l.santo}',
+    if (palavra != null)
+      '${es ? 'Palabra del día' : 'Palavra do dia'}: '
+          '“${_resumirPalavra(palavra.texto)}” — ${palavra.referencia}',
   ];
-  return ('Liturgia do dia', partes.join(' · '));
+  return (es ? 'Liturgia del día' : 'Liturgia do dia', partes.join('\n'));
 }
 
 /// Título, corpo e destino de um item da rotina num dia dado.
 /// No Tempo Pascal, os horários do Angelus viram Regina Caeli.
-(String, String, String) textoRotina(TipoNotificacao tipo, DateTime dia) {
+(String, String, String) textoRotina(
+  TipoNotificacao tipo,
+  DateTime dia, {
+  bool? espanhol,
+  Biblia? biblia,
+}) {
+  final es = espanhol ?? emEspanhol;
   if (tipo.ehAngelus && ehTempoPascal(dia)) {
     return (
       'Regina Caeli',
-      'Rainha do céu, alegrai-vos, aleluia.',
+      es
+          ? 'Reina del cielo, alégrate, aleluya.'
+          : 'Rainha do céu, alegrai-vos, aleluia.',
       'oracao:regina-caeli',
     );
   }
   return switch (tipo) {
     TipoNotificacao.liturgia => (
-      textoLiturgia(dia).$1,
-      textoLiturgia(dia).$2,
+      textoLiturgia(dia, espanhol: es, biblia: biblia).$1,
+      textoLiturgia(dia, espanhol: es, biblia: biblia).$2,
       'liturgia',
     ),
     TipoNotificacao.terco => (
-      'Hora do terço',
-      'Reza o terço de hoje com as tuas intenções.',
+      es ? 'Hora del rosario' : 'Hora do terço',
+      es
+          ? 'Reza el rosario de hoy con tus intenciones.'
+          : 'Reza o terço de hoje com as tuas intenções.',
       'terco',
     ),
     TipoNotificacao.exame => (
-      'Exame da noite',
-      'Revê o dia diante de Deus antes de dormir.',
+      es ? 'Examen de la noche' : 'Exame da noite',
+      es
+          ? 'Revisa el día ante Dios antes de dormir.'
+          : 'Revê o dia diante de Deus antes de dormir.',
       'oracao:exame-da-noite',
     ),
     TipoNotificacao.oferecimento => (
-      'Oferecimento do dia',
-      'Oferece a Deus as orações, obras, alegrias e sofrimentos de hoje.',
+      es ? 'Ofrecimiento del día' : 'Oferecimento do dia',
+      es
+          ? 'Ofrece a Dios las oraciones, obras, alegrías y '
+                'sufrimientos de hoy.'
+          : 'Oferece a Deus as orações, obras, alegrias e '
+                'sofrimentos de hoje.',
       'oracao:oferecimento-do-dia',
     ),
     TipoNotificacao.angelusManha ||
     TipoNotificacao.angelusMeioDia ||
     TipoNotificacao.angelusTarde => (
-      'Angelus',
-      'O anjo do Senhor anunciou a Maria.',
+      es ? 'Ángelus' : 'Angelus',
+      es
+          ? 'El ángel del Señor anunció a María.'
+          : 'O anjo do Senhor anunciou a Maria.',
       'oracao:angelus',
     ),
     TipoNotificacao.misericordia => (
-      'Hora da Misericórdia',
-      'Jesus, eu confio em vós.',
+      es ? 'Hora de la Misericordia' : 'Hora da Misericórdia',
+      es ? 'Jesús, en ti confío.' : 'Jesus, eu confio em vós.',
       'oracao:hora-da-misericordia',
     ),
   };
@@ -356,6 +488,8 @@ List<NotificacaoPlanejada> planejarNotificacoes(
   PreferenciasNotificacao prefs, {
   DateTime? agora,
   int dias = 30,
+  bool? espanhol,
+  Biblia? biblia,
 }) {
   final base = agora ?? DateTime.now();
   final plano = <NotificacaoPlanejada>[];
@@ -372,7 +506,12 @@ List<NotificacaoPlanejada> planejarNotificacoes(
         minutos % 60,
       );
       if (!quando.isAfter(base)) continue;
-      final (titulo, corpo, payload) = textoRotina(tipo, dia);
+      final (titulo, corpo, payload) = textoRotina(
+        tipo,
+        dia,
+        espanhol: espanhol,
+        biblia: biblia,
+      );
       plano.add(
         NotificacaoPlanejada(
           id: idNotificacao(tipo, d),
@@ -393,10 +532,44 @@ List<NotificacaoPlanejada> planejarNotificacoes(
 /// repetir o mesmo aviso a cada abertura.
 const chaveVersaoAtualizacaoAvisada = 'notif_atualizacao_versao_avisada';
 
+/// Para onde o toque num aviso leva, pelo payload dele.
+enum DestinoNotificacao { liturgia, terco, oracao, atualizacao, desconhecido }
+
+/// Lê o payload de um aviso: `liturgia`, `terco`,
+/// `oracao:<id>` ou `atualizacao:<versão>`. Qualquer outra
+/// coisa — payload antigo, vazio, ou o id da preparação dos
+/// avisos de celebração (`avisos.dart`), que não têm tela
+/// própria registrada — é [DestinoNotificacao.desconhecido]:
+/// o toque só abre o app, sem inventar destino.
+({DestinoNotificacao destino, String? valor}) interpretarPayloadNotificacao(
+  String? payload,
+) {
+  final limpo = (payload ?? '').trim();
+  if (limpo == 'liturgia') {
+    return (destino: DestinoNotificacao.liturgia, valor: null);
+  }
+  if (limpo == 'terco') {
+    return (destino: DestinoNotificacao.terco, valor: null);
+  }
+  if (limpo.startsWith('oracao:') && limpo.length > 'oracao:'.length) {
+    return (
+      destino: DestinoNotificacao.oracao,
+      valor: limpo.substring('oracao:'.length),
+    );
+  }
+  if (limpo.startsWith('atualizacao:') &&
+      limpo.length > 'atualizacao:'.length) {
+    return (
+      destino: DestinoNotificacao.atualizacao,
+      valor: limpo.substring('atualizacao:'.length),
+    );
+  }
+  return (destino: DestinoNotificacao.desconhecido, valor: null);
+}
+
 class NotificacoesDabar {
   NotificacoesDabar._();
   static final instancia = NotificacoesDabar._();
-
 
   /// Quem abre a oração ao tocar no aviso da rotina. Recebe o
   /// id da oração (`angelus`, `regina-caeli`, ...).
@@ -410,107 +583,161 @@ class NotificacoesDabar {
   /// versão nova. Recebe a versão avisada (ex.: `2.32.0+62`).
   static void Function(String versao)? aoTocarAtualizacao;
 
-  final _plugin = FlutterLocalNotificationsPlugin();
-  bool _inicializado = false;
-  String? _payloadInicial;
+  FlutterLocalNotificationsPlugin get _plugin =>
+      PluginNotificacoes.instancia.plugin;
 
-  bool get _suportado =>
-      !kIsWeb &&
-      (defaultTargetPlatform == TargetPlatform.android ||
-          defaultTargetPlatform == TargetPlatform.iOS);
+  bool get _suportado => PluginNotificacoes.instancia.suportado;
 
+  /// Toque que chegou antes de quem abre a tela ser registrado
+  /// (app lançado pelo aviso): fica guardado para
+  /// [processarToqueInicial] despachar depois do registro, em
+  /// vez de se perder.
+  String? _payloadPendente;
+
+  /// Abre o destino do aviso tocado. Destino conhecido sem
+  /// quem abra registrado ainda fica pendente; destino
+  /// desconhecido só abre o app.
   void _despachar(String payload) {
-  }
-
-  Future<void> _inicializar() async {
-    if (_inicializado || !_suportado) return;
-    try {
-      tz_dados.initializeTimeZones();
-      await _plugin.initialize(
-        onDidReceiveNotificationResponse: (resposta) {
-          _despachar(resposta.payload ?? '');
-        },
-        settings: const InitializationSettings(
-          android: AndroidInitializationSettings('@mipmap/ic_launcher'),
-          iOS: DarwinInitializationSettings(
-            requestAlertPermission: false,
-            requestBadgePermission: false,
-            requestSoundPermission: false,
-          ),
-        ),
-      );
-      _inicializado = true;
-      // App aberto pelo toque num aviso: guarda o destino para o
-      // main processar depois de registrar quem abre cada tela.
-      final lancamento = await _plugin.getNotificationAppLaunchDetails();
-      if (lancamento?.didNotificationLaunchApp ?? false) {
-        _payloadInicial = lancamento?.notificationResponse?.payload;
-      }
-    } catch (_) {
-      // Sem notificação neste aparelho; o resto segue normal.
+    final interpretado = interpretarPayloadNotificacao(payload);
+    switch (interpretado.destino) {
+      case DestinoNotificacao.liturgia:
+        final abrir = aoTocarLiturgia;
+        if (abrir == null) {
+          _payloadPendente = payload;
+        } else {
+          abrir();
+        }
+      case DestinoNotificacao.terco:
+        final abrir = aoTocarTerco;
+        if (abrir == null) {
+          _payloadPendente = payload;
+        } else {
+          abrir();
+        }
+      case DestinoNotificacao.oracao:
+        final abrir = aoTocarOracao;
+        if (abrir == null) {
+          _payloadPendente = payload;
+        } else {
+          abrir(interpretado.valor!);
+        }
+      case DestinoNotificacao.atualizacao:
+        final abrir = aoTocarAtualizacao;
+        if (abrir == null) {
+          _payloadPendente = payload;
+        } else {
+          abrir(interpretado.valor ?? '');
+        }
+      case DestinoNotificacao.desconhecido:
+        break;
     }
   }
+
+  /// Inicialização única do plugin, dividida com os avisos de
+  /// celebração: registra este despacho como destino do toque,
+  /// tenha quem for inicializado primeiro.
+  Future<bool> _inicializar() =>
+      PluginNotificacoes.instancia.inicializar(aoTocar: _despachar);
 
   /// Abre o destino do aviso que lançou o app, se houve. O main
   /// chama depois de registrar os `aoTocar...`.
   Future<void> processarToqueInicial() async {
     await _inicializar();
-    final payload = _payloadInicial;
-    _payloadInicial = null;
-    if (payload != null && payload.isNotEmpty) _despachar(payload);
+    final payload =
+        PluginNotificacoes.instancia.consumirPayloadInicial() ??
+        _payloadPendente;
+    _payloadPendente = null;
+    if (payload == null || payload.isEmpty) return;
+    // Quem abre as telas usa o Navigator, que só existe depois
+    // que o MaterialApp monta o primeiro quadro.
+    try {
+      await WidgetsBinding.instance.endOfFrame;
+    } catch (_) {
+      // Sem binding (teste solto): despacha mesmo assim.
+    }
+    _despachar(payload);
   }
 
   Future<bool> pedirPermissao() async {
-    if (!_suportado) return false;
     await _inicializar();
+    return PluginNotificacoes.instancia.pedirPermissao();
+  }
+
+  /// A permissão está concedida agora, sem pedir nada. É o que
+  /// o interruptor das Configurações reflete.
+  Future<bool> permitido() async {
+    await _inicializar();
+    return PluginNotificacoes.instancia.permitido();
+  }
+
+  /// Detalhes da Liturgia da manhã: BigText com o corpo
+  /// inteiro ao expandir o aviso.
+  NotificationDetails _detalhesLiturgia(String titulo, String corpo) {
+    final es = emEspanhol;
+    return NotificationDetails(
+      android: AndroidNotificationDetails(
+        'dabar_diario',
+        es ? 'Liturgia del día' : 'Liturgia do dia',
+        channelDescription: es
+            ? 'Liturgia diaria con celebración, Evangelio y '
+                  'palabra del día (textos en portugués)'
+            : 'Liturgia diária com celebração, Evangelho e '
+                  'palavra do dia',
+        importance: Importance.high,
+        priority: Priority.high,
+        styleInformation: BigTextStyleInformation(corpo, contentTitle: titulo),
+      ),
+      iOS: const DarwinNotificationDetails(),
+    );
+  }
+
+  NotificationDetails _detalhesOracoes(String titulo, String corpo) {
+    final es = emEspanhol;
+    return NotificationDetails(
+      android: AndroidNotificationDetails(
+        'dabar_oracoes',
+        es ? 'Oraciones del día' : 'Orações do dia',
+        channelDescription: es
+            ? 'Rutina de oraciones a lo largo del día'
+            : 'Rotina de orações ao longo do dia',
+        importance: Importance.high,
+        priority: Priority.high,
+        styleInformation: BigTextStyleInformation(corpo, contentTitle: titulo),
+      ),
+      iOS: const DarwinNotificationDetails(),
+    );
+  }
+
+  /// Bíblia para a palavra do aviso; sem ela, o corpo sai sem
+  /// versículo em português, mas o aviso sai do mesmo jeito.
+  Future<Biblia?> _biblia() async {
     try {
-      if (defaultTargetPlatform == TargetPlatform.android) {
-        return await _plugin
-                .resolvePlatformSpecificImplementation<
-                  AndroidFlutterLocalNotificationsPlugin
-                >()
-                ?.requestNotificationsPermission() ??
-            false;
-      }
-      return await _plugin
-              .resolvePlatformSpecificImplementation<
-                IOSFlutterLocalNotificationsPlugin
-              >()
-              ?.requestPermissions(alert: true, badge: true, sound: true) ??
-          false;
+      return await Biblia.carregar();
     } catch (_) {
-      return false;
+      return null;
     }
   }
 
-  static const _detalhesLiturgia = NotificationDetails(
-    android: AndroidNotificationDetails(
-      'dabar_diario',
-      'Liturgia do dia',
-      channelDescription: 'Liturgia diária com celebração e Evangelho',
-      importance: Importance.high,
-      priority: Priority.high,
-    ),
-    iOS: DarwinNotificationDetails(),
-  );
+  /// Idioma em que a fila atual foi agendada, para reagendar
+  /// quando a pessoa troca o idioma do app: aviso já agendado
+  /// não muda de língua sozinho.
+  static const _chaveIdiomaAgendado = 'notif_idioma_agendado';
 
-  static const _detalhesOracoes = NotificationDetails(
-    android: AndroidNotificationDetails(
-      'dabar_oracoes',
-      'Orações do dia',
-      channelDescription: 'Rotina de orações ao longo do dia',
-      importance: Importance.high,
-      priority: Priority.high,
-    ),
-    iOS: DarwinNotificationDetails(),
-  );
+  /// Reagenda só se o idioma mudou desde o último agendamento
+  /// (a tela de Notificações chama ao abrir).
+  Future<void> reagendarSeIdiomaMudou() async {
+    if (!_suportado) return;
+    final prefs = await SharedPreferences.getInstance();
+    final atual = emEspanhol ? 'es' : 'pt';
+    if (prefs.getString(_chaveIdiomaAgendado) == atual) return;
+    await reagendar();
+  }
 
   /// Cancela a fila antiga e agenda a atual. Chamado ao abrir o app
   /// e a cada mudança nas Configurações.
   Future<void> reagendar([PreferenciasNotificacao? prefs]) async {
     if (!_suportado) return;
-    await _inicializar();
-    if (!_inicializado) return;
+    if (!await _inicializar()) return;
     try {
       for (final tipo in TipoNotificacao.values) {
         for (var d = 0; d < 31; d++) {
@@ -519,45 +746,32 @@ class NotificacoesDabar {
       }
       final plano = planejarNotificacoes(
         prefs ?? await PreferenciasNotificacao.carregar(),
+        espanhol: emEspanhol,
+        biblia: await _biblia(),
       );
       for (final n in plano) {
         await _plugin.zonedSchedule(
           id: n.id,
           scheduledDate: tz.TZDateTime.from(n.quando, tz.local),
-          notificationDetails: n.oracao ? _detalhesOracoes : _detalhesLiturgia,
+          notificationDetails: n.oracao
+              ? _detalhesOracoes(n.titulo, n.corpo)
+              : _detalhesLiturgia(n.titulo, n.corpo),
           androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
           title: n.titulo,
           body: n.corpo,
           payload: n.payload,
         );
       }
+      final guardadas = await SharedPreferences.getInstance();
+      await guardadas.setString(_chaveIdiomaAgendado, emEspanhol ? 'es' : 'pt');
     } catch (_) {
       // Permissão negada ou plugin indisponível: sem travar o app.
     }
   }
 
-
   /// Id fixo do aviso de atualização: versão nova troca o aviso
   /// em vez de empilhar outro, e atualizar cancela o mesmo id.
   static const idAvisoAtualizacao = 930000;
-
-  Future<bool> _permitido() async {
-    if (defaultTargetPlatform == TargetPlatform.android) {
-      return await _plugin
-              .resolvePlatformSpecificImplementation<
-                AndroidFlutterLocalNotificationsPlugin
-              >()
-              ?.areNotificationsEnabled() ??
-          false;
-    }
-    return (await _plugin
-                .resolvePlatformSpecificImplementation<
-                  IOSFlutterLocalNotificationsPlugin
-                >()
-                ?.checkPermissions())
-            ?.isEnabled ??
-        false;
-  }
 
   /// Aviso imediato de atualização disponível. Respeita a
   /// preferência e a permissão já dada — nunca pede permissão
@@ -568,23 +782,29 @@ class NotificacoesDabar {
     if (!_suportado) return false;
     final prefs = await PreferenciasNotificacao.carregar();
     if (!prefs.atualizacaoDisponivel) return false;
-    await _inicializar();
-    if (!_inicializado) return false;
+    if (!await _inicializar()) return false;
     try {
-      if (!await _permitido()) return false;
+      if (!await permitido()) return false;
+      final es = emEspanhol;
+      final corpo = es
+          ? 'Versión ${versao.split('+').first} de Verbum Logos Dabar'
+          : 'Versão ${versao.split('+').first} do Dabar';
       await _plugin.show(
         id: idAvisoAtualizacao,
-        title: 'Atualização disponível',
-        body: 'Versão ${versao.split('+').first} do Dabar',
-        notificationDetails: const NotificationDetails(
+        title: es ? 'Actualización disponible' : 'Atualização disponível',
+        body: corpo,
+        notificationDetails: NotificationDetails(
           android: AndroidNotificationDetails(
             'dabar_atualizacao',
-            'Atualização do Dabar',
-            channelDescription: 'Versão nova do Dabar para baixar',
+            es ? 'Actualización del Dabar' : 'Atualização do Dabar',
+            channelDescription: es
+                ? 'Versión nueva del Dabar para descargar'
+                : 'Versão nova do Dabar para baixar',
             importance: Importance.high,
             priority: Priority.high,
+            styleInformation: BigTextStyleInformation(corpo),
           ),
-          iOS: DarwinNotificationDetails(),
+          iOS: const DarwinNotificationDetails(),
         ),
         payload: 'atualizacao:$versao',
       );
@@ -598,8 +818,7 @@ class NotificacoesDabar {
   /// versão avisada não é mais a mais nova.
   Future<void> cancelarAvisoAtualizacao() async {
     if (!_suportado) return;
-    await _inicializar();
-    if (!_inicializado) return;
+    if (!await _inicializar()) return;
     try {
       await _plugin.cancel(id: idAvisoAtualizacao);
     } catch (_) {
@@ -608,18 +827,22 @@ class NotificacoesDabar {
   }
 
   /// Teste na hora, a partir das Configurações: pede permissão e
-  /// mostra a Liturgia de hoje agora. `false` = sem permissão.
+  /// mostra a Liturgia de hoje agora, do mesmo jeito que a da
+  /// manhã. `false` = sem permissão.
   Future<bool> testarAgora() async {
     if (!await pedirPermissao()) return false;
-    await _inicializar();
-    if (!_inicializado) return false;
+    if (!await _inicializar()) return false;
     try {
-      final (titulo, corpo) = textoLiturgia(DateTime.now());
+      final (titulo, corpo) = textoLiturgia(
+        DateTime.now(),
+        espanhol: emEspanhol,
+        biblia: await _biblia(),
+      );
       await _plugin.show(
         id: 919999,
         title: titulo,
         body: corpo,
-        notificationDetails: _detalhesLiturgia,
+        notificationDetails: _detalhesLiturgia(titulo, corpo),
         payload: 'liturgia',
       );
       return true;
@@ -644,12 +867,13 @@ class NotificacoesDabar {
   TipoNotificacao.angelusTarde => (Icons.nights_stay, ShemaColors.ceu),
 };
 
-/// Nome do item hoje: no Tempo Pascal, Angelus vira Regina Caeli.
+/// Nome do item hoje, no idioma do app: no Tempo Pascal,
+/// Angelus vira Regina Caeli.
 String nomeTipoHoje(TipoNotificacao tipo, [DateTime? dia]) {
   if (tipo.ehAngelus && ehTempoPascal(dia ?? DateTime.now())) {
     return 'Regina Caeli';
   }
-  return tipo.nome;
+  return tipo.nomeAtual;
 }
 
 /// Configurações → Notificações, por tipos: Orações (rotina do
@@ -671,13 +895,26 @@ class NotificacoesScreen extends StatefulWidget {
   State<NotificacoesScreen> createState() => _NotificacoesScreenState();
 }
 
-class _NotificacoesScreenState extends State<NotificacoesScreen> {
+/// Aviso de falta de permissão, no idioma do app.
+String get _avisoSemPermissao => emEspanhol
+    ? 'Permite las notificaciones para recibir los avisos'
+    : 'Permita as notificações para ser avisado';
+
+class _NotificacoesScreenState extends State<NotificacoesScreen>
+    with WidgetsBindingObserver {
   PreferenciasNotificacao _prefs = const PreferenciasNotificacao();
   bool _carregado = false;
+
+  /// Permissão do sistema agora. O interruptor mostra
+  /// preferência E permissão: ligado nas preferências com a
+  /// permissão revogada aparece desligado, porque aviso nenhum
+  /// chega. `null` enquanto confere (mostra a preferência).
+  bool? _permitido;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     PreferenciasNotificacao.carregar().then((prefs) {
       if (mounted) {
         setState(() {
@@ -686,7 +923,32 @@ class _NotificacoesScreenState extends State<NotificacoesScreen> {
         });
       }
     });
+    _conferirPermissao();
+    // Trocou o idioma desde o último agendamento: a fila de 30
+    // dias reagenda já na língua nova.
+    NotificacoesDabar.instancia.reagendarSeIdiomaMudou();
   }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState estado) {
+    // Voltou das configurações do sistema: a permissão pode
+    // ter mudado lá fora.
+    if (estado == AppLifecycleState.resumed) _conferirPermissao();
+  }
+
+  Future<void> _conferirPermissao() async {
+    final permitido = await NotificacoesDabar.instancia.permitido();
+    if (mounted) setState(() => _permitido = permitido);
+  }
+
+  bool _ligadaDeVerdade(bool preferencia) =>
+      preferencia && (_permitido ?? true);
 
   Future<void> _aplicar(PreferenciasNotificacao prefs) async {
     setState(() => _prefs = prefs);
@@ -696,12 +958,10 @@ class _NotificacoesScreenState extends State<NotificacoesScreen> {
 
   Future<bool> _permitiu() async {
     final permitiu = await NotificacoesDabar.instancia.pedirPermissao();
+    if (mounted) setState(() => _permitido = permitiu);
     if (!permitiu && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Permita as notificações para ser avisado'),
-        ),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(_avisoSemPermissao)));
     }
     return permitiu;
   }
@@ -709,6 +969,14 @@ class _NotificacoesScreenState extends State<NotificacoesScreen> {
   Future<void> _alternar(TipoNotificacao tipo, bool ligado) async {
     if (ligado && !await _permitiu()) return;
     await _aplicar(_prefs.copiarTipo(tipo, ligado: ligado));
+  }
+
+  Future<void> _alternarAtualizacao(bool ligado) async {
+    if (ligado && !await _permitiu()) return;
+    await _aplicar(_prefs.copiar(atualizacaoDisponivel: ligado));
+    if (!ligado) {
+      await NotificacoesDabar.instancia.cancelarAvisoAtualizacao();
+    }
   }
 
   Future<void> _escolherHora(TipoNotificacao tipo) async {
@@ -760,7 +1028,7 @@ class _NotificacoesScreenState extends State<NotificacoesScreen> {
             ),
           ),
           Switch(
-            value: ligada,
+            value: _ligadaDeVerdade(ligada),
             onChanged: _carregado ? (v) => _alternar(tipo, v) : null,
           ),
         ],
@@ -780,26 +1048,17 @@ class _NotificacoesScreenState extends State<NotificacoesScreen> {
         children: [
           const Icon(Icons.system_update, color: ShemaColors.dourado),
           const SizedBox(width: 14),
-          const Expanded(
+          Expanded(
             child: Text(
-              'Atualização disponível',
-              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+              emEspanhol
+                  ? 'Actualización disponible'
+                  : 'Atualização disponível',
+              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
             ),
           ),
           Switch(
-            value: _prefs.atualizacaoDisponivel,
-            onChanged: _carregado
-                ? (ligado) async {
-                    if (ligado && !await _permitiu()) return;
-                    await _aplicar(
-                      _prefs.copiar(atualizacaoDisponivel: ligado),
-                    );
-                    if (!ligado) {
-                      await NotificacoesDabar.instancia
-                          .cancelarAvisoAtualizacao();
-                    }
-                  }
-                : null,
+            value: _ligadaDeVerdade(_prefs.atualizacaoDisponivel),
+            onChanged: _carregado ? _alternarAtualizacao : null,
           ),
         ],
       ),
@@ -808,69 +1067,83 @@ class _NotificacoesScreenState extends State<NotificacoesScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: FundoShema(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Cabecalho(titulo: 'Notificações'),
-              Expanded(
-                child: SingleChildScrollView(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      _secao('Orações'),
-                      BotaoPrincipal(
-                        texto: 'Rotina de orações',
-                        icone: Icons.schedule,
-                        cor: ShemaColors.vinho,
-                        onPressed: _carregado
-                            ? () => Navigator.of(context).push(
-                                MaterialPageRoute<void>(
-                                  builder: (_) => RotinaOracoesScreen(
-                                    prefs: _prefs,
-                                    aoAplicar: _aplicar,
-                                    aoAbrirOracao: widget.aoAbrirOracao,
-                                    aoAbrirLiturgia: widget.aoAbrirLiturgia,
-                                    aoAbrirTerco: widget.aoAbrirTerco,
-                                  ),
-                                ),
-                              )
-                            : null,
-                      ),
-                      _secao('Liturgia'),
-                      _linha(TipoNotificacao.liturgia),
-                      _secao('Atualização'),
-                      _linhaAtualizacao(),
-                      const SizedBox(height: 24),
-                    ],
-                  ),
-                ),
-              ),
-              BotaoPrincipal(
-                texto: 'Testar agora',
-                icone: Icons.notifications_active,
-                cor: ShemaColors.oliva,
-                onPressed: () async {
-                  final ok = await NotificacoesDabar.instancia.testarAgora();
-                  if (!context.mounted) return;
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(
-                        ok
-                            ? 'Notificação enviada — confere a barra de cima'
-                            : 'Permita as notificações para ser avisado',
+    return ValueListenableBuilder<IdiomaApp>(
+      valueListenable: idiomaAtual,
+      builder: (context, idioma, _) {
+        final es = idioma == IdiomaApp.espanol;
+        return Scaffold(
+          body: FundoShema(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Cabecalho(titulo: textos.notificacoes),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          _secao(textos.navOracoes),
+                          BotaoPrincipal(
+                            texto: es
+                                ? 'Rutina de oraciones'
+                                : 'Rotina de orações',
+                            icone: Icons.schedule,
+                            cor: ShemaColors.vinho,
+                            onPressed: _carregado
+                                ? () => Navigator.of(context).push(
+                                    MaterialPageRoute<void>(
+                                      builder: (_) => RotinaOracoesScreen(
+                                        prefs: _prefs,
+                                        aoAplicar: _aplicar,
+                                        aoAbrirOracao: widget.aoAbrirOracao,
+                                        aoAbrirLiturgia: widget.aoAbrirLiturgia,
+                                        aoAbrirTerco: widget.aoAbrirTerco,
+                                      ),
+                                    ),
+                                  )
+                                : null,
+                          ),
+                          _secao('Liturgia'),
+                          _linha(TipoNotificacao.liturgia),
+                          _secao(es ? 'Actualización' : 'Atualização'),
+                          _linhaAtualizacao(),
+                          const SizedBox(height: 24),
+                        ],
                       ),
                     ),
-                  );
-                },
+                  ),
+                  BotaoPrincipal(
+                    texto: es ? 'Probar ahora' : 'Testar agora',
+                    icone: Icons.notifications_active,
+                    cor: ShemaColors.oliva,
+                    onPressed: () async {
+                      final ok = await NotificacoesDabar.instancia
+                          .testarAgora();
+                      await _conferirPermissao();
+                      if (!context.mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            ok
+                                ? (es
+                                      ? 'Notificación enviada: mira la '
+                                            'barra superior'
+                                      : 'Notificação enviada — confere '
+                                            'a barra de cima')
+                                : _avisoSemPermissao,
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }
@@ -898,8 +1171,36 @@ class RotinaOracoesScreen extends StatefulWidget {
   State<RotinaOracoesScreen> createState() => _RotinaOracoesScreenState();
 }
 
-class _RotinaOracoesScreenState extends State<RotinaOracoesScreen> {
+class _RotinaOracoesScreenState extends State<RotinaOracoesScreen>
+    with WidgetsBindingObserver {
   late PreferenciasNotificacao _prefs = widget.prefs;
+
+  /// Permissão do sistema agora; o interruptor mostra
+  /// preferência E permissão, como na tela de Notificações.
+  bool? _permitido;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _conferirPermissao();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState estado) {
+    if (estado == AppLifecycleState.resumed) _conferirPermissao();
+  }
+
+  Future<void> _conferirPermissao() async {
+    final permitido = await NotificacoesDabar.instancia.permitido();
+    if (mounted) setState(() => _permitido = permitido);
+  }
 
   Future<void> _aplicar(PreferenciasNotificacao prefs) async {
     setState(() => _prefs = prefs);
@@ -909,12 +1210,10 @@ class _RotinaOracoesScreenState extends State<RotinaOracoesScreen> {
   Future<void> _alternar(TipoNotificacao tipo, bool ligado) async {
     if (ligado) {
       final permitiu = await NotificacoesDabar.instancia.pedirPermissao();
+      if (mounted) setState(() => _permitido = permitiu);
       if (!permitiu && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Permita as notificações para ser avisado'),
-          ),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(_avisoSemPermissao)));
         return;
       }
     }
@@ -951,6 +1250,7 @@ class _RotinaOracoesScreenState extends State<RotinaOracoesScreen> {
   Widget _item(TipoNotificacao tipo, {required bool ultimo}) {
     final (icone, cor) = _visualTipo(tipo);
     final ligada = _prefs.ligada(tipo);
+    final ligadaDeVerdade = ligada && (_permitido ?? true);
     return IntrinsicHeight(
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -966,7 +1266,7 @@ class _RotinaOracoesScreenState extends State<RotinaOracoesScreen> {
                   margin: const EdgeInsets.only(top: 22),
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: ligada ? cor : Colors.transparent,
+                    color: ligadaDeVerdade ? cor : Colors.transparent,
                     border: Border.all(color: cor, width: 2),
                   ),
                 ),
@@ -985,10 +1285,12 @@ class _RotinaOracoesScreenState extends State<RotinaOracoesScreen> {
               padding: const EdgeInsets.only(bottom: 8),
               child: Container(
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: ligada ? .06 : .03),
+                  color: Colors.white.withValues(
+                    alpha: ligadaDeVerdade ? .06 : .03,
+                  ),
                   borderRadius: BorderRadius.circular(24),
                   border: Border.all(
-                    color: cor.withValues(alpha: ligada ? .55 : .25),
+                    color: cor.withValues(alpha: ligadaDeVerdade ? .55 : .25),
                   ),
                 ),
                 padding: const EdgeInsets.fromLTRB(16, 2, 6, 2),
@@ -1037,7 +1339,10 @@ class _RotinaOracoesScreenState extends State<RotinaOracoesScreen> {
                         style: const TextStyle(fontSize: 17),
                       ),
                     ),
-                    Switch(value: ligada, onChanged: (v) => _alternar(tipo, v)),
+                    Switch(
+                      value: ligadaDeVerdade,
+                      onChanged: (v) => _alternar(tipo, v),
+                    ),
                   ],
                 ),
               ),
@@ -1052,26 +1357,33 @@ class _RotinaOracoesScreenState extends State<RotinaOracoesScreen> {
   Widget build(BuildContext context) {
     final itens = [...TipoNotificacao.values]
       ..sort((a, b) => _prefs.hora(a).compareTo(_prefs.hora(b)));
-    return Scaffold(
-      body: FundoShema(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Cabecalho(titulo: 'Rotina de orações'),
-              const SizedBox(height: 18),
-              Expanded(
-                child: SingleChildScrollView(
-                  child: Column(
-                    children: [
-                      for (var i = 0; i < itens.length; i++)
-                        _item(itens[i], ultimo: i == itens.length - 1),
-                    ],
+    return ValueListenableBuilder<IdiomaApp>(
+      valueListenable: idiomaAtual,
+      builder: (context, idioma, _) => Scaffold(
+        body: FundoShema(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Cabecalho(
+                  titulo: idioma == IdiomaApp.espanol
+                      ? 'Rutina de oraciones'
+                      : 'Rotina de orações',
+                ),
+                const SizedBox(height: 18),
+                Expanded(
+                  child: SingleChildScrollView(
+                    child: Column(
+                      children: [
+                        for (var i = 0; i < itens.length; i++)
+                          _item(itens[i], ultimo: i == itens.length - 1),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

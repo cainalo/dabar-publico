@@ -39,11 +39,11 @@ class _MuralScreenState extends State<MuralScreen> {
           body: FundoShema(
             corCeu: ShemaColors.pastelTijolo,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(18, 8, 18, 20),
+              padding: EdgeInsets.fromLTRB(18, 8, 18, 20),
               child: Column(
                 children: [
                   Cabecalho(
-                    titulo: widget.sessao == null ? 'Mural' : 'Mural da sala',
+                    titulo: widget.sessao == null ? textos.mural : textos.muralDaSala,
                   ),
                   TagsSimetricas(
                     larguraMinima: 78,
@@ -52,7 +52,7 @@ class _MuralScreenState extends State<MuralScreen> {
                     children: [
                       for (final categoria in categoriasMural)
                         _ChipVidro(
-                          texto: categoria,
+                          texto: categoriaMuralIdioma(categoria),
                           selecionado: _filtro == categoria,
                           corSelecionado: ShemaColors.tijolo,
                           onTap: () => setState(() {
@@ -67,7 +67,7 @@ class _MuralScreenState extends State<MuralScreen> {
                     child: filtradas.isEmpty
                         ? _Vazio(
                             icone: Icons.photo_library,
-                            texto: 'Nada por aqui ainda',
+                            texto: textos.nadaPorAqui,
                           )
                         : GridView.count(
                             crossAxisCount: 2,
@@ -102,7 +102,7 @@ class _MuralScreenState extends State<MuralScreen> {
                               ? null
                               : () => setState(() => _pagina = pagina - 1),
                         ),
-                        Text('${pagina + 1} de $paginas'),
+                        Text(textos.paginaDe(pagina + 1, paginas)),
                         IconButton(
                           icon: const Icon(Icons.chevron_right, size: 32),
                           onPressed: pagina >= paginas - 1
@@ -111,9 +111,9 @@ class _MuralScreenState extends State<MuralScreen> {
                         ),
                       ],
                     ),
-                  const SizedBox(height: 8),
+                  SizedBox(height: 8),
                   BotaoPrincipal(
-                    texto: 'Partilhar foto ou vídeo',
+                    texto: textos.partilharFotoVideo,
                     icone: Icons.add_a_photo,
                     onPressed: () => Navigator.of(context).push(
                       MaterialPageRoute<void>(
@@ -247,16 +247,16 @@ class PartilhaDetalheScreen extends StatelessWidget {
           child: Column(
             children: [
               Cabecalho(
-                titulo: partilha.categoria,
+                titulo: categoriaMuralIdioma(partilha.categoria),
                 acao: minha
                     ? IconButton(
-                        icon: const Icon(Icons.delete),
-                        tooltip: 'Apagar',
+                        icon: Icon(Icons.delete),
+                        tooltip: textos.apagar,
                         onPressed: () async {
                           final confirmar = await _confirmar(
                             context,
-                            'Apagar esta partilha?',
-                            'Ela sai do mural e do seu álbum.',
+                            textos.apagarPartilha,
+                            textos.saiMuralAlbum,
                           );
                           if (!confirmar || !context.mounted) return;
                           if (sessao != null) {
@@ -323,9 +323,9 @@ class PartilhaDetalheScreen extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 12),
+              SizedBox(height: 12),
               BotaoPrincipal(
-                texto: 'Guardar no meu álbum',
+                texto: textos.guardarMeuAlbum,
                 icone: Icons.bookmark_add,
                 cor: ShemaColors.dourado,
                 onPressed: () async {
@@ -353,7 +353,7 @@ class PartilhaDetalheScreen extends StatelessWidget {
                   store.atualizar();
                   if (context.mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Guardado no seu álbum.')),
+                      SnackBar(content: Text(textos.guardadoAlbum)),
                     );
                   }
                 },
@@ -380,20 +380,20 @@ Future<bool> _confirmar(
       conteudo: Text(
         texto,
         textAlign: TextAlign.justify,
-        style: const TextStyle(fontSize: 15.5, height: 1.45),
+        style: TextStyle(fontSize: 15.5, height: 1.45),
       ),
       acoes: [
         BotaoPrincipal(
-          texto: 'Apagar',
+          texto: textos.apagar,
           icone: Icons.delete_outline,
           altura: 54,
           cor: ShemaColors.tijolo,
           onPressed: () => Navigator.of(context).pop(true),
         ),
-        const SizedBox(height: 6),
+        SizedBox(height: 6),
         Center(
           child: BotaoModalTexto(
-            texto: 'Voltar',
+            texto: textos.voltar,
             onPressed: () => Navigator.of(context).pop(false),
           ),
         ),
@@ -439,9 +439,9 @@ class _PartilharScreenState extends State<PartilharScreen> {
     if (midia == null) return;
     if (_temPessoas && !_consentimento) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
-            'Confirme a permissão de quem aparece na foto ou vídeo.',
+            textos.confirmePermissao,
           ),
         ),
       );
@@ -459,7 +459,7 @@ class _PartilharScreenState extends State<PartilharScreen> {
       id: novoId(),
       tipo: midia.tipo,
       autor: widget.store.perfil.nome.isEmpty
-          ? 'Irmão'
+          ? textos.irmao
           : widget.store.perfil.nome,
       estiloAutor: widget.store.perfil.estilo.codificar(),
       legenda: _legenda.text.trim(),
@@ -489,10 +489,10 @@ class _PartilharScreenState extends State<PartilharScreen> {
       body: FundoShema(
         corCeu: ShemaColors.pastelTijolo,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(18, 8, 18, 20),
+          padding: EdgeInsets.fromLTRB(18, 8, 18, 20),
           child: Column(
             children: [
-              const Cabecalho(titulo: 'Partilhar'),
+              Cabecalho(titulo: textos.partilhar),
               if (_midia == null) ...[
                 const Spacer(),
                 const Icon(
@@ -505,15 +505,15 @@ class _PartilharScreenState extends State<PartilharScreen> {
                   children: [
                     Expanded(
                       child: BotaoPrincipal(
-                        texto: 'Tirar foto',
+                        texto: textos.tirarFoto,
                         icone: Icons.photo_camera,
                         onPressed: () => _escolher(tirarFoto),
                       ),
                     ),
-                    const SizedBox(width: 12),
+                    SizedBox(width: 12),
                     Expanded(
                       child: BotaoPrincipal(
-                        texto: 'Filmar',
+                        texto: textos.filmar,
                         icone: Icons.videocam,
                         cor: ShemaColors.vinho,
                         onPressed: () => _escolher(filmarVideo),
@@ -527,8 +527,8 @@ class _PartilharScreenState extends State<PartilharScreen> {
                     Expanded(
                       child: FilledButton.icon(
                         onPressed: () => _escolher(escolherFoto),
-                        icon: const Icon(Icons.photo_library),
-                        label: const Text('Foto da galeria'),
+                        icon: Icon(Icons.photo_library),
+                        label: Text(textos.fotoGaleria),
                         style: _estiloBotaoVidro(),
                       ),
                     ),
@@ -536,8 +536,8 @@ class _PartilharScreenState extends State<PartilharScreen> {
                     Expanded(
                       child: FilledButton.icon(
                         onPressed: () => _escolher(escolherVideo),
-                        icon: const Icon(Icons.video_library),
-                        label: const Text('Vídeo da galeria'),
+                        icon: Icon(Icons.video_library),
+                        label: Text(textos.videoGaleria),
                         style: _estiloBotaoVidro(),
                       ),
                     ),
@@ -557,7 +557,7 @@ class _PartilharScreenState extends State<PartilharScreen> {
                   child: TextField(
                     controller: _legenda,
                     maxLength: 80,
-                    decoration: _decoracaoCampo('Legenda curta'),
+                    decoration: _decoracaoCampo(textos.legendaCurta),
                   ),
                 ),
                 const SizedBox(height: 10),
@@ -568,7 +568,7 @@ class _PartilharScreenState extends State<PartilharScreen> {
                   children: [
                     for (final categoria in categoriasMural.skip(1))
                       _ChipVidro(
-                        texto: categoria,
+                        texto: categoriaMuralIdioma(categoria),
                         selecionado: _categoria == categoria,
                         corSelecionado: ShemaColors.tijolo,
                         onTap: () => setState(() => _categoria = categoria),
@@ -586,8 +586,8 @@ class _PartilharScreenState extends State<PartilharScreen> {
                     alpha: .55,
                   ),
                   inactiveThumbColor: ShemaColors.areia,
-                  title: const Text(
-                    'Aparecem pessoas?',
+                  title: Text(
+                    textos.aparecemPessoas,
                     style: TextStyle(fontWeight: FontWeight.w800),
                   ),
                   value: _temPessoas,
@@ -605,8 +605,8 @@ class _PartilharScreenState extends State<PartilharScreen> {
                           ? ShemaColors.oliva
                           : ShemaColors.superficieAlta.withValues(alpha: .6),
                     ),
-                    title: const Text(
-                      'Quem aparece permitiu partilhar. Menor só com o responsável presente.',
+                    title: Text(
+                      textos.quemAparecePermitiu,
                       style: TextStyle(fontWeight: FontWeight.w700),
                     ),
                     value: _consentimento,
@@ -620,14 +620,14 @@ class _PartilharScreenState extends State<PartilharScreen> {
                       child: FilledButton(
                         onPressed: () => setState(() => _midia = null),
                         style: _estiloBotaoVidro(),
-                        child: const Text('Trocar'),
+                        child: Text(textos.trocar),
                       ),
                     ),
-                    const SizedBox(width: 12),
+                    SizedBox(width: 12),
                     Expanded(
                       flex: 2,
                       child: BotaoPrincipal(
-                        texto: _enviando ? 'Enviando…' : 'Partilhar',
+                        texto: _enviando ? textos.enviando : textos.partilhar,
                         icone: Icons.send,
                         cor: ShemaColors.oliva,
                         onPressed: _enviando ? null : _enviar,
@@ -771,11 +771,11 @@ class AlbumScreen extends StatelessWidget {
             child: RolagemFlutuante(
               folgaTopoInicial: 90,
               folgaBaseInicial: 24,
-              topo: const Cabecalho(titulo: 'Meu álbum'),
+              topo: Cabecalho(titulo: textos.meuAlbum),
               builder: (context, folgaTopo, folgaBase) => store.album.isEmpty
-                  ? const _Vazio(
+                  ? _Vazio(
                       icone: Icons.auto_stories,
-                      texto: 'Álbum vazio',
+                      texto: textos.albumVazio,
                     )
                   : GridView.count(
                       // Os cartões passam atrás do título flutuante.
@@ -833,16 +833,16 @@ Future<String?> _pedirTexto(
       ),
       acoes: [
         BotaoPrincipal(
-          texto: 'Salvar',
+          texto: textos.salvar,
           icone: Icons.check,
           altura: 54,
           cor: ShemaColors.oliva,
           onPressed: () => Navigator.of(context).pop(controlador.text.trim()),
         ),
-        const SizedBox(height: 6),
+        SizedBox(height: 6),
         Center(
           child: BotaoModalTexto(
-            texto: 'Voltar',
+            texto: textos.voltar,
             onPressed: () => Navigator.of(context).pop(),
           ),
         ),

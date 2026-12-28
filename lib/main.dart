@@ -9,9 +9,11 @@ import 'package:flutter/services.dart';
 import 'atualizacao_aviso.dart';
 import 'avisos.dart';
 import 'capela_secreta.dart';
+import 'colecao_pessoal.dart';
 import 'notificacoes.dart';
 import 'oracoes.dart';
 import 'biblia.dart';
+import 'santos_seguidos.dart';
 import 'screens.dart';
 import 'sound.dart';
 import 'store.dart';
@@ -29,6 +31,16 @@ Future<void> main() async {
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   final store = ShemaStore();
   await store.carregar();
+  // Coleção pessoal e santos seguidos, guardados no aparelho:
+  // nascem carregados com o app, para Minha coleção e o perfil
+  // do santo abrirem já com o estado certo. Falha de leitura
+  // não impede abrir — a próxima ação tenta carregar de novo.
+  try {
+    await Future.wait([
+      ColecaoPessoal.instancia.carregar(),
+      SantosSeguidos.instancia.carregar(),
+    ]);
+  } catch (_) {}
   ShemaSom.instancia.ligado = store.perfil.somLigado;
   // Avisos das celebrações marcadas, reagendados a cada abertura.
   unawaited(AvisosCelebracao.instancia.reagendarTodas(store.preparacoes));

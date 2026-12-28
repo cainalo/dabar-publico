@@ -32,7 +32,10 @@ Color corDaMarcacao(CorMarcacao cor) => switch (cor) {
 // Livros de card escuro (azul/amarelo); os demais são
 // claros (bege/marrom). O livro inteiro segue a cor do
 // card, capítulos e arte de compartilhar inclusive.
-const livrosBibliaEscuros = {
+/// Livros cujos capítulos são pintura clara de página
+/// inteira (Cainã, 2026-12-28): todos os capítulos claros,
+/// sem recorte, título pintado intacto.
+const livrosCapituloPaginaInteira = {
   '1MA',
   '2CH',
   '2CO',
@@ -1514,6 +1517,10 @@ class _TituloTinta extends StatelessWidget {
     'Cartas': 'assets/titulos/cartas.webp',
     'Conteúdo': 'assets/titulos/conteudo.webp',
     'Orações': 'assets/titulos/oracoes.webp',
+    'Oraciones': 'assets/titulos/oraciones-es.webp',
+    'Biblia': 'assets/titulos/biblia-es.webp',
+    'Antiguo Testamento': 'assets/titulos/antiguo-testamento-es.webp',
+    'Libros históricos': 'assets/titulos/libros-historicos-es.webp',
     'Arte do versículo': 'assets/titulos/arte-do-versiculo.webp',
     'Buscar na Bíblia': 'assets/titulos/buscar-na-biblia.webp',
     'Marcações': 'assets/titulos/marcacoes.webp',
@@ -1702,14 +1709,14 @@ Widget _paginador({
     mainAxisAlignment: MainAxisAlignment.center,
     children: [
       IconButton(
-        icon: const Icon(Icons.chevron_left, size: 30),
-        tooltip: 'Página anterior',
+        icon: Icon(Icons.chevron_left, size: 30),
+        tooltip: textos.paginaAnterior,
         onPressed: pagina == 0 ? null : () => aoMudar(pagina - 1),
       ),
-      Text('${pagina + 1} de $total'),
+      Text(textos.paginaDe(pagina + 1, total)),
       IconButton(
-        icon: const Icon(Icons.chevron_right, size: 30),
-        tooltip: 'Página seguinte',
+        icon: Icon(Icons.chevron_right, size: 30),
+        tooltip: textos.paginaSeguinte,
         onPressed: pagina >= total - 1 ? null : () => aoMudar(pagina + 1),
       ),
     ],
@@ -1726,7 +1733,7 @@ void _abrirCapitulo(
 }) {
   final rota = MaterialPageRoute<void>(
     builder: (_) => LeituraBibliaScreen(
-      titulo: '${livro.nome} $capitulo',
+      titulo: '${nomeLivroIdioma(livro.nome)} $capitulo',
       versiculos: livro.versiculosDoCapitulo(capitulo),
       livro: livro,
       capitulo: capitulo,
@@ -1806,8 +1813,8 @@ class _BibliaScreenState extends State<BibliaScreen> {
       child: Semantics(
         button: true,
         label: paraNovo
-            ? 'Passar para o Novo Testamento'
-            : 'Voltar para o Antigo Testamento',
+            ? textos.passarNovoTestamento
+            : textos.voltarAntigoTestamento,
         child: Vidro(
           cor: ShemaColors.azulBarra,
           raio: BorderRadius.circular(999),
@@ -1897,19 +1904,19 @@ class _BibliaScreenState extends State<BibliaScreen> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       item(
-                        'Buscar',
+                        textos.buscar,
                         Icons.search,
                         ShemaColors.azul,
                         _BuscaBibliaScreen(store: widget.store),
                       ),
                       item(
-                        'Marcações',
+                        textos.marcacoes,
                         Icons.bookmark,
                         ShemaColors.vinho,
                         _MarcacoesScreen(store: widget.store),
                       ),
                       item(
-                        'Histórico',
+                        textos.historico,
                         Icons.history,
                         ShemaColors.oliva,
                         _HistoricoScreen(store: widget.store),
@@ -1922,7 +1929,7 @@ class _BibliaScreenState extends State<BibliaScreen> {
           ),
           Semantics(
             button: true,
-            label: _menuAberto ? 'Fechar menu da Bíblia' : 'Menu da Bíblia',
+            label: _menuAberto ? textos.fecharMenuBiblia : textos.menuBiblia,
             child: Vidro(
               cor: ShemaColors.azulBarra,
               raio: BorderRadius.circular(999),
@@ -1963,33 +1970,49 @@ class _BibliaScreenState extends State<BibliaScreen> {
   @override
   Widget build(BuildContext context) {
     final marcacoes = BibliaMarcacoes.instancia;
-    return Scaffold(
+    return _ReageIdioma(
+      builder: (context) => Scaffold(
       body: FundoShema(
         corCeu: ShemaColors.pastelAzul,
         seguroTopo: false,
         child: Stack(
           fit: StackFit.expand,
           children: [
-            RolagemFlutuante(
+            // Área própria dos flutuantes (menu e AT/NT): a
+            // rolagem termina acima deles, igual em PT e ES,
+            // para nenhum card ficar coberto pelos botões.
+            Padding(
+              padding: EdgeInsets.only(
+                bottom:
+                    baseBotoesFlutuantes +
+                    tamanhoBotaoFlutuante +
+                    2 * MediaQuery.paddingOf(context).bottom +
+                    12,
+              ),
+              child: RolagemFlutuante(
               respiroTopo: 2,
               folgaTopoInicial: 180,
               topo: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Cabecalho(
-                    titulo: 'Bíblia',
+                    titulo: textos.navBiblia,
                     voltar: false,
-                    centro: _TituloTinta('Bíblia', tamanho: 24, largura: 112),
+                    centro: _TituloTinta(
+                      textos.navBiblia,
+                      tamanho: 24,
+                      largura: 112,
+                    ),
                   ),
                   ListenableBuilder(
                     listenable: marcacoes,
                     builder: (context, _) {
                       final ultima = marcacoes.ultimaLeitura;
-                      if (ultima == null) return const SizedBox.shrink();
+                      if (ultima == null) return SizedBox.shrink();
                       return Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
+                        padding: EdgeInsets.only(bottom: 10),
                         child: BotaoPrincipal(
-                          texto: 'Continuar · ${ultima.titulo}',
+                          texto: textos.continuarLeitura(referenciaIdioma(ultima.titulo)),
                           icone: Icons.play_arrow,
                           altura: 56,
                           cor: ShemaColors.dourado,
@@ -2052,7 +2075,7 @@ class _BibliaScreenState extends State<BibliaScreen> {
                     height: alturaCard,
                     child: Semantics(
                       button: true,
-                      label: livro.nome,
+                      label: nomeLivroIdioma(livro.nome),
                       child: Material(
                         color: Colors.transparent,
                         child: InkWell(
@@ -2111,25 +2134,17 @@ class _BibliaScreenState extends State<BibliaScreen> {
                     Iterable<(String, int, int, Color)> secoes,
                   ) => ListView(
                     key: PageStorageKey(titulo),
-                    // Os livros passam atrás do título e dos
-                    // botões flutuantes ao rolar.
-                    // Fim livre dos flutuantes: último card
-                    // para acima do menu e do AT/NT.
-                    padding: EdgeInsets.fromLTRB(
-                      0,
-                      folgaTopo,
-                      0,
-                      baseBotoesFlutuantes +
-                          tamanhoBotaoFlutuante +
-                          MediaQuery.paddingOf(context).bottom +
-                          16,
-                    ),
+                    // Os livros passam atrás do título ao
+                    // rolar; a área dos flutuantes fica fora
+                    // da rolagem (Padding acima), então o fim
+                    // da lista só precisa de um respiro.
+                    padding: EdgeInsets.fromLTRB(0, folgaTopo, 0, 16),
                     children: [
                       Center(
                         child: _TituloTinta(titulo, tamanho: 28, largura: 342),
                       ),
                       for (final g in secoes) ...[
-                        cabecalhoGrupo(g.$1),
+                        cabecalhoGrupo(nomeCategoriaBiblia(g.$1)),
                         fileira(livros.sublist(g.$2, g.$3), g.$4),
                       ],
                       const SizedBox(height: 8),
@@ -2140,17 +2155,19 @@ class _BibliaScreenState extends State<BibliaScreen> {
                     onPageChanged: (pagina) =>
                         setState(() => _testamento = pagina),
                     children: [
-                      paginaTestamento('Antigo Testamento', grupos.take(4)),
-                      paginaTestamento('Novo Testamento', grupos.skip(4)),
+                      paginaTestamento(textos.antigoTestamento, grupos.take(4)),
+                      paginaTestamento(textos.novoTestamento, grupos.skip(4)),
                     ],
                   );
                 },
+              ),
               ),
             ),
             _menuFlutuante(),
             _botaoPassarLado(),
           ],
         ),
+      ),
       ),
     );
   }
@@ -2287,9 +2304,9 @@ class _CapitulosScreenState extends State<_CapitulosScreen> {
           child: Column(
             children: [
               Cabecalho(
-                titulo: widget.livro.nome,
+                titulo: nomeLivroIdioma(widget.livro.nome),
                 centro: _TituloTinta(
-                  widget.livro.nome,
+                  nomeLivroIdioma(widget.livro.nome),
                   tamanho: 24,
                   largura: 190,
                 ),
@@ -2553,23 +2570,23 @@ class _LeituraBibliaScreenState extends State<LeituraBibliaScreen> {
           Row(
             children: [
               IconButton(
-                icon: const Icon(Icons.close, size: 28),
-                tooltip: 'Cancelar seleção',
+                icon: Icon(Icons.close, size: 28),
+                tooltip: textos.cancelarSelecao,
                 onPressed: _cancelarFaixa,
               ),
-              const SizedBox(width: 2),
+              SizedBox(width: 2),
               Expanded(
                 child: _BotaoAcao(
-                  texto: 'Tudo',
+                  texto: textos.tudo,
                   icone: Icons.select_all,
                   onPressed: _selecionarTudo,
                 ),
               ),
-              const SizedBox(width: 10),
+              SizedBox(width: 10),
               Expanded(
                 flex: 2,
                 child: BotaoPrincipal(
-                  texto: 'Comentários',
+                  texto: textos.comentarios,
                   icone: Icons.local_fire_department,
                   altura: 54,
                   cor: ShemaColors.dourado,
@@ -2578,9 +2595,9 @@ class _LeituraBibliaScreenState extends State<LeituraBibliaScreen> {
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          SizedBox(height: 10),
           BotaoPrincipal(
-            texto: 'Arte para partilhar',
+            texto: textos.artePartilhar,
             icone: Icons.ios_share,
             altura: 54,
             cor: ShemaColors.azulBarra,
@@ -2697,7 +2714,7 @@ class _LeituraBibliaScreenState extends State<LeituraBibliaScreen> {
                             children: [
                               if (temComentario)
                                 Tooltip(
-                                  message: 'Comentário deste versículo',
+                                  message: textos.comentarioVersiculo,
                                   child: GestureDetector(
                                     behavior: HitTestBehavior.opaque,
                                     onTap: () => _tocarVersiculo(versiculo),
@@ -2770,8 +2787,22 @@ class _LeituraBibliaScreenState extends State<LeituraBibliaScreen> {
     // paleta do livro, não alternando por capítulo. Livros
     // de card escuro (azul/amarelo); os demais são claros
     // (bege/marrom).
-    final claraCapitulo =
-        livro == null || !livrosBibliaEscuros.contains(livro.codigo);
+    // AMOSTRA página inteira (Cainã, 2026-12-28): só
+    // Êxodo 1 claro, com UMA pintura comprida — cena,
+    // título pintado intacto e textura impasto contínua
+    // na mesma imagem até o fim da rolagem. Nada por cima
+    // do título (o bloco repetido com alfa apagava o
+    // "Capítulo 1" e mostrava o recorte da textura).
+    // Os outros capítulos ficam como estão até ele
+    // aprovar a amostra pelos prints.
+    final paginaInteira =
+        livro != null &&
+        livrosCapituloPaginaInteira.contains(livro.codigo);
+    final claraCapitulo = true;
+    // O título do capítulo vai pintado na arte (em português);
+    // em espanhol ele continua o da arte até a arte espanhola
+    // ser gerada e aprovada — duplicar com título em fonte
+    // por baixo quebra a página inteira.
     final tituloNaArte =
         livro != null &&
         capitulo != null &&
@@ -2779,12 +2810,60 @@ class _LeituraBibliaScreenState extends State<LeituraBibliaScreen> {
     // Arte página inteira (720×900): altura proporcional à
     // largura, para a pintura aparecer inteira, com o
     // título desenhado nela acima dos versículos.
-    final alturaArte = tituloNaArte
+    // Na amostra página inteira, os versículos começam
+    // logo abaixo do título pintado na pintura comprida
+    // (título termina em ~700/720 da largura).
+    final alturaArte = paginaInteira
+        ? MediaQuery.sizeOf(context).width * 760 / 720
+        : tituloNaArte
         ? MediaQuery.sizeOf(context).width * 900 / 720
         : MediaQuery.sizeOf(context).height * 0.54;
+    // Botões de capítulo em área própria abaixo da rolagem
+    // (igual em PT e ES): nunca sobrepostos ao versículo.
+    final areaBase = _selecionandoFaixa
+        ? _barraDaFaixa()
+        : (livro != null && capitulo != null)
+        ? Row(
+            children: [
+              Expanded(
+                child: BotaoPrincipal(
+                  texto: textos.capituloAnterior,
+                  altura: 52,
+                  cor: ShemaColors.azul,
+                  onPressed: capitulo <= 1
+                      ? null
+                      : () => _abrirCapitulo(
+                          context,
+                          livro,
+                          capitulo - 1,
+                          substituir: true,
+                          store: widget.store,
+                        ),
+                ),
+              ),
+              SizedBox(width: 10),
+              Expanded(
+                child: BotaoPrincipal(
+                  texto: textos.proximoCapitulo,
+                  altura: 52,
+                  cor: ShemaColors.dourado,
+                  onPressed: capitulo >= livro.capitulos.length
+                      ? null
+                      : () => _abrirCapitulo(
+                          context,
+                          livro,
+                          capitulo + 1,
+                          substituir: true,
+                          store: widget.store,
+                        ),
+                ),
+              ),
+            ],
+          )
+        : null;
     return Scaffold(
       backgroundColor: (livro != null && capitulo != null)
-          ? (claraCapitulo ? const Color(0xFFF1E2C4) : const Color(0xFF0D1526))
+          ? const Color(0xFFF1E2C4)
           : null,
       body: Stack(
         fit: StackFit.expand,
@@ -2794,10 +2873,18 @@ class _LeituraBibliaScreenState extends State<LeituraBibliaScreen> {
           FundoShema(
             corCeu: ShemaColors.pastelAzul,
             seguroTopo: false,
-            child: RolagemFlutuante(
+            child: Column(
+              children: [
+                Expanded(
+                  // Sem respiro aqui: a área dos botões é
+                  // opaca (textura) e recorta a rolagem na
+                  // borda dela, sem faixa lisa entre os dois.
+                  child: Padding(
+                    padding: EdgeInsets.zero,
+                    child: RolagemFlutuante(
               margem: 20,
               folgaTopoInicial: 90,
-              folgaBaseInicial: 110,
+              folgaBaseInicial: 24,
               topo: Cabecalho(
                 // No capítulo, o título mora na tela comprida, abaixo
                 // do desenho (igual ao conteúdo aberto): no topo só
@@ -2806,8 +2893,8 @@ class _LeituraBibliaScreenState extends State<LeituraBibliaScreen> {
                     ? ''
                     : widget.titulo,
                 acao: IconButton(
-                  icon: const Icon(Icons.bookmark, size: 27),
-                  tooltip: 'Marcações',
+                  icon: Icon(Icons.bookmark, size: 27),
+                  tooltip: textos.marcacoes,
                   onPressed: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
                       builder: (_) => _MarcacoesScreen(store: widget.store),
@@ -2815,179 +2902,191 @@ class _LeituraBibliaScreenState extends State<LeituraBibliaScreen> {
                   ),
                 ),
               ),
-              base: _selecionandoFaixa
-                  ? _barraDaFaixa()
-                  : (livro != null && capitulo != null)
-                  ? Row(
-                      children: [
-                        Expanded(
-                          child: BotaoPrincipal(
-                            texto: 'Capítulo anterior',
-                            altura: 52,
-                            cor: ShemaColors.azul,
-                            onPressed: capitulo <= 1
-                                ? null
-                                : () => _abrirCapitulo(
-                                    context,
-                                    livro,
-                                    capitulo - 1,
-                                    substituir: true,
-                                    store: widget.store,
-                                  ),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: BotaoPrincipal(
-                            texto: 'Próximo capítulo',
-                            altura: 52,
-                            cor: ShemaColors.dourado,
-                            onPressed: capitulo >= livro.capitulos.length
-                                ? null
-                                : () => _abrirCapitulo(
-                                    context,
-                                    livro,
-                                    capitulo + 1,
-                                    substituir: true,
-                                    store: widget.store,
-                                  ),
-                          ),
-                        ),
-                      ],
-                    )
-                  : null,
               builder: (context, folgaTopo, folgaBase) => ListenableBuilder(
                 listenable: _marcacoes,
                 builder: (context, _) => widget.versiculos.isEmpty
-                    ? const _Vazio(icone: Icons.menu_book, texto: 'Sem texto')
-                    : SingleChildScrollView(
-                        // Capítulo: uma tela comprida só, igual ao
-                        // conteúdo aberto (Cainã, 2026-12-27) — a
-                        // ilustração é parte do fundo da tela, de
-                        // ponta a ponta, sem card, sem margem, sem
-                        // canto arredondado nem sombra; o desenho
-                        // funde na textura impasto que continua sem
-                        // fim atrás dos versículos, e desenho, fundo
-                        // e texto rolam juntos. Nas outras leituras,
-                        // texto corrido sobre o fundo do app, com as
-                        // folgas medidas do cabeçalho e da base.
-                        padding: (livro != null && capitulo != null)
-                            ? EdgeInsets.zero
-                            : EdgeInsets.fromLTRB(14, folgaTopo, 14, folgaBase),
-                        // Coluna inteira, não lista preguiçosa: abrir
-                        // já num versículo (busca, marcações, canto)
-                        // precisa dele montado para rolar até ele, e
-                        // um capítulo cabe montado de uma vez.
-                        child: (livro != null && capitulo != null)
-                            ? ConstrainedBox(
-                                // Capítulo curto (Salmos 117): a
-                                // textura cobre a tela inteira,
-                                // nunca termina em cor lisa.
-                                constraints: BoxConstraints(
-                                  minHeight: MediaQuery.sizeOf(context).height,
+                    ? _Vazio(icone: Icons.menu_book, texto: textos.semTexto)
+                    : StretchingOverscrollIndicator(
+                        axisDirection: AxisDirection.down,
+                        child: SingleChildScrollView(
+                          // Amostra Êxodo claro: overscroll
+                          // ancorado — topo grudado no topo e fim
+                          // grudado no fim, puxar só estica um
+                          // pouco, nunca desgruda continuando a
+                          // textura. Fora da amostra, elástico.
+                          // Capítulo: overscroll ancorado em
+                          // todos (topo/fim grudados, só
+                          // estica um pouco).
+                          physics: (livro != null && capitulo != null)
+                              ? fisicaAncorada
+                              : null,
+                          // Capítulo: uma tela comprida só, igual ao
+                          // conteúdo aberto (Cainã, 2026-12-27) — a
+                          // ilustração é parte do fundo da tela, de
+                          // ponta a ponta, sem card, sem margem, sem
+                          // canto arredondado nem sombra; o desenho
+                          // funde na textura impasto que continua sem
+                          // fim atrás dos versículos, e desenho, fundo
+                          // e texto rolam juntos. Nas outras leituras,
+                          // texto corrido sobre o fundo do app, com as
+                          // folgas medidas do cabeçalho e da base.
+                          padding: (livro != null && capitulo != null)
+                              ? EdgeInsets.zero
+                              : EdgeInsets.fromLTRB(
+                                  14,
+                                  folgaTopo,
+                                  14,
+                                  folgaBase,
                                 ),
-                                child: Stack(
-                                  // Overscroll: pintura espelhada e
-                                  // ladrilhos extras aparecem sem
-                                  // recorte — fundo nunca desgruda.
-                                  clipBehavior: Clip.none,
-                                  children: [
-                                    // Tela comprida igual ao conteúdo
-                                    // aberto: textura impasto infinita
-                                    // atrás de tudo, rolando junto, com
-                                    // a pintura PRÓPRIA deste capítulo
-                                    // fundindo nela no topo — imagem e
-                                    // fundo uma coisa só, sem desfoque
-                                    // nem recorte repetido.
-                                    Positioned.fill(
-                                      child: IgnorePointer(
-                                        child: _TelaCompridaImpasto(
-                                          capa:
-                                              'assets/capitulos/'
-                                              '${livro.codigo.toLowerCase()}-'
-                                              '${capitulo.toString().padLeft(2, '0')}.webp',
-                                          capaReserva:
-                                              'assets/livros/'
-                                              '${livro.codigo.toLowerCase()}.webp',
-                                          textura: claraCapitulo
-                                              ? 'assets/capas/impasto-clara-1.webp'
-                                              : 'assets/capas/impasto-azul-1.webp',
-                                          clara: claraCapitulo,
-                                          // Mesma geometria do conteúdo
-                                          // aberto (Cainã, 2026-12-27):
-                                          // desenho de 54% da tela,
-                                          // terminando acima do título,
-                                          // com a fusão padrão na textura.
-                                          alturaDesenho: alturaArte,
-                                          continuacaoDaPintura: true,
+                          // Coluna inteira, não lista preguiçosa: abrir
+                          // já num versículo (busca, marcações, canto)
+                          // precisa dele montado para rolar até ele, e
+                          // um capítulo cabe montado de uma vez.
+                          child: (livro != null && capitulo != null)
+                              ? ConstrainedBox(
+                                  // Capítulo curto (Salmos 117): a
+                                  // textura cobre a tela inteira,
+                                  // nunca termina em cor lisa.
+                                  constraints: BoxConstraints(
+                                    minHeight: MediaQuery.sizeOf(context)
+                                        .height,
+                                  ),
+                                  child: Stack(
+                                    // Fundo página inteira dentro da
+                                    // rolagem: topo no topo, fim no
+                                    // fim, overscroll ancorado.
+                                    clipBehavior: Clip.none,
+                                    children: [
+                                      // Textura longa única atrás de
+                                      // tudo, rolando junto, com a
+                                      // pintura PRÓPRIA deste capítulo
+                                      // no topo — sem faixa repetida,
+                                      // sem espelho, sem recorte.
+                                      Positioned.fill(
+                                        child: IgnorePointer(
+                                          child: paginaInteira
+                                              ? _TelaCompridaImpasto(
+                                                  capa:
+                                                      'assets/capitulos/'
+                                                      '${livro.codigo.toLowerCase()}-'
+                                                      '${capitulo.toString().padLeft(2, '0')}.webp',
+                                                  capaReserva:
+                                                      'assets/livros/'
+                                                      '${livro.codigo.toLowerCase()}.webp',
+                                                  textura: 'assets/capas/impasto-clara-1.webp',
+                                                  clara: true,
+                                                  alturaDesenho: alturaArte,
+                                                  continuacaoDaPintura: true,
+                                                  paginaInteira: true,
+                                                )
+                                              : FundoPaginaInteira(
+                                                  tom: TomFundoPagina.clara,
+                                                  capa:
+                                                      'assets/capitulos/'
+                                                      '${livro.codigo.toLowerCase()}-'
+                                                      '${capitulo.toString().padLeft(2, '0')}.webp',
+                                                  capaReserva:
+                                                      'assets/livros/'
+                                                      '${livro.codigo.toLowerCase()}.webp',
+                                                  alturaDesenho: alturaArte,
+                                                ),
                                         ),
                                       ),
-                                    ),
-                                    Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.stretch,
-                                      children: [
-                                        // Título desenhado na pintura:
-                                        // o leitor de tela ouve o nome
-                                        // do livro e do capítulo.
-                                        if (tituloNaArte)
-                                          Semantics(
-                                            label:
-                                                '${livro.nome} / '
-                                                'Capítulo $capitulo',
-                                            image: true,
-                                            child: SizedBox(height: alturaArte),
-                                          )
-                                        else
-                                          SizedBox(height: alturaArte),
-                                        Padding(
-                                          padding: EdgeInsets.fromLTRB(
-                                            22,
-                                            0,
-                                            22,
-                                            folgaBase,
-                                          ),
-                                          child: Column(
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.start,
-                                            children: [
-                                              if (!tituloNaArte) ...[
-                                                _TituloTinta(
-                                                  livro.nome,
-                                                  tamanho: 20,
-                                                  largura: 168,
-                                                  claro: !claraCapitulo,
-                                                ),
-                                                _TituloTinta(
-                                                  'Capítulo $capitulo',
-                                                  tamanho: 34,
-                                                  largura: 272,
-                                                  claro: !claraCapitulo,
-                                                ),
+                                      Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.stretch,
+                                        children: [
+                                          // Título desenhado na pintura:
+                                          // o leitor de tela ouve o nome
+                                          // do livro e do capítulo.
+                                          if (tituloNaArte)
+                                            Semantics(
+                                              label:
+                                                  '${nomeLivroIdioma(livro.nome)} / '
+                                                  '${textos.capituloN(capitulo)}',
+                                              image: true,
+                                              child: SizedBox(
+                                                height: alturaArte,
+                                              ),
+                                            )
+                                          else
+                                            SizedBox(height: alturaArte),
+                                          Padding(
+                                            padding: EdgeInsets.fromLTRB(
+                                              22,
+                                              0,
+                                              22,
+                                              folgaBase,
+                                            ),
+                                            child: Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                if (!tituloNaArte) ...[
+                                                  _TituloTinta(
+                                                    nomeLivroIdioma(livro.nome),
+                                                    tamanho: 20,
+                                                    largura: 168,
+                                                    claro: !claraCapitulo,
+                                                  ),
+                                                  _TituloTinta(
+                                                    textos.capituloN(capitulo),
+                                                    tamanho: 34,
+                                                    largura: 272,
+                                                    claro: !claraCapitulo,
+                                                  ),
+                                                ],
+                                                const SizedBox(height: 14),
+                                                for (final versiculo
+                                                    in widget.versiculos)
+                                                  _blocoVersiculo(
+                                                    versiculo,
+                                                    clara: claraCapitulo,
+                                                  ),
                                               ],
-                                              const SizedBox(height: 14),
-                                              for (final versiculo
-                                                  in widget.versiculos)
-                                                _blocoVersiculo(
-                                                  versiculo,
-                                                  clara: claraCapitulo,
-                                                ),
-                                            ],
+                                            ),
                                           ),
-                                        ),
-                                      ],
-                                    ),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
+                                )
+                              : Column(
+                                  children: [
+                                    for (final versiculo in widget.versiculos)
+                                      _blocoVersiculo(versiculo),
                                   ],
                                 ),
-                              )
-                            : Column(
-                                children: [
-                                  for (final versiculo in widget.versiculos)
-                                    _blocoVersiculo(versiculo),
-                                ],
-                              ),
+                        ),
                       ),
-              ),
+                    ),
+                  ),
+                ),
+                ),
+                if (areaBase != null)
+                  // Mesma textura impasto do capítulo, para a
+                  // área dos botões não virar faixa lisa.
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      image: DecorationImage(
+                        image: AssetImage(
+                          'assets/capas/impasto-clara-1.webp',
+                        ),
+                        fit: BoxFit.cover,
+                        alignment: Alignment.bottomCenter,
+                      ),
+                    ),
+                    child: Padding(
+                      padding: EdgeInsets.fromLTRB(
+                        20,
+                        12,
+                        20,
+                        MediaQuery.paddingOf(context).bottom + 12,
+                      ),
+                      child: areaBase,
+                    ),
+                  ),
+              ],
             ),
           ),
         ],
@@ -3037,13 +3136,13 @@ Future<void> _mostrarAcoesVersiculo(
             final colunas = largura > 560 ? 3 : 2;
             final acoes = <Widget>[
               _BotaoAcao(
-                texto: 'Sublinhar',
+                texto: textos.sublinhar,
                 icone: Icons.format_underlined,
                 ativo: marcacao?.sublinhado == true,
                 onPressed: () => marcacoes.alternarSublinhado(versiculo),
               ),
               _BotaoAcao(
-                texto: 'Favoritar',
+                texto: textos.favoritar,
                 icone: marcacao?.favorito == true
                     ? Icons.star
                     : Icons.star_border,
@@ -3052,8 +3151,8 @@ Future<void> _mostrarAcoesVersiculo(
               ),
               _BotaoAcao(
                 texto: (marcacao?.nota.trim() ?? '').isEmpty
-                    ? 'Escrever nota'
-                    : 'Editar nota',
+                    ? textos.escreverNota
+                    : textos.editarNota,
                 icone: Icons.edit_note,
                 ativo: (marcacao?.nota.trim() ?? '').isNotEmpty,
                 onPressed: () {
@@ -3066,16 +3165,16 @@ Future<void> _mostrarAcoesVersiculo(
                 },
               ),
               _BotaoAcao(
-                texto: 'Copiar citação',
+                texto: textos.copiarCitacao,
                 icone: Icons.content_copy,
                 onPressed: () async {
                   await copiarCitacao(versiculo.citacao);
                   if (folha.mounted) Navigator.of(folha).pop();
-                  if (context.mounted) _avisar(context, 'Citação copiada');
+                  if (context.mounted) _avisar(context, textos.citacaoCopiada);
                 },
               ),
               _BotaoAcao(
-                texto: 'Arte do versículo',
+                texto: textos.arteVersiculo,
                 icone: Icons.image_outlined,
                 onPressed: () {
                   Navigator.of(folha).pop();
@@ -3088,19 +3187,19 @@ Future<void> _mostrarAcoesVersiculo(
                 },
               ),
               _BotaoAcao(
-                texto: 'Partilhar citação',
+                texto: textos.partilharCitacao,
                 icone: Icons.share,
                 onPressed: () async {
                   Navigator.of(folha).pop();
                   final partilhou = await partilharCitacao(versiculo.citacao);
                   if (!partilhou) {
                     await copiarCitacao(versiculo.citacao);
-                    if (context.mounted) _avisar(context, 'Citação copiada');
+                    if (context.mounted) _avisar(context, textos.citacaoCopiada);
                   }
                 },
               ),
               _BotaoAcao(
-                texto: 'Limpar marcações',
+                texto: textos.limparMarcacoes,
                 icone: Icons.cleaning_services,
                 onPressed: marcacao == null
                     ? null
@@ -3122,7 +3221,7 @@ Future<void> _mostrarAcoesVersiculo(
                         children: [
                           Expanded(
                             child: Text(
-                              versiculo.referencia,
+                              referenciaIdioma(versiculo.referencia),
                               style: estiloTitulo(
                                 23,
                                 cor: ShemaColors.douradoClaro,
@@ -3130,8 +3229,8 @@ Future<void> _mostrarAcoesVersiculo(
                             ),
                           ),
                           IconButton(
-                            icon: const Icon(Icons.close, size: 28),
-                            tooltip: 'Fechar',
+                            icon: Icon(Icons.close, size: 28),
+                            tooltip: textos.fechar,
                             onPressed: () => Navigator.of(folha).pop(),
                           ),
                         ],
@@ -3162,7 +3261,7 @@ Future<void> _mostrarAcoesVersiculo(
                             ),
                           _CirculoCor(
                             cor: ShemaColors.superficieAlta,
-                            nome: 'Sem cor',
+                            nome: textos.semCor,
                             escolhido: marcacao?.cor == null,
                             icone: Icons.block,
                             onTap: () => marcacoes.definirCor(versiculo, null),
@@ -3210,7 +3309,7 @@ String referenciaDaSelecao(List<Versiculo> versiculos) {
   void fechar() {
     if (numeros.isEmpty) return;
     partes.add(
-      '${(livroAtual ?? '').isEmpty ? '' : '$livroAtual '}'
+      '${(livroAtual ?? '').isEmpty ? '' : '${nomeLivroIdioma(livroAtual!)} '}'
       '$capituloAtual,${numeros.join('.')}',
     );
     numeros.clear();
@@ -3300,17 +3399,17 @@ Future<void> _mostrarComentariosDaFaixa(
                         ),
                       ),
                       IconButton(
-                        icon: const Icon(Icons.close, size: 28),
-                        tooltip: 'Fechar',
+                        icon: Icon(Icons.close, size: 28),
+                        tooltip: textos.fechar,
                         onPressed: () => Navigator.of(folha).pop(),
                       ),
                     ],
                   ),
                   if (comentarios.isEmpty)
-                    const Padding(
+                    Padding(
                       padding: EdgeInsets.symmetric(vertical: 22),
                       child: Text(
-                        'Ainda sem comentário nesta passagem',
+                        textos.aindaSemComentario,
                         textAlign: TextAlign.center,
                         style: TextStyle(fontSize: 16.5, height: 1.4),
                       ),
@@ -3344,7 +3443,7 @@ extension on FormatoArteVersiculo {
   String get rotulo => switch (this) {
     FormatoArteVersiculo.post => 'Post',
     FormatoArteVersiculo.story => 'Story',
-    FormatoArteVersiculo.quadrado => 'Quadrado',
+    FormatoArteVersiculo.quadrado => textos.quadrado,
   };
 
   /// Altura lógica para 540 de largura; a imagem sai com o
@@ -3385,11 +3484,7 @@ class _ArteVersiculosScreenState extends State<ArteVersiculosScreen> {
   late _FundoArte _fundo = _fundoPadrao();
 
   _FundoArte _fundoPadrao() {
-    final codigo =
-        widget.versiculos.firstOrNull?.livroCodigo.toUpperCase() ?? '';
-    return livrosBibliaEscuros.contains(codigo)
-        ? _FundoArte.azul
-        : _FundoArte.clara;
+    return _FundoArte.clara;
   }
 
   String get _referencia => referenciaDaSelecao(widget.versiculos);
@@ -3426,7 +3521,7 @@ class _ArteVersiculosScreenState extends State<ArteVersiculosScreen> {
     }
     if (mounted) {
       setState(() => _ocupado = false);
-      if (!ok) _avisar(context, 'Não consegui abrir a partilha.');
+      if (!ok) _avisar(context, textos.naoConseguiPartilha);
     }
   }
 
@@ -3441,7 +3536,7 @@ class _ArteVersiculosScreenState extends State<ArteVersiculosScreen> {
       setState(() => _ocupado = false);
       _avisar(
         context,
-        ok ? 'Arte salva na galeria.' : 'Não consegui salvar a arte.',
+        ok ? textos.arteSalvaGaleria : textos.naoConseguiSalvarArte,
       );
     }
   }
@@ -3456,9 +3551,9 @@ class _ArteVersiculosScreenState extends State<ArteVersiculosScreen> {
           folgaTopoInicial: 90,
           folgaBaseInicial: 110,
           topo: Cabecalho(
-            titulo: 'Arte do versículo',
+            titulo: textos.arteVersiculo,
             centro: _TituloTinta(
-              'Arte do versículo',
+              textos.arteVersiculo,
               tamanho: 24,
               largura: 230,
             ),
@@ -3537,17 +3632,17 @@ class _ArteVersiculosScreenState extends State<ArteVersiculosScreen> {
                     },
                   ),
                 ),
-                const SizedBox(height: 14),
+                SizedBox(height: 14),
                 BotaoPrincipal(
-                  texto: 'Compartilhar arte',
+                  texto: textos.compartilharArte,
                   icone: Icons.ios_share,
                   altura: 58,
                   cor: ShemaColors.azulBarra,
                   onPressed: _ocupado ? null : _partilhar,
                 ),
-                const SizedBox(height: 10),
+                SizedBox(height: 10),
                 _BotaoAcao(
-                  texto: 'Salvar na galeria',
+                  texto: textos.salvarGaleria,
                   icone: Icons.download,
                   onPressed: _ocupado ? null : _salvar,
                 ),
@@ -4001,7 +4096,9 @@ class _NotaScreenState extends State<_NotaScreen> {
     BibliaMarcacoes.instancia.definirNota(widget.versiculo, nota);
     mensageiro.showSnackBar(
       SnackBar(
-        content: Text(nota.trim().isEmpty ? 'Nota apagada' : 'Nota salva'),
+        content: Text(
+            nota.trim().isEmpty ? textos.notaApagada : textos.notaSalva,
+          ),
       ),
     );
   }
@@ -4017,7 +4114,11 @@ class _NotaScreenState extends State<_NotaScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Cabecalho(titulo: 'Nota · ${widget.versiculo.referencia}'),
+              Cabecalho(
+                titulo: textos.notaDe(
+                  referenciaIdioma(widget.versiculo.referencia),
+                ),
+              ),
               // Versículo direto sobre o fundo, sem card atrás.
               Text(
                 widget.versiculo.texto.trim(),
@@ -4033,8 +4134,8 @@ class _NotaScreenState extends State<_NotaScreen> {
                   expands: true,
                   maxLines: null,
                   textAlignVertical: TextAlignVertical.top,
-                  style: const TextStyle(fontSize: 17, height: 1.4),
-                  decoration: _decoracaoCampo('Escreva sua nota'),
+                  style: TextStyle(fontSize: 17, height: 1.4),
+                  decoration: _decoracaoCampo(textos.escrevaNota),
                 ),
               ),
               const SizedBox(height: 12),
@@ -4045,7 +4146,7 @@ class _NotaScreenState extends State<_NotaScreen> {
                       child: SizedBox(
                         height: 56,
                         child: _BotaoVidro(
-                          texto: 'Apagar nota',
+                          texto: textos.apagarNota,
                           icone: Icons.delete_outline,
                           onPressed: () => _salvar(''),
                           cor: ShemaColors.tijolo,
@@ -4053,11 +4154,11 @@ class _NotaScreenState extends State<_NotaScreen> {
                         ),
                       ),
                     ),
-                    const SizedBox(width: 10),
+                    SizedBox(width: 10),
                   ],
                   Expanded(
                     child: BotaoPrincipal(
-                      texto: 'Salvar nota',
+                      texto: textos.salvarNota,
                       icone: Icons.check,
                       altura: 56,
                       cor: ShemaColors.dourado,
@@ -4135,10 +4236,10 @@ class _BuscaBibliaScreenState extends State<_BuscaBibliaScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Cabecalho(
-                titulo: 'Buscar na Bíblia',
+              Cabecalho(
+                titulo: textos.buscarNaBiblia,
                 centro: _TituloTinta(
-                  'Buscar na Bíblia',
+                  textos.buscarNaBiblia,
                   tamanho: 24,
                   largura: 240,
                 ),
@@ -4151,18 +4252,18 @@ class _BuscaBibliaScreenState extends State<_BuscaBibliaScreen> {
                       autofocus: true,
                       textInputAction: TextInputAction.search,
                       onSubmitted: (_) => _buscar(),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.w700,
                       ),
-                      decoration: _decoracaoCampo('Palavra ou referência'),
+                      decoration: _decoracaoCampo(textos.palavraOuReferencia),
                     ),
                   ),
-                  const SizedBox(width: 10),
+                  SizedBox(width: 10),
                   SizedBox(
                     width: 118,
                     child: BotaoPrincipal(
-                      texto: 'Buscar',
+                      texto: textos.buscar,
                       icone: Icons.search,
                       altura: 56,
                       cor: ShemaColors.dourado,
@@ -4174,34 +4275,34 @@ class _BuscaBibliaScreenState extends State<_BuscaBibliaScreen> {
               const SizedBox(height: 12),
               Expanded(
                 child: resultados == null
-                    ? const _Vazio(
+                    ? _Vazio(
                         icone: Icons.search,
-                        texto: 'O que você procura?',
+                        texto: textos.oQueProcura,
                       )
                     : resultados.isEmpty
-                    ? const _Vazio(
+                    ? _Vazio(
                         icone: Icons.search_off,
-                        texto: 'Nada encontrado',
+                        texto: textos.nadaEncontrado,
                       )
                     : Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           Text(
                             _ehReferencia
-                                ? 'Referência · $_total '
-                                      '${_total == 1 ? 'versículo' : 'versículos'}'
-                                : '$_total '
-                                      '${_total == 1 ? 'resultado' : 'resultados'}'
-                                      '${_total > resultados.length ? ' · primeiros ${resultados.length}' : ''}',
+                                ? textos.referenciaVersiculos(_total)
+                                : textos.resultadosBusca(
+                                    _total,
+                                    resultados.length,
+                                  ),
                             style: estiloTitulo(
                               20,
                               cor: ShemaColors.douradoClaro,
                             ),
                           ),
-                          const SizedBox(height: 10),
+                          SizedBox(height: 10),
                           if (_ehReferencia) ...[
                             BotaoPrincipal(
-                              texto: 'Ler a referência',
+                              texto: textos.lerReferencia,
                               icone: Icons.menu_book,
                               altura: 52,
                               cor: ShemaColors.azul,
@@ -4267,7 +4368,7 @@ class _BuscaBibliaScreenState extends State<_BuscaBibliaScreen> {
                                                             .center,
                                                     children: [
                                                       Text(
-                                                        versiculo.referencia,
+                                                        referenciaIdioma(versiculo.referencia),
                                                         style: const TextStyle(
                                                           fontWeight:
                                                               FontWeight.w900,
@@ -4355,10 +4456,10 @@ class _MarcacoesScreenState extends State<_MarcacoesScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Cabecalho(
-                    titulo: 'Marcações',
+                  Cabecalho(
+                    titulo: textos.marcacoes,
                     centro: _TituloTinta(
-                      'Marcações',
+                      textos.marcacoes,
                       tamanho: 24,
                       largura: 190,
                     ),
@@ -4366,11 +4467,11 @@ class _MarcacoesScreenState extends State<_MarcacoesScreen> {
                   if (_filtrosVisiveis) ...[
                     Row(
                       children: [
-                        for (final (filtro, rotulo) in const [
-                          (_FiltroMarcacoes.todas, 'Todas'),
-                          (_FiltroMarcacoes.favoritos, 'Favoritos'),
-                          (_FiltroMarcacoes.notas, 'Notas'),
-                          (_FiltroMarcacoes.marcadas, 'Marcadas'),
+                        for (final (filtro, rotulo) in [
+                          (_FiltroMarcacoes.todas, textos.todas),
+                          (_FiltroMarcacoes.favoritos, textos.favoritos),
+                          (_FiltroMarcacoes.notas, textos.notas),
+                          (_FiltroMarcacoes.marcadas, textos.marcadas),
                         ]) ...[
                           if (filtro != _FiltroMarcacoes.todas)
                             const SizedBox(width: 8),
@@ -4413,9 +4514,9 @@ class _MarcacoesScreenState extends State<_MarcacoesScreen> {
                           return _Vazio(
                             icone: Icons.bookmark_border,
                             texto: switch (_filtro) {
-                              _FiltroMarcacoes.favoritos => 'Sem favoritos',
-                              _FiltroMarcacoes.notas => 'Sem notas',
-                              _ => 'Sem marcações',
+                              _FiltroMarcacoes.favoritos => textos.semFavoritos,
+                              _FiltroMarcacoes.notas => textos.semNotas,
+                              _ => textos.semMarcacoes,
                             },
                           );
                         }
@@ -4595,18 +4696,18 @@ class _MarcacoesScreenState extends State<_MarcacoesScreen> {
                                                     ),
                                                   ),
                                                   IconButton(
-                                                    icon: const Icon(
+                                                    icon: Icon(
                                                       Icons.delete_outline,
                                                       size: 25,
                                                     ),
-                                                    tooltip: 'Apagar marcação',
+                                                    tooltip: textos.apagarMarcacao,
                                                     onPressed: () {
                                                       marcacoes.remover(
                                                         marcacao,
                                                       );
                                                       _avisar(
                                                         context,
-                                                        'Marcação apagada',
+                                                        textos.marcacaoApagada,
                                                       );
                                                     },
                                                   ),
@@ -4673,21 +4774,21 @@ class _HistoricoScreenState extends State<_HistoricoScreen> {
     final limpar = await showDialog<bool>(
       context: context,
       builder: (context) => ModalDabar(
-        titulo: 'Limpar o histórico?',
+        titulo: textos.limparHistoricoPergunta,
         icone: Icons.delete_sweep_outlined,
         corIcone: ShemaColors.tijolo,
         acoes: [
           BotaoPrincipal(
-            texto: 'Limpar',
+            texto: textos.limpar,
             icone: Icons.delete_outline,
             altura: 54,
             cor: ShemaColors.tijolo,
             onPressed: () => Navigator.of(context).pop(true),
           ),
-          const SizedBox(height: 6),
+          SizedBox(height: 6),
           Center(
             child: BotaoModalTexto(
-              texto: 'Voltar',
+              texto: textos.voltar,
               onPressed: () => Navigator.of(context).pop(false),
             ),
           ),
@@ -4711,13 +4812,17 @@ class _HistoricoScreenState extends State<_HistoricoScreen> {
               ListenableBuilder(
                 listenable: marcacoes,
                 builder: (context, _) => Cabecalho(
-                  titulo: 'Histórico',
-                  centro: _TituloTinta('Histórico', tamanho: 24, largura: 190),
+                  titulo: textos.historico,
+                  centro: _TituloTinta(
+                    textos.historico,
+                    tamanho: 24,
+                    largura: 190,
+                  ),
                   acao: marcacoes.historico.isEmpty
                       ? null
                       : IconButton(
-                          icon: const Icon(Icons.delete_sweep, size: 28),
-                          tooltip: 'Limpar histórico',
+                          icon: Icon(Icons.delete_sweep, size: 28),
+                          tooltip: textos.limparHistorico,
                           onPressed: _limpar,
                         ),
                 ),
@@ -4728,9 +4833,9 @@ class _HistoricoScreenState extends State<_HistoricoScreen> {
                   builder: (context, _) {
                     final historico = marcacoes.historico;
                     if (historico.isEmpty) {
-                      return const _Vazio(
+                      return _Vazio(
                         icone: Icons.history,
-                        texto: 'Sem leituras ainda',
+                        texto: textos.semLeiturasAinda,
                       );
                     }
                     return LayoutBuilder(
@@ -4794,14 +4899,14 @@ class _HistoricoScreenState extends State<_HistoricoScreen> {
                                                       MainAxisAlignment.center,
                                                   children: [
                                                     Text(
-                                                      registro.titulo,
+                                                      referenciaIdioma(registro.titulo),
                                                       maxLines: 1,
                                                       overflow:
                                                           TextOverflow.ellipsis,
                                                       style: estiloTitulo(19),
                                                     ),
                                                     Text(
-                                                      'Versículo ${registro.versiculo}',
+                                                      textos.versiculoN(registro.versiculo),
                                                       style: const TextStyle(
                                                         fontWeight:
                                                             FontWeight.w800,
@@ -4813,11 +4918,11 @@ class _HistoricoScreenState extends State<_HistoricoScreen> {
                                                 ),
                                               ),
                                               IconButton(
-                                                icon: const Icon(
+                                                icon: Icon(
                                                   Icons.close,
                                                   size: 25,
                                                 ),
-                                                tooltip: 'Tirar do histórico',
+                                                tooltip: textos.tirarHistorico,
                                                 onPressed: () => marcacoes
                                                     .removerDoHistorico(
                                                       registro,
@@ -4854,36 +4959,13 @@ class _HistoricoScreenState extends State<_HistoricoScreen> {
 class CreditosScreen extends StatelessWidget {
   const CreditosScreen({super.key});
 
-  static const _itens = <(String, String)>[
-    (
-      'Bíblia',
-      'Bíblia Portuguesa Mundial, eBible.org (porbrbsl). Domínio público. '
-          'Rascunho ainda em revisão, sem aprovação eclesiástica '
-          'verificada. Pode diferir da tradução oficial da CNBB.',
-    ),
-    (
-      'Liturgia Diária',
-      'Referências do Lecionário romano no Brasil. Texto oficial: '
-          'Liturgia Diária das Edições CNBB.',
-    ),
-    (
-      'Cantos do Caminho',
-      'Nomes e etapas: Ressuscitou, portal do Caminho Neocatecumenal '
-          'no Brasil (cn.org.br). Letras, partituras e gravações não '
-          'estão no app.',
-    ),
-    (
-      'Imagens',
-      'Ilustrações originais do Dabar, inspiradas na linguagem dos '
-          'ícones. Nenhuma obra do Kiko Argüello é copiada.',
-    ),
-    (
-      'Comentários',
-      'Comentários dos versículos: redação do Dabar, na tradição da '
-          'Igreja. Citações dos cantos: a passagem de onde cada canto '
-          'nasceu.',
-    ),
-    ('Sons', 'Trilha e efeitos originais sintetizados para o Dabar.'),
+  List<(String, String)> get _itens => [
+    (textos.creditosBibliaTitulo, textos.creditosBiblia),
+    (textos.creditosLiturgiaTitulo, textos.creditosLiturgia),
+    (textos.creditosCantosTitulo, textos.creditosCantos),
+    (textos.creditosImagensTitulo, textos.creditosImagens),
+    (textos.creditosComentariosTitulo, textos.creditosComentarios),
+    (textos.creditosSonsTitulo, textos.creditosSons),
   ];
 
   @override
@@ -4895,9 +4977,13 @@ class CreditosScreen extends StatelessWidget {
           padding: EdgeInsets.fromLTRB(20, 8, 20, baixa ? 10 : 18),
           child: Column(
             children: [
-              const Cabecalho(
-                titulo: 'Créditos',
-                centro: _TituloTinta('Créditos', tamanho: 24, largura: 170),
+              Cabecalho(
+                titulo: textos.creditos,
+                centro: _TituloTinta(
+                  textos.creditos,
+                  tamanho: 24,
+                  largura: 170,
+                ),
               ),
               Expanded(
                 child: ListaCardsAjustada(
@@ -4966,20 +5052,20 @@ class _EscolherLeituraScreenState extends State<EscolherLeituraScreen> {
       body: FundoShema(
         corCeu: ShemaColors.pastelAzul,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(18, 8, 18, 18),
+          padding: EdgeInsets.fromLTRB(18, 8, 18, 18),
           child: Column(
             children: [
-              const Cabecalho(
-                titulo: 'Escolher leitura',
+              Cabecalho(
+                titulo: textos.escolherLeitura,
                 centro: _TituloTinta(
-                  'Escolher leitura',
+                  textos.escolherLeitura,
                   tamanho: 24,
                   largura: 240,
                 ),
               ),
               if (!_selecao.vazia) ...[
                 Selo(
-                  texto: _selecao.referencia,
+                  texto: referenciaIdioma(_selecao.referencia),
                   cor: ShemaColors.dourado,
                   icone: Icons.bookmark,
                 ),
@@ -5055,7 +5141,7 @@ class _EscolherLeituraScreenState extends State<EscolherLeituraScreen> {
                                           const SizedBox(width: 9),
                                           Expanded(
                                             child: Text(
-                                              livro.nome,
+                                              nomeLivroIdioma(livro.nome),
                                               maxLines: 1,
                                               overflow: TextOverflow.ellipsis,
                                               style: const TextStyle(
@@ -5114,9 +5200,9 @@ class _EscolherCapituloScreenState extends State<_EscolherCapituloScreen> {
           child: Column(
             children: [
               Cabecalho(
-                titulo: widget.livro.nome,
+                titulo: nomeLivroIdioma(widget.livro.nome),
                 centro: _TituloTinta(
-                  widget.livro.nome,
+                  nomeLivroIdioma(widget.livro.nome),
                   tamanho: 24,
                   largura: 190,
                 ),
@@ -5271,11 +5357,15 @@ class _EscolherVersiculosScreenState extends State<_EscolherVersiculosScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Cabecalho(
-                titulo: '${widget.livro.nome} $_capitulo',
+                titulo: '${nomeLivroIdioma(widget.livro.nome)} $_capitulo',
                 centro: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    _TituloTinta(widget.livro.nome, tamanho: 22, largura: 150),
+                    _TituloTinta(
+                      nomeLivroIdioma(widget.livro.nome),
+                      tamanho: 22,
+                      largura: 150,
+                    ),
                     const SizedBox(width: 8),
                     _NumeroTinta(_capitulo, altura: 34),
                   ],
@@ -5283,7 +5373,7 @@ class _EscolherVersiculosScreenState extends State<_EscolherVersiculosScreen> {
               ),
               if (!widget.selecao.vazia) ...[
                 Selo(
-                  texto: widget.selecao.referencia,
+                  texto: referenciaIdioma(widget.selecao.referencia),
                   cor: ShemaColors.dourado,
                   icone: Icons.bookmark,
                 ),
@@ -5298,7 +5388,7 @@ class _EscolherVersiculosScreenState extends State<_EscolherVersiculosScreen> {
                 children: [
                   Expanded(
                     child: _BotaoVidro(
-                      texto: 'Capítulo anterior',
+                      texto: textos.capituloAnterior,
                       icone: Icons.chevron_left,
                       onPressed: _capitulo > 1
                           ? () => _mudarCapitulo(_capitulo - 1)
@@ -5307,10 +5397,10 @@ class _EscolherVersiculosScreenState extends State<_EscolherVersiculosScreen> {
                       frente: ShemaColors.marfim,
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  SizedBox(width: 8),
                   Expanded(
                     child: _BotaoVidro(
-                      texto: 'Capítulo seguinte',
+                      texto: textos.capituloSeguinte,
                       icone: Icons.chevron_right,
                       onPressed: _capitulo < widget.livro.capitulos.length
                           ? () => _mudarCapitulo(_capitulo + 1)
@@ -5326,7 +5416,7 @@ class _EscolherVersiculosScreenState extends State<_EscolherVersiculosScreen> {
                 children: [
                   Expanded(
                     child: BotaoPrincipal(
-                      texto: 'Outro trecho',
+                      texto: textos.outroTrecho,
                       icone: Icons.add,
                       altura: 54,
                       cor: ShemaColors.azul,
@@ -5346,8 +5436,8 @@ class _EscolherVersiculosScreenState extends State<_EscolherVersiculosScreen> {
                     flex: 2,
                     child: BotaoPrincipal(
                       texto: _temAlgo
-                          ? 'Confirmar · $_referencia'
-                          : 'Toque nos versículos',
+                          ? textos.confirmarReferencia(referenciaIdioma(_referencia))
+                          : textos.toqueVersiculos,
                       icone: Icons.check,
                       altura: 54,
                       cor: ShemaColors.dourado,
@@ -5356,7 +5446,7 @@ class _EscolherVersiculosScreenState extends State<_EscolherVersiculosScreen> {
                               _guardarTrecho();
                               Navigator.of(context).pop(
                                 EscolhaLeitura(
-                                  widget.selecao.referencia,
+                                  referenciaIdioma(widget.selecao.referencia),
                                   widget.selecao.texto,
                                 ),
                               );

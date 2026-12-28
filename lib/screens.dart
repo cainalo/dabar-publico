@@ -18,16 +18,21 @@ import 'package:path_provider/path_provider.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:video_player/video_player.dart';
 
 import 'avatar.dart';
 import 'avisos.dart';
 import 'biblia.dart';
+import 'barra_auxiliar.dart';
 import 'biblia_marcacoes.dart';
+import 'capela_secreta.dart';
+import 'busca.dart';
 import 'conteudo_carrosseis.dart';
 import 'idioma.dart';
 import 'comentarios_biblia.dart';
 import 'escolha_leitura.dart';
+import 'fundo_pagina_inteira.dart';
 import 'icones_principais.dart';
 import 'icones_versiculo.dart';
 import 'liturgia.dart';
@@ -44,9 +49,11 @@ import 'santos_completos.dart';
 import 'roteiro_arte.dart';
 import 'sound.dart';
 import 'store.dart';
+import 'sugestoes.dart';
 import 'tags_simetricas.dart';
 import 'tempo_liturgico.dart';
 import 'theme.dart';
+import 'topo_arrastavel_gravidade.dart';
 import 'voz_leitura.dart';
 
 part 'screens_areas.dart';
@@ -58,6 +65,23 @@ part 'screens_sala.dart';
 part 'screens_progressao.dart';
 part 'screens_santo_perfil.dart';
 part 'screens_conteudo.dart';
+part 'screens_busca.dart';
+part 'screens_colecao.dart';
+part 'screens_sugestoes.dart';
+part 'screens_feed_social.dart';
+
+/// Reconstrói a tela quando o idioma do app muda (abas que ficam
+/// montadas atrás das Configurações).
+class _ReageIdioma extends StatelessWidget {
+  const _ReageIdioma({required this.builder});
+  final WidgetBuilder builder;
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<IdiomaApp>(
+    valueListenable: idiomaAtual,
+    builder: (context, _, _) => builder(context),
+  );
+}
 
 class AreaInfo {
   const AreaInfo({
@@ -199,7 +223,7 @@ class CapaArea extends StatelessWidget {
                 ),
                 SizedBox(height: deitado ? 8 : 14),
                 Text(
-                  area.nome,
+                  nomeCapaAreaIdioma(area.id, area.nome),
                   textAlign: deitado ? TextAlign.left : TextAlign.center,
                   style: estiloTitulo(
                     deitado ? 40 : 50,
@@ -209,7 +233,7 @@ class CapaArea extends StatelessWidget {
                 SizedBox(height: deitado ? 12 : 20),
                 Align(
                   alignment: deitado ? Alignment.centerLeft : Alignment.center,
-                  child: const Selo(texto: 'Entrar', icone: Icons.touch_app),
+                  child: Selo(texto: textos.entrar, icone: Icons.touch_app),
                 ),
               ],
             ),
@@ -276,11 +300,11 @@ void _abrirAcaoTempo(
 }
 
 String _rotuloAcao(AcaoTempo acao) => switch (acao) {
-  AcaoTempo.intencao => 'Partilhar intenção',
-  AcaoTempo.foto => 'Partilhar foto',
-  AcaoTempo.preparacao => 'Liturgia do dia',
-  AcaoTempo.canto => 'Liturgia do dia',
-  AcaoTempo.silencio => 'Silêncio',
+  AcaoTempo.intencao => textos.partilharIntencao,
+  AcaoTempo.foto => textos.partilharFoto,
+  AcaoTempo.preparacao => textos.liturgiaDoDia,
+  AcaoTempo.canto => textos.liturgiaDoDia,
+  AcaoTempo.silencio => textos.silencio,
 };
 
 IconData _iconeAcao(AcaoTempo acao) => switch (acao) {
@@ -351,13 +375,16 @@ class AberturaShema extends StatelessWidget {
                                 color: d.paleta.acentoClaro,
                               ),
                             ),
-                            const SizedBox(width: 10),
-                            Selo(texto: 'Preparando…', cor: d.paleta.acento),
+                            SizedBox(width: 10),
+                            Selo(
+                              texto: textos.preparando,
+                              cor: d.paleta.acento,
+                            ),
                           ],
                         )
                       else
                         Selo(
-                          texto: 'Entrar',
+                          texto: textos.entrar,
                           cor: d.paleta.acento,
                           icone: Icons.touch_app,
                         ),
@@ -400,7 +427,8 @@ class TempoScreen extends StatelessWidget {
                     _voltarVidro(context, d.paleta.acentoClaro),
                     const Spacer(),
                     Selo(
-                      texto: '${d.nomeTempo} · ${d.nomeCor}',
+                      texto:
+                          '${nomeTempoIdioma(d.nomeTempo)} · ${nomeCorLiturgica(d.nomeCor)}',
                       cor: d.paleta.acento,
                       icone: Icons.circle,
                     ),
@@ -408,7 +436,9 @@ class TempoScreen extends StatelessWidget {
                 ),
                 const Spacer(),
                 Text(
-                  d.ehFesta ? d.liturgia.titulo : d.tituloCurto,
+                  d.ehFesta
+                      ? tituloLiturgiaIdioma(d.liturgia.titulo)
+                      : textoTempoIdioma(d.tituloCurto),
                   textAlign: TextAlign.center,
                   style: estiloTitulo(
                     deitado ? 32 : 42,
@@ -417,7 +447,7 @@ class TempoScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 10),
                 Text(
-                  d.frase,
+                  textoTempoIdioma(d.frase),
                   textAlign: TextAlign.center,
                   style: const TextStyle(
                     fontSize: 19,
@@ -541,7 +571,7 @@ class SantoScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 10),
                     Text(
-                      fraseDoSanto(d.liturgia),
+                      textoTempoIdioma(fraseDoSanto(d.liturgia)),
                       textAlign: TextAlign.center,
                       style: const TextStyle(
                         fontSize: 19,
@@ -551,7 +581,7 @@ class SantoScreen extends StatelessWidget {
                     ),
                     SizedBox(height: deitado ? 14 : 24),
                     BotaoPrincipal(
-                      texto: 'História do santo',
+                      texto: textos.historiaSanto,
                       icone: Icons.auto_stories,
                       altura: 58,
                       cor: d.paleta.acento,
@@ -594,13 +624,13 @@ class TelaSilencio extends StatelessWidget {
                 children: [
                   const Spacer(),
                   Text(
-                    d.tituloCurto,
+                    textoTempoIdioma(d.tituloCurto),
                     textAlign: TextAlign.center,
                     style: estiloTitulo(36, cor: d.paleta.acentoClaro),
                   ),
-                  const SizedBox(height: 24),
+                  SizedBox(height: 24),
                   Selo(
-                    texto: 'Voltar',
+                    texto: textos.voltar,
                     cor: d.paleta.acento,
                     icone: Icons.touch_app,
                   ),
@@ -700,9 +730,11 @@ class _HomeScreenState extends State<HomeScreen> {
   /// continuam chegando pelos widgets herdados.
   late List<Widget> _paginas = _criarPaginas();
 
+  // Feed é a página inicial (Cainã, 2026-12-28): rede
+  // social de verdade; Liturgia vem logo depois.
   List<Widget> _criarPaginas() => [
-    LiturgiaScreen(store: widget.store, data: widget.agora),
     ConteudoScreen(store: widget.store),
+    LiturgiaScreen(store: widget.store, data: widget.agora),
     OracoesScreen(store: widget.store, agora: widget.agora),
     BibliaScreen(store: widget.store),
   ];
@@ -747,8 +779,8 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   static const _itens = <(String, IconePrincipal, Color)>[
-    ('Liturgia', IconePrincipal.liturgia, ShemaColors.ceu),
     ('Conteúdo', IconePrincipal.conteudo, ShemaColors.vinho),
+    ('Liturgia', IconePrincipal.liturgia, ShemaColors.ceu),
     ('Orações', IconePrincipal.oracoes, ShemaColors.dourado),
     ('Bíblia', IconePrincipal.biblia, ShemaColors.terracota),
   ];
@@ -867,39 +899,43 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ),
                 ),
-                // Topo sem barra (decisão do Cainã, 2026-12-21):
-                // logo ao meio, só perfil à esquerda e
-                // configurações à direita — sem bolinha do tempo,
-                // sem sala/baixar e sem som no topo (foram para
-                // dentro de Configurações).
-                Positioned(
-                  top: 0,
-                  left: 14,
-                  right: 14,
+                // Topo arrastável (Cainã, 2026-12-28): perfil,
+                // logo e configurações arrastam como o voltar;
+                // segurar abre configuração do elemento e o
+                // modo gravidade, com a barra inferior de chão.
+                Positioned.fill(
                   child: SafeArea(
                     bottom: false,
-                    child: Padding(
-                      padding: const EdgeInsets.only(top: 8),
-                      child: Stack(
-                        alignment: Alignment.center,
-                        children: [
-                          Align(
-                            alignment: Alignment.centerLeft,
-                            child: _flutuante(
-                              rotulo: textos.meuPerfil,
-                              onTap: () => Navigator.of(context).push(
-                                MaterialPageRoute<void>(
-                                  builder: (_) => PerfilScreen(store: store),
-                                ),
-                              ),
-                              child: AvatarJogador(
-                                estilo: store.perfil.estilo,
-                                tamanho: tamanhoTopo - 10,
-                                animado: true,
-                              ),
+                    child: TopoArrastavelGravidade(
+                      chaoY:
+                          MediaQuery.sizeOf(context).height -
+                          inset.top -
+                          inset.bottom -
+                          80,
+                      topoY: 8,
+                      elementos: [
+                        ElementoTopo(
+                          id: 'perfil',
+                          rotulo: textos.meuPerfil,
+                          tamanho: Size(tamanhoTopo, tamanhoTopo),
+                          onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => PerfilScreen(store: store),
                             ),
                           ),
-                          _flutuante(
+                          child: _flutuante(
+                            child: AvatarJogador(
+                              estilo: store.perfil.estilo,
+                              tamanho: tamanhoTopo - 10,
+                              animado: true,
+                            ),
+                          ),
+                        ),
+                        ElementoTopo(
+                          id: 'logo',
+                          rotulo: 'Verbum Logos Dabar',
+                          tamanho: Size(tamanhoTopo * 2.1, tamanhoTopo),
+                          child: _flutuante(
                             child: Padding(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 6,
@@ -913,31 +949,32 @@ class _HomeScreenState extends State<HomeScreen> {
                               ),
                             ),
                           ),
-                          Align(
-                            alignment: Alignment.centerRight,
-                            child: _flutuante(
-                              rotulo: textos.configuracoes,
-                              onTap: () => Navigator.of(context).push(
-                                MaterialPageRoute<void>(
-                                  builder: (_) => ConfiguracoesScreen(
-                                    store: store,
-                                    agora: widget.agora,
-                                  ),
-                                ),
-                              ),
-                              child: SizedBox(
-                                width: tamanhoTopo - 10,
-                                height: tamanhoTopo - 10,
-                                child: Icon(
-                                  Icons.settings,
-                                  size: tamanhoTopo - 22,
-                                  color: ShemaColors.dourado,
-                                ),
+                        ),
+                        ElementoTopo(
+                          id: 'configuracoes',
+                          rotulo: textos.configuracoes,
+                          tamanho: Size(tamanhoTopo, tamanhoTopo),
+                          onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => ConfiguracoesScreen(
+                                store: store,
+                                agora: widget.agora,
                               ),
                             ),
                           ),
-                        ],
-                      ),
+                          child: _flutuante(
+                            child: SizedBox(
+                              width: tamanhoTopo - 10,
+                              height: tamanhoTopo - 10,
+                              child: Icon(
+                                Icons.settings,
+                                size: tamanhoTopo - 22,
+                                color: ShemaColors.dourado,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -975,8 +1012,8 @@ class _HomeScreenState extends State<HomeScreen> {
                                       Expanded(
                                         child: _ItemMenuPrincipal(
                                           rotulo: [
-                                            textos.navLiturgia,
                                             textos.navConteudo,
+                                            textos.navLiturgia,
                                             textos.navOracoes,
                                             textos.navBiblia,
                                           ][i],
@@ -1094,7 +1131,7 @@ class ConfiguracoesScreen extends StatelessWidget {
             child: ValueListenableBuilder<IdiomaApp>(
               valueListenable: idiomaAtual,
               builder: (context, idioma, _) => SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+                padding: EdgeInsets.fromLTRB(20, 8, 20, 24),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -1129,7 +1166,18 @@ class ConfiguracoesScreen extends StatelessWidget {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 12),
+                    SizedBox(height: 12),
+                    BotaoPrincipal(
+                      texto: textos.buscar,
+                      icone: Icons.search,
+                      cor: ShemaColors.azul,
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => BuscaScreen(store: store),
+                        ),
+                      ),
+                    ),
+                    SizedBox(height: 12),
                     BotaoPrincipal(
                       texto: som ? textos.somLigado : textos.somDesligado,
                       icone: som ? Icons.volume_up : Icons.volume_off,
@@ -1145,7 +1193,7 @@ class ConfiguracoesScreen extends StatelessWidget {
                         store.atualizar();
                       },
                     ),
-                    const SizedBox(height: 12),
+                    SizedBox(height: 12),
                     BotaoPrincipal(
                       texto: textos.notificacoes,
                       icone: Icons.notifications_active,
@@ -1175,7 +1223,7 @@ class ConfiguracoesScreen extends StatelessWidget {
                         ),
                       ),
                     ),
-                    const SizedBox(height: 12),
+                    SizedBox(height: 12),
                     BotaoPrincipal(
                       texto: textos.criarSala,
                       icone: Icons.qr_code_2,
@@ -1186,7 +1234,7 @@ class ConfiguracoesScreen extends StatelessWidget {
                         ),
                       ),
                     ),
-                    const SizedBox(height: 12),
+                    SizedBox(height: 12),
                     BotaoPrincipal(
                       texto: textos.entrarComQr,
                       icone: Icons.qr_code_scanner,
@@ -1197,7 +1245,7 @@ class ConfiguracoesScreen extends StatelessWidget {
                         ),
                       ),
                     ),
-                    const SizedBox(height: 12),
+                    SizedBox(height: 12),
                     BotaoPrincipal(
                       texto: textos.tempoLiturgico,
                       icone: Icons.circle,
@@ -1209,14 +1257,25 @@ class ConfiguracoesScreen extends StatelessWidget {
                         ),
                       ),
                     ),
-                    const SizedBox(height: 12),
+                    SizedBox(height: 12),
+                    BotaoPrincipal(
+                      texto: textos.sugestoesErros,
+                      icone: Icons.rate_review,
+                      cor: ShemaColors.vinho,
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => SugestoesScreen(store: store),
+                        ),
+                      ),
+                    ),
+                    SizedBox(height: 12),
                     BotaoPrincipal(
                       texto: textos.creditos,
                       icone: Icons.info,
                       cor: ShemaColors.terracota,
                       onPressed: () => Navigator.of(context).push(
                         MaterialPageRoute<void>(
-                          builder: (_) => const CreditosScreen(),
+                          builder: (_) => const CreditosVldScreen(),
                         ),
                       ),
                     ),
@@ -1238,7 +1297,9 @@ class PerfilScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: store,
+      // Idioma junto: os rótulos novos (Minha coleção) acompanham
+      // a troca PT/ES feita nas Configurações.
+      listenable: Listenable.merge([store, idiomaAtual]),
       builder: (context, _) {
         final perfil = store.perfil;
         final tamanho = MediaQuery.sizeOf(context);
@@ -1249,8 +1310,21 @@ class PerfilScreen extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            // Minha coleção primeiro: é o que a pessoa guardou
+            // (favoritos e lidos), antes do avatar.
             BotaoPrincipal(
-              texto: 'Meu avatar',
+              texto: textos.minhaColecao,
+              icone: Icons.bookmark,
+              cor: ShemaColors.dourado,
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => MinhaColecaoScreen(store: store),
+                ),
+              ),
+            ),
+            SizedBox(height: 10),
+            BotaoPrincipal(
+              texto: textos.meuAvatar,
               icone: Icons.face,
               cor: ShemaColors.azul,
               onPressed: () => Navigator.of(context).push(
@@ -1259,9 +1333,9 @@ class PerfilScreen extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(height: 10),
+            SizedBox(height: 10),
             BotaoPrincipal(
-              texto: 'Vozes de leitura',
+              texto: textos.vozesLeitura,
               icone: Icons.record_voice_over,
               cor: ShemaColors.vinho,
               onPressed: () => Navigator.of(context).push(
@@ -1270,13 +1344,15 @@ class PerfilScreen extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(height: 10),
+            SizedBox(height: 10),
             BotaoPrincipal(
-              texto: 'Créditos',
+              texto: textos.creditos,
               icone: Icons.info,
               cor: ShemaColors.azul,
               onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(builder: (_) => const CreditosScreen()),
+                MaterialPageRoute<void>(
+                  builder: (_) => const CreditosVldScreen(),
+                ),
               ),
             ),
           ],
@@ -1292,21 +1368,21 @@ class PerfilScreen extends StatelessWidget {
             ),
             SizedBox(height: baixa ? 6 : 12),
             Text(
-              perfil.nome.isEmpty ? 'Sem nome ainda' : perfil.nome,
+              perfil.nome.isEmpty ? textos.semNomeAinda : perfil.nome,
               style: estiloTitulo(baixa ? 24 : 28),
             ),
             Text(
-              perfil.titulo,
-              style: const TextStyle(fontWeight: FontWeight.w700),
+              tituloPerfilIdioma(perfil.titulo),
+              style: TextStyle(fontWeight: FontWeight.w700),
             ),
             SizedBox(height: baixa ? 6 : 14),
             Selo(
-              texto: '${perfil.pontos} pontos',
+              texto: textos.pontosN(perfil.pontos),
               cor: ShemaColors.pastelOliva,
               icone: Icons.star,
             ),
             SizedBox(height: baixa ? 5 : 10),
-            Text('${perfil.sequenciaDias} dia(s) seguidos'),
+            Text(textos.diasSeguidosN(perfil.sequenciaDias)),
           ],
         );
 
@@ -1316,7 +1392,7 @@ class PerfilScreen extends StatelessWidget {
               padding: EdgeInsets.fromLTRB(20, 8, 20, baixa ? 14 : 24),
               child: Column(
                 children: [
-                  const Cabecalho(titulo: 'Meu perfil'),
+                  Cabecalho(titulo: textos.meuPerfil),
                   Expanded(
                     child: deitado
                         ? Row(
@@ -1329,6 +1405,98 @@ class PerfilScreen extends StatelessWidget {
                         : Column(
                             children: [identidade(), const Spacer(), botoes()],
                           ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Créditos do app público VLD, no mesmo desenho de sempre
+/// (cards bege impasto, título em lettering pintada — a arte
+/// de "Créditos" serve nos dois idiomas), mas só com o que
+/// existe neste app: Bíblia, Liturgia, imagens, comentários e
+/// sons. A seção da área que o app público não tem saiu nos
+/// dois idiomas, PT e ES (regra do Cainã, 2026-12-28: página
+/// em espanhol idêntica à em português, mudando só o idioma;
+/// exceção única, essa seção não pode ser citada em nenhum
+/// idioma). Fica aqui porque screens_biblia.dart, onde mora a
+/// tela antiga, não é tocado nesta cópia.
+class CreditosVldScreen extends StatelessWidget {
+  const CreditosVldScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final baixa = MediaQuery.sizeOf(context).height < 520;
+    return ValueListenableBuilder<IdiomaApp>(
+      valueListenable: idiomaAtual,
+      builder: (context, idioma, _) {
+        final es = idioma == IdiomaApp.espanol;
+        final itens = <(String, String)>[
+          (textos.creditosBibliaTitulo, textos.creditosBiblia),
+          (textos.creditosLiturgiaTitulo, textos.creditosLiturgia),
+          (textos.creditosImagensTitulo, textos.creditosImagens),
+          (
+            textos.creditosComentariosTitulo,
+            // Sem a frase final dos textos antigos: ela citava
+            // a área que não existe no app público.
+            es
+                ? 'Comentarios de los versículos: redacción de Dabar, '
+                      'en la tradición de la Iglesia.'
+                : 'Comentários dos versículos: redação do Dabar, '
+                      'na tradição da Igreja.',
+          ),
+          (textos.creditosSonsTitulo, textos.creditosSons),
+        ];
+        return Scaffold(
+          body: FundoShema(
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(20, 8, 20, baixa ? 10 : 18),
+              child: Column(
+                children: [
+                  Cabecalho(
+                    titulo: textos.creditos,
+                    centro: _TituloTinta(
+                      textos.creditos,
+                      tamanho: 24,
+                      largura: 170,
+                    ),
+                  ),
+                  Expanded(
+                    child: ListaCardsAjustada(
+                      colunasLargas: 3,
+                      children: [
+                        for (final (titulo, texto) in itens)
+                          ShemaCard(
+                            padding: EdgeInsets.all(baixa ? 10 : 16),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Text(
+                                  titulo,
+                                  style: estiloTitulo(
+                                    baixa ? 15 : 17,
+                                    cor: ShemaColors.douradoClaro,
+                                  ),
+                                ),
+                                const SizedBox(height: 3),
+                                Text(
+                                  texto,
+                                  style: TextStyle(
+                                    fontSize: baixa ? 12 : 13.5,
+                                    height: baixa ? 1.14 : 1.22,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
                 ],
               ),
@@ -1360,14 +1528,14 @@ class _EditorPersonagemScreenState extends State<EditorPersonagemScreen> {
   // personagem, agora em várias cores); o antigo 'fundo' — a
   // faixa em degradê ao redor do retrato — virou 'Resplendor'
   // (pedido do Cainã, 2026-12-23).
-  static const _abas = [
-    'Avatar',
-    'Cor',
-    'Acessório',
-    'Moldura',
-    'Formato',
-    'Fundo',
-    'Resplendor',
+  List<String> get _abas => [
+    textos.avatar,
+    textos.cor,
+    textos.acessorio,
+    textos.moldura,
+    textos.formato,
+    textos.fundo,
+    textos.resplendor,
   ];
 
   void _mudar(EstiloAvatar novo) {
@@ -1487,7 +1655,7 @@ class _EditorPersonagemScreenState extends State<EditorPersonagemScreen> {
               ),
               const SizedBox(height: 4),
               Text(
-                p.$2,
+                nomeOpcaoAvatar(p.$2),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.center,
@@ -1514,7 +1682,11 @@ class _EditorPersonagemScreenState extends State<EditorPersonagemScreen> {
           acessoriosAvatar,
           (a) => a.$1 == _estilo.acessorio,
           (a) => _mudar(_estilo.copyWith(acessorio: a.$1)),
-          (a) => _opcaoComNome(_estilo.copyWith(acessorio: a.$1), a.$2, 66),
+          (a) => _opcaoComNome(
+            _estilo.copyWith(acessorio: a.$1),
+            nomeOpcaoAvatar(a.$2),
+            66,
+          ),
           alturaCelula: 108,
         );
       case 3:
@@ -1522,7 +1694,11 @@ class _EditorPersonagemScreenState extends State<EditorPersonagemScreen> {
           moldurasAvatar,
           (m) => m.$1 == _estilo.moldura,
           (m) => _mudar(_estilo.copyWith(moldura: m.$1)),
-          (m) => _opcaoComNome(_estilo.copyWith(moldura: m.$1), m.$2, 66),
+          (m) => _opcaoComNome(
+            _estilo.copyWith(moldura: m.$1),
+            nomeOpcaoAvatar(m.$2),
+            66,
+          ),
           alturaCelula: 108,
         );
       case 4:
@@ -1530,7 +1706,11 @@ class _EditorPersonagemScreenState extends State<EditorPersonagemScreen> {
           formatosAvatar,
           (f) => f.$1 == _estilo.formato,
           (f) => _mudar(_estilo.copyWith(formato: f.$1)),
-          (f) => _opcaoComNome(_estilo.copyWith(formato: f.$1), f.$2, 66),
+          (f) => _opcaoComNome(
+            _estilo.copyWith(formato: f.$1),
+            nomeOpcaoAvatar(f.$2),
+            66,
+          ),
           alturaCelula: 108,
         );
       case 5:
@@ -1538,7 +1718,11 @@ class _EditorPersonagemScreenState extends State<EditorPersonagemScreen> {
           fundosImagemAvatar,
           (f) => f.$1 == _estilo.fundoImagem,
           (f) => _mudar(_estilo.copyWith(fundoImagem: f.$1)),
-          (f) => _opcaoComNome(_estilo.copyWith(fundoImagem: f.$1), f.$2, 66),
+          (f) => _opcaoComNome(
+            _estilo.copyWith(fundoImagem: f.$1),
+            nomeOpcaoAvatar(f.$2),
+            66,
+          ),
           alturaCelula: 108,
         );
       case 6:
@@ -1546,7 +1730,11 @@ class _EditorPersonagemScreenState extends State<EditorPersonagemScreen> {
           resplendoresAvatar,
           (f) => f.$1 == _estilo.resplendor,
           (f) => _mudar(_estilo.copyWith(resplendor: f.$1)),
-          (f) => _opcaoComNome(_estilo.copyWith(resplendor: f.$1), f.$2, 66),
+          (f) => _opcaoComNome(
+            _estilo.copyWith(resplendor: f.$1),
+            nomeOpcaoAvatar(f.$2),
+            66,
+          ),
           alturaCelula: 108,
         );
       default:
@@ -1565,19 +1753,19 @@ class _EditorPersonagemScreenState extends State<EditorPersonagemScreen> {
           child: Column(
             children: [
               Cabecalho(
-                titulo: 'Meu avatar',
+                titulo: textos.meuAvatar,
                 acoes: [
                   IconButton(
-                    icon: const Icon(Icons.undo),
-                    tooltip: 'Desfazer',
+                    icon: Icon(Icons.undo),
+                    tooltip: textos.desfazer,
                     onPressed: _historico.isEmpty
                         ? null
                         : () =>
                               setState(() => _estilo = _historico.removeLast()),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.casino),
-                    tooltip: 'Aleatorizar',
+                    icon: Icon(Icons.casino),
+                    tooltip: textos.aleatorizar,
                     onPressed: _aleatorizar,
                   ),
                 ],
@@ -1621,11 +1809,11 @@ class _EditorPersonagemScreenState extends State<EditorPersonagemScreen> {
                                     horizontal: 12,
                                     vertical: 8,
                                   )
-                                : const EdgeInsets.symmetric(
+                                : EdgeInsets.symmetric(
                                     horizontal: 16,
                                     vertical: 14,
                                   ),
-                            hintText: 'Seu nome ou apelido',
+                            hintText: textos.seuNomeApelido,
                             hintStyle: const TextStyle(
                               color: ShemaColors.areia,
                             ),
@@ -1696,11 +1884,11 @@ class _EditorPersonagemScreenState extends State<EditorPersonagemScreen> {
                             ),
                         ],
                       ),
-                      const SizedBox(height: 12),
+                      SizedBox(height: 12),
                       _conteudoAba(),
-                      const SizedBox(height: 12),
+                      SizedBox(height: 12),
                       BotaoPrincipal(
-                        texto: 'Salvar avatar',
+                        texto: textos.salvarAvatar,
                         icone: Icons.check,
                         cor: ShemaColors.oliva,
                         onPressed: () {
