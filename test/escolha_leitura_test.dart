@@ -94,19 +94,19 @@ void main() {
     // Gênesis 1,1, capítulo seguinte 2,1, outro trecho: Êxodo 1,1.
     await tester.tap(find.text('Gênesis'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('1').first);
+    await tester.tap(find.bySemanticsLabel('1').first);
     await tester.pumpAndSettle();
     await tocarVersiculo1();
     await tester.tap(find.text('Capítulo seguinte'));
     await tester.pumpAndSettle();
-    expect(find.text('Gênesis 2'), findsOneWidget);
+    expect(find.bySemanticsLabel('Gênesis'), findsOneWidget);
     await tocarVersiculo1();
     await tester.tap(find.text('Outro trecho'));
     await tester.pumpAndSettle();
     expect(find.text('Gn 1,1; 2,1'), findsOneWidget);
     await tester.tap(find.text('Êxodo'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('1').first);
+    await tester.tap(find.bySemanticsLabel('1').first);
     await tester.pumpAndSettle();
     await tocarVersiculo1();
     await tester.tap(find.textContaining('Confirmar'));

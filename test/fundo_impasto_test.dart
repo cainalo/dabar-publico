@@ -3,8 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:dabar/theme.dart';
 
 void main() {
-  testWidgets('fundo impasto rola junto na vertical e fica fixo no lateral',
-      (tester) async {
+  testWidgets('fundo impasto rola junto na vertical e fica fixo no lateral', (
+    tester,
+  ) async {
     final controlador = PageController();
     await tester.pumpWidget(
       MaterialApp(
@@ -40,6 +41,39 @@ void main() {
     await tester.drag(find.text('B2'), const Offset(0, -200));
     await tester.pumpAndSettle();
     expect(desloc(), lessThan(aposVertical - 50));
+  });
+
+  testWidgets('página dos livros: fundo rola junto, não flutuante', (
+    tester,
+  ) async {
+    // Estrutura real da Bíblia: PageView principal > página >
+    // PageView AT/NT > lista vertical dos livros (depth 2).
+    await tester.pumpWidget(
+      MaterialApp(
+        home: FundoImpastoApp(
+          child: PageView(
+            children: [
+              PageView(
+                children: [
+                  ListView.builder(
+                    itemCount: 40,
+                    itemBuilder: (_, i) =>
+                        SizedBox(height: 80, child: Text('Livro $i')),
+                  ),
+                  const SizedBox.shrink(),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    double desloc() =>
+        tester.widget<FundoImpasto>(find.byType(FundoImpasto)).desloc;
+    expect(desloc(), 0);
+    await tester.drag(find.text('Livro 2'), const Offset(0, -300));
+    await tester.pumpAndSettle();
+    expect(desloc(), lessThan(-100));
   });
 
   test('peça de tinta: decoração tem textura impasto tingida', () {

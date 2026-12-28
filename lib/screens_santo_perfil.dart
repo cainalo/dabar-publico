@@ -359,7 +359,7 @@ class _HistoriaSantoScreenState extends State<HistoriaSantoScreen> {
           child: RolagemFlutuante(
             margem: 20,
             folgaTopoInicial: 90,
-            folgaBaseInicial: 40,
+            folgaBaseInicial: 160,
             topo: Column(
               mainAxisSize: MainAxisSize.min,
               children: [

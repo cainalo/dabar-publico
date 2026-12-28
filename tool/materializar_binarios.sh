@@ -93,3 +93,32 @@ mkdir -p "assets/capas" && base64 -d "assets/capas_b64/capela-vela.webp.b64" > "
 mkdir -p "assets/fundo" && base64 -d "assets/fundo_b64/impasto-fundo.webp.b64" > "assets/fundo/impasto-fundo.webp"
 mkdir -p assets/titulos
 for f in assets/titulos_b64/*.b64; do [ -e "$f" ] || continue; base64 -d "$f" > "assets/titulos/$(basename "$f" .b64)"; done
+mkdir -p "assets/audio" && base64 -d "assets/audio_b64/capela-classica-1.ogg.b64" > "assets/audio/capela-classica-1.ogg"
+mkdir -p "assets/audio" && base64 -d "assets/audio_b64/capela-classica-2.ogg.b64" > "assets/audio/capela-classica-2.ogg"
+mkdir -p "assets/audio" && base64 -d "assets/audio_b64/capela-classica-3.ogg.b64" > "assets/audio/capela-classica-3.ogg"
+mkdir -p "assets/capas" && base64 -d "assets/capas_b64/secreta-adoracao.webp.b64" > "assets/capas/secreta-adoracao.webp"
+mkdir -p "assets/capas" && base64 -d "assets/capas_b64/secreta-getsemani.webp.b64" > "assets/capas/secreta-getsemani.webp"
+mkdir -p "assets/capas" && base64 -d "assets/capas_b64/secreta-cenaculo.webp.b64" > "assets/capas/secreta-cenaculo.webp"
+mkdir -p "assets/capas" && base64 -d "assets/capas_b64/secreta-tumulo-vazio.webp.b64" > "assets/capas/secreta-tumulo-vazio.webp"
+
+# Conteúdo: cards reais dos carrosséis do @dabar.catolico.
+for d in assets/conteudo_b64/*/; do
+  id="$(basename "$d")"
+  mkdir -p "assets/conteudo/$id"
+  for f in "$d"*.b64; do [ -e "$f" ] || continue; base64 -d "$f" > "assets/conteudo/$id/$(basename "$f" .b64)"; done
+done
+
+# Conteúdo: reels reais de 26/12/2026 (vídeo offline + capa 9:16).
+# O b64 de cada vídeo passa de 16 MiB (limite do push em lotes),
+# então vai partido em video.mp4.b64.parteNN (14 MiB cada, bytes
+# idênticos, sem recomprimir); aqui as partes se juntam e decodam.
+for id in 2026-12-26-reel-palavra-do-dia 2026-12-26-reel-santo-estevao 2026-12-26-reel-o-que-e-o-caminho; do
+  mkdir -p "assets/conteudo/$id"
+  cat "assets/conteudo_b64/$id"/video.mp4.b64.parte* | base64 -d > "assets/conteudo/$id/video.mp4"
+  base64 -d "assets/conteudo_b64/$id/capa.webp.b64" > "assets/conteudo/$id/capa.webp"
+done
+
+# Conteúdo: pintura interna própria de cada publicação
+# (720×900, cena fundindo na própria textura impasto).
+mkdir -p assets/conteudo_interna
+for f in assets/conteudo_interna_b64/*.b64; do [ -e "$f" ] || continue; base64 -d "$f" > "assets/conteudo_interna/$(basename "$f" .b64)"; done

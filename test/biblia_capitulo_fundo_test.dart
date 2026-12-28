@@ -50,27 +50,53 @@ void main() {
           w.image is AssetImage &&
           (w.image as AssetImage).assetName == 'assets/capitulos/gen-01.webp',
     );
-    expect(pintura, findsOneWidget);
-    final rect = tester.getRect(pintura);
+    // Espelho acima do topo + original + faixas da base
+    // da própria pintura repetidas espelhadas como fundo
+    // (Cainã, 2026-12-27: imagem e fundo uma coisa só,
+    // sem degradê). A original é a segunda.
+    expect(pintura, findsAtLeastNWidgets(3));
+    // A original é a que começa no topo da tela; acima
+    // dela, o espelho para o overscroll.
+    final rects = [
+      for (var i = 0; i < pintura.evaluate().length; i++)
+        tester.getRect(pintura.at(i)),
+    ];
+    final indiceOriginal = rects.indexWhere((r) => r.top == 0);
+    expect(indiceOriginal, greaterThanOrEqualTo(0));
+    final rect = rects[indiceOriginal];
+    expect(
+      rects.any((r) => (r.bottom - 0).abs() < 1),
+      isTrue,
+      reason: 'espelho acima do topo',
+    );
+    // Nenhum degradê/transparência sobre a pintura.
+    expect(
+      find.ancestor(
+        of: pintura.at(indiceOriginal),
+        matching: find.byType(ShaderMask),
+      ),
+      findsNothing,
+    );
     expect(rect.left, lessThanOrEqualTo(0));
     expect(rect.right, greaterThanOrEqualTo(390));
     expect(rect.top, 0);
-    expect(rect.height, closeTo(844 * 0.54, 2));
+    // Arte página inteira 720×900 na largura da tela,
+    // título desenhado nela (sem título de código).
+    expect(rect.height, closeTo(390 * 900 / 720, 2));
 
     // Nenhum recorte arredondado de card sobre a pintura.
     expect(
-      find.ancestor(of: pintura, matching: find.byType(ClipRRect)),
+      find.ancestor(
+        of: pintura.at(indiceOriginal),
+        matching: find.byType(ClipRRect),
+      ),
       findsNothing,
     );
 
-    // Título na tela comprida, abaixo do desenho, e o
-    // versículo sobre a textura que continua.
-    expect(find.bySemanticsLabel('Gênesis'), findsOneWidget);
-    // O título começa onde o desenho termina, sem a
-    // pintura passar por baixo dele.
-    final titulo = tester.getRect(find.bySemanticsLabel('Gênesis'));
-    expect(titulo.top, greaterThanOrEqualTo(rect.bottom - 1));
-    expect(find.bySemanticsLabel('Capítulo 1'), findsOneWidget);
+    // Título desenhado na própria arte: código não
+    // desenha título nenhum neste capítulo.
+    expect(find.bySemanticsLabel('Gênesis'), findsNothing);
+    expect(find.bySemanticsLabel('Capítulo 1'), findsNothing);
     expect(
       find.textContaining('No princípio', findRichText: true),
       findsOneWidget,
@@ -113,15 +139,14 @@ void main() {
     expect(find.bySemanticsLabel('Gênesis'), findsOneWidget);
     expect(find.text('50 capítulos'), findsNothing);
     expect(find.text('5 livros'), findsNothing);
-    // Duas páginas: botão lateral passa pro Novo Testamento.
+    // Duas páginas: botão NT embaixo, simétrico ao menu.
     expect(
       find.bySemanticsLabel('Passar para o Novo Testamento'),
       findsOneWidget,
     );
     await tester.tap(find.bySemanticsLabel('Passar para o Novo Testamento'));
     await tester.pumpAndSettle();
-    expect(find.text('Novo Testamento'), findsOneWidget);
-    expect(find.text('Evangelhos e Atos'), findsOneWidget);
+    expect(find.text('AT'), findsOneWidget);
     expect(
       find.bySemanticsLabel('Voltar para o Antigo Testamento'),
       findsOneWidget,

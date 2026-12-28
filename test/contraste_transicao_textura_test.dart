@@ -5,7 +5,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:dabar/conteudo_acervo.dart';
+import 'package:dabar/conteudo_carrosseis.dart';
 import 'package:dabar/oracoes.dart';
 import 'package:dabar/screens.dart';
 import 'package:dabar/store.dart';
@@ -23,18 +23,25 @@ void main() {
     expect(d.image!.opacity, 1);
   });
 
-  testWidgets('artigo escuro: título e texto claros', (tester) async {
-    final artigo = acervoPerfil.firstWhere((a) => !a.clara);
+  testWidgets('publicação escura: título e texto claros', (tester) async {
+    final publicacao = publicacoesInstagram.firstWhere((p) => !p.clara);
     await tester.pumpWidget(
       MaterialApp(
         theme: shemaTheme(),
-        home: ArtigoConteudoScreen(artigo: artigo),
+        home: PublicacaoConteudoScreen(publicacao: publicacao),
       ),
     );
     await tester.pump(const Duration(milliseconds: 300));
-    final titulo = tester.widget<Text>(find.text(artigo.titulo));
+    final titulo = tester.widget<Text>(find.text(publicacao.titulo));
     expect(titulo.style!.color!.computeLuminance(), greaterThan(0.7));
-    final paragrafo = tester.widget<Text>(find.text(artigo.paragrafos.first));
+    await tester.scrollUntilVisible(
+      find.text(publicacao.aprofundamento.first),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    final paragrafo = tester.widget<Text>(
+      find.text(publicacao.aprofundamento.first),
+    );
     expect(paragrafo.style!.color!.computeLuminance(), greaterThan(0.7));
   });
 

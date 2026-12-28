@@ -88,18 +88,21 @@ class _OracoesScreenState extends State<OracoesScreen> {
       colunas: deitado ? 3 : 2,
       children: [
         for (var i = 0; i < visiveis.length; i++)
-          _CardOracao(
-            estilo: widget.estiloCards,
-            oracao: visiveis[i],
-            cor:
-                _coresOracoes[(_pagina * _porPagina + i) %
-                    _coresOracoes.length],
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => OracaoScreen(
-                  store: widget.store,
-                  oracao: visiveis[i],
-                  voz: _voz,
+          EntradaViva(
+            atraso: i + 1,
+            child: _CardOracao(
+              estilo: widget.estiloCards,
+              oracao: visiveis[i],
+              cor:
+                  _coresOracoes[(_pagina * _porPagina + i) %
+                      _coresOracoes.length],
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => OracaoScreen(
+                    store: widget.store,
+                    oracao: visiveis[i],
+                    voz: _voz,
+                  ),
                 ),
               ),
             ),
@@ -151,7 +154,11 @@ class _OracoesScreenState extends State<OracoesScreen> {
               ),
               child: Column(
                 children: [
-                  const Cabecalho(titulo: 'Orações', voltar: false),
+                  const Cabecalho(
+                    titulo: 'Orações',
+                    voltar: false,
+                    centro: _TituloTinta('Orações', tamanho: 24, largura: 170),
+                  ),
                   Expanded(
                     child: deitado
                         ? Row(
@@ -181,12 +188,14 @@ class _OracoesScreenState extends State<OracoesScreen> {
                           )
                         : Column(
                             children: [
-                              _HeroiTerco(
-                                estilo: widget.estiloCards,
-                                store: widget.store,
-                                conjunto: conjunto,
-                                voz: _voz,
-                                deitado: false,
+                              EntradaViva(
+                                child: _HeroiTerco(
+                                  estilo: widget.estiloCards,
+                                  store: widget.store,
+                                  conjunto: conjunto,
+                                  voz: _voz,
+                                  deitado: false,
+                                ),
                               ),
                               const SizedBox(height: 12),
                               Expanded(child: grade()),
@@ -226,18 +235,6 @@ class _HeroiTerco extends StatelessWidget {
     // dois botões estouravam a altura do card.
     final conteudo = Row(
       children: [
-        AvatarJogador(
-          estilo: store.perfil.estilo.copyWith(
-            personagem: 'peregrina',
-            cor: 2,
-            roupa: 1,
-            acessorio: 'terco',
-            moldura: 'contas',
-          ),
-          tamanho: deitado ? 76 : 104,
-          animado: true,
-        ),
-        SizedBox(width: deitado ? 10 : 14),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -2193,16 +2190,13 @@ class _TercoInicioScreenState extends State<TercoInicioScreen> {
               padding: EdgeInsets.fromLTRB(18, 8, 18, deitado ? 10 : 20),
               child: Column(
                 children: [
-                  // Sem card atrás dela: só a Aparecida no topo,
-                  // voltar flutuando à esquerda.
+                  // Sem ícone de Nossa Senhora (Cainã, 2026-12-27):
+                  // só o voltar flutuando, longe da câmera.
                   SizedBox(
                     height: deitado ? 48 : 64,
                     child: Stack(
                       alignment: Alignment.center,
-                      children: [
-                        const BotaoVoltarSobreposto(),
-                        IconeNossaSenhoraAparecida(altura: deitado ? 42 : 52),
-                      ],
+                      children: [const BotaoVoltarSobreposto()],
                     ),
                   ),
                   Expanded(
@@ -2291,7 +2285,7 @@ TextStyle estiloTituloOracaoTerco(double tamanho) => TextStyle(
   fontWeight: FontWeight.w700,
   letterSpacing: .25,
   height: 1.12,
-  color: const Color(0xFFFFC21F),
+  color: const Color(0xFFFFD54A),
 );
 
 TextStyle estiloTextoOracaoTerco(double tamanho) => TextStyle(
@@ -2300,7 +2294,7 @@ TextStyle estiloTextoOracaoTerco(double tamanho) => TextStyle(
   fontWeight: FontWeight.w700,
   letterSpacing: .15,
   height: 1.52,
-  color: ShemaColors.creme,
+  color: const Color(0xFFFFF6E3),
 );
 
 class TercoScreen extends StatefulWidget {
@@ -2403,6 +2397,22 @@ class _TercoScreenState extends State<TercoScreen> {
     }
   }
 
+  void _narrarSeAutomatico() {
+    if (widget.store.perfil.vozAutomaticaTerco && !_terminou) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _ouvir());
+    }
+  }
+
+  void _rezarDeNovo() {
+    unawaited(_voz.parar());
+    setState(() {
+      _passo = 0;
+      _falando = false;
+    });
+    _guardar();
+    _narrarSeAutomatico();
+  }
+
   void _avancar() {
     if (_terminou) return;
     unawaited(_voz.parar());
@@ -2455,7 +2465,7 @@ class _TercoScreenState extends State<TercoScreen> {
   /// (decisão do Cainã): a passagem completa abre num modal,
   /// pelo botão. Tocar fora do botão avança a conta.
   // Bloco de texto com altura própria (shrink-wrap): é isso que
-  // permite à Aparecida ficar sempre no meio da altura entre as
+  // permite ao texto ficar sempre no meio da altura entre as
   // contas do topo e o começo do texto, curto ou longo. Se o
   // bloco passar da altura máxima, o FittedBox encolhe tudo um
   // fio, sem corte nem rolagem.
@@ -2720,6 +2730,8 @@ class _TercoScreenState extends State<TercoScreen> {
       },
     );
     unawaited(_voz.parar());
+    // Voltou da leitura: narração automática retoma o mistério.
+    if (mounted) _narrarSeAutomatico();
   }
 
   Widget _intencoesNoMeio(bool deitado, double largura) {
@@ -2988,10 +3000,7 @@ class _TercoScreenState extends State<TercoScreen> {
                       icone: Icons.replay,
                       cor: ShemaColors.dourado,
                       altura: 48,
-                      onPressed: () {
-                        setState(() => _passo = 0);
-                        _guardar();
-                      },
+                      onPressed: _rezarDeNovo,
                     ),
                   ),
                 ],
@@ -3035,10 +3044,7 @@ class _TercoScreenState extends State<TercoScreen> {
                   icone: Icons.replay,
                   cor: ShemaColors.dourado,
                   altura: 54,
-                  onPressed: () {
-                    setState(() => _passo = 0);
-                    _guardar();
-                  },
+                  onPressed: _rezarDeNovo,
                 ),
               ],
             ),
@@ -3230,6 +3236,10 @@ class _TercoScreenState extends State<TercoScreen> {
         seguroTopo: false,
         child: Stack(
           children: [
+            // Base escura permanente: abertura/encerramento sem
+            // pintura e troca de dezena nunca mostram o impasto
+            // claro atrás do texto creme.
+            const Positioned.fill(child: ColoredBox(color: Color(0xFF101112))),
             Positioned.fill(
               child: AnimatedSwitcher(
                 duration: const Duration(milliseconds: 700),
@@ -3251,14 +3261,13 @@ class _TercoScreenState extends State<TercoScreen> {
                               gradient: LinearGradient(
                                 begin: Alignment.topCenter,
                                 end: Alignment.bottomCenter,
-                                // Véu leve: o anterior (55–65% de
-                                // preto) apagava as pinturas mais
-                                // escuras a ponto de parecer que
-                                // não havia imagem (2026-12-23).
+                                // Véu de contraste (Cainã, 2026-12-27):
+                                // pintura visível, texto creme/dourado
+                                // legível também nas partes claras.
                                 colors: [
-                                  Color(0x66000000),
-                                  Color(0x4D000000),
-                                  Color(0x80000000),
+                                  Color(0x99000000),
+                                  Color(0xA6000000),
+                                  Color(0xB3000000),
                                 ],
                                 stops: [0, 0.45, 1],
                               ),
@@ -3274,21 +3283,18 @@ class _TercoScreenState extends State<TercoScreen> {
                   passo: _terminou ? null : _atual,
                   indicePasso: _passo,
                   totalPassos: _passos.length,
+                  padding: MediaQuery.paddingOf(context),
                 ),
               ),
             ),
-            // Ela dentro do terço, sem card atrás, sempre no
-            // meio da altura entre o texto e o terço (pedido do
-            // Cainã): o bloco de texto tem altura própria e os
-            // vãos de cima e de baixo dividem o que sobra em
-            // partes iguais, com ela centrada no vão de cima —
-            // ou seja, a meio caminho entre as contas do topo e
-            // o começo do texto, seja ele curto ou longo. O topo
-            // da área fica logo abaixo das contas do topo.
+            // Sem ícone de Nossa Senhora (Cainã, 2026-12-27):
+            // o bloco de texto tem altura própria e os vãos de
+            // cima e de baixo dividem o que sobra em partes
+            // iguais. O topo fica afastado da câmera do aparelho.
             Padding(
               padding: EdgeInsets.fromLTRB(
                 14,
-                (deitado ? 20 : 24) + MediaQuery.paddingOf(context).top,
+                (deitado ? 34 : 64) + MediaQuery.paddingOf(context).top,
                 14,
                 10,
               ),
@@ -3301,16 +3307,7 @@ class _TercoScreenState extends State<TercoScreen> {
                             limites.maxWidth - (deitado ? 88 : 60);
                         final conteudo = Column(
                           children: [
-                            Expanded(
-                              child: Center(
-                                child: FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  child: IconeNossaSenhoraAparecida(
-                                    altura: deitado ? 64 : 104,
-                                  ),
-                                ),
-                              ),
-                            ),
+                            const Expanded(child: SizedBox.shrink()),
                             ConstrainedBox(
                               constraints: BoxConstraints(
                                 // Deitado, teto menor: o botão do
@@ -3328,14 +3325,23 @@ class _TercoScreenState extends State<TercoScreen> {
                                       switchInCurve: Curves.easeOutCubic,
                                       switchOutCurve: Curves.easeInCubic,
                                       transitionBuilder: (filho, animacao) =>
-                                          SlideTransition(
-                                            position: Tween<Offset>(
-                                              begin: Offset(0, .16 * _direcao),
-                                              end: Offset.zero,
+                                          ScaleTransition(
+                                            scale: Tween<double>(
+                                              begin: .97,
+                                              end: 1,
                                             ).animate(animacao),
-                                            child: FadeTransition(
-                                              opacity: animacao,
-                                              child: filho,
+                                            child: SlideTransition(
+                                              position: Tween<Offset>(
+                                                begin: Offset(
+                                                  0,
+                                                  .16 * _direcao,
+                                                ),
+                                                end: Offset.zero,
+                                              ).animate(animacao),
+                                              child: FadeTransition(
+                                                opacity: animacao,
+                                                child: filho,
+                                              ),
                                             ),
                                           ),
                                       child: KeyedSubtree(
@@ -3381,6 +3387,7 @@ class _TercoScreenState extends State<TercoScreen> {
                 builder: (context, limites) {
                   final geo = geometriaTerco(
                     Size(limites.maxWidth, limites.maxHeight),
+                    padding: MediaQuery.paddingOf(context),
                   );
                   Widget toque(Offset centro, ContaTerco conta, String rotulo) {
                     const diametro = 36.0;
@@ -3505,19 +3512,30 @@ class GeometriaTerco {
       : raioPequena;
 }
 
-GeometriaTerco geometriaTerco(Size size) {
+GeometriaTerco geometriaTerco(
+  Size size, {
+  EdgeInsets padding = EdgeInsets.zero,
+}) {
   final deitado = size.height < 520;
   const margem = 12.0;
-  // Sem card no topo e com ela dentro da volta: a volta sobe
-  // até o espaço superior da tela, só com respiro das contas.
+  // A volta começa afastada do topo/câmera do aparelho
+  // (Cainã, 2026-12-27), sem conta sob a câmera.
   // Embaixo, reserva maior para o pendente respirar — o Cainã
   // viu no aparelho as bolinhas do início ainda muito coladas —
   // com os botões (idioma incluído) dos lados da cruz.
-  final topoVolta = deitado ? 12.0 : 14.0;
-  final reservaBaixo = deitado ? 114.0 : 154.0;
+  // Inset real do aparelho (câmera/barra): a volta nunca
+  // entra sob a câmera nem sob a barra de gestos.
+  final topoVolta = math.max(
+    deitado ? 30.0 : 58.0,
+    padding.top + (deitado ? 16.0 : 22.0),
+  );
+  final reservaBaixo = (deitado ? 114.0 : 154.0) + padding.bottom;
   final baseVolta = size.height - reservaBaixo;
-  final centro = Offset(size.width / 2, (topoVolta + baseVolta) / 2);
-  final a = size.width / 2 - margem;
+  final centro = Offset(
+    size.width / 2 + (padding.left - padding.right) / 2,
+    (topoVolta + baseVolta) / 2,
+  );
+  final a = size.width / 2 - margem - math.max(padding.left, padding.right);
   final b = (baseVolta - topoVolta) / 2;
 
   // Superelipse bem quadrada: laterais e topo retos, cantos
@@ -3585,7 +3603,7 @@ GeometriaTerco geometriaTerco(Size size) {
       for (var i = 1; i <= 3; i++) medalha + Offset(0, passoPendente * i),
     ],
     grandePendente: medalha + Offset(0, passoPendente * 4),
-    cruz: Offset(centro.dx, size.height - (deitado ? 12 : 16)),
+    cruz: Offset(centro.dx, size.height - padding.bottom - (deitado ? 12 : 16)),
     raioPequena: deitado ? 6.9 : 8.2,
     raioGrande: deitado ? 10.0 : 11.6,
     raioMedalha: deitado ? 9.8 : 12.0,
@@ -3599,12 +3617,14 @@ class _TercoVoltaPainter extends CustomPainter {
     required this.passo,
     required this.indicePasso,
     required this.totalPassos,
+    this.padding = EdgeInsets.zero,
   });
 
   /// Passo atual; nulo quando o terço terminou (tudo aceso).
   final PassoTerco? passo;
   final int indicePasso;
   final int totalPassos;
+  final EdgeInsets padding;
 
   bool get _terminou => passo == null;
 
@@ -3628,7 +3648,7 @@ class _TercoVoltaPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final deitado = size.height < 520;
-    final geo = geometriaTerco(size);
+    final geo = geometriaTerco(size, padding: padding);
     final caminho = geo.caminho;
 
     // Cordão.
@@ -3709,7 +3729,7 @@ class _TercoVoltaPainter extends CustomPainter {
           : switch (estado) {
               1 => ShemaColors.dourado,
               2 => ShemaColors.vinho,
-              _ => ShemaColors.marfim,
+              _ => const Color(0xFF8A6844),
             };
       canvas.drawCircle(
         pos,
@@ -3720,9 +3740,11 @@ class _TercoVoltaPainter extends CustomPainter {
         pos,
         estado == 1 ? raio + .9 : raio,
         Paint()
-          ..color = ShemaColors.tinta.withValues(alpha: .55)
+          ..color = estado == 0
+              ? const Color(0xFFFFD54A).withValues(alpha: .75)
+              : ShemaColors.tinta.withValues(alpha: .55)
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.4,
+          ..strokeWidth = estado == 0 ? 1.6 : 1.4,
       );
       if (!brilho) return;
       canvas.drawCircle(
@@ -3882,5 +3904,7 @@ class _TercoVoltaPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_TercoVoltaPainter old) =>
-      old.passo != passo || old.indicePasso != indicePasso;
+      old.passo != passo ||
+      old.indicePasso != indicePasso ||
+      old.padding != padding;
 }

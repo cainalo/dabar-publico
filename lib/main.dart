@@ -67,16 +67,26 @@ class _ShemaAppState extends State<ShemaApp> with WidgetsBindingObserver {
   /// dos gestos secretos. Desenhar a cruz nela abre a
   /// capela (ou fecha, se ela já estava aberta).
   Future<void> _abrirGestosSecretos() async {
-    if (_gestosAbertos || _trocandoCapela) return;
+    if (_trocandoCapela) return;
     final navegador = _navegador.currentState;
     if (navegador == null) return;
+    // Sair de página secreta só com toque duplo: na capela
+    // ou na tela vermelha, o toque duplo fecha direto, sem
+    // voltar do Android e sem desenhar cruz de novo.
+    if (_capelaAberta || _gestosAbertos) {
+      _capelaAberta = false;
+      _gestosAbertos = false;
+      navegador.pop();
+      return;
+    }
     _gestosAbertos = true;
     await navegador.push<void>(
       PageRouteBuilder<void>(
         opaque: true,
         transitionDuration: const Duration(milliseconds: 500),
         reverseTransitionDuration: const Duration(milliseconds: 500),
-        pageBuilder: (_, _, _) => TelaGestosSecretos(aoCruz: _cruzReconhecida),
+        pageBuilder: (_, _, _) =>
+            TelaGestosSecretos(aoGesto: _gestoReconhecido),
         transitionsBuilder: (_, animacao, _, child) =>
             FadeTransition(opacity: animacao, child: child),
       ),
@@ -89,7 +99,7 @@ class _ShemaAppState extends State<ShemaApp> with WidgetsBindingObserver {
   /// a outra), sem voltar para a página de baixo e piscar
   /// o fundo branco entre as duas (Cainã, 2026-12-27). Se
   /// a capela já estava aberta por baixo, fecha as duas.
-  void _cruzReconhecida() {
+  void _gestoReconhecido(GestoSecreto gesto) {
     if (_trocandoCapela) return;
     final navegador = _navegador.currentState;
     if (navegador == null) return;
@@ -106,7 +116,25 @@ class _ShemaAppState extends State<ShemaApp> with WidgetsBindingObserver {
               opaque: true,
               transitionDuration: const Duration(milliseconds: 800),
               reverseTransitionDuration: const Duration(milliseconds: 700),
-              pageBuilder: (_, _, _) => const CapelaSecretaScreen(),
+              pageBuilder: (_, _, _) => switch (gesto) {
+                GestoSecreto.cruz => const CapelaSecretaScreen(),
+                GestoSecreto.circulo => const CapelaSecretaScreen(
+                  arte: 'assets/capas/secreta-adoracao.webp',
+                  faixaInicial: 1,
+                ),
+                GestoSecreto.arco => const CapelaSecretaScreen(
+                  arte: 'assets/capas/secreta-getsemani.webp',
+                  faixaInicial: 2,
+                ),
+                GestoSecreto.triangulo => const CapelaSecretaScreen(
+                  arte: 'assets/capas/secreta-cenaculo.webp',
+                  faixaInicial: 1,
+                ),
+                GestoSecreto.peixe => const CapelaSecretaScreen(
+                  arte: 'assets/capas/secreta-tumulo-vazio.webp',
+                  faixaInicial: 2,
+                ),
+              },
               transitionsBuilder: (_, animacao, _, child) =>
                   FadeTransition(opacity: animacao, child: child),
             ),
@@ -166,7 +194,11 @@ class _ShemaAppState extends State<ShemaApp> with WidgetsBindingObserver {
         widget.store,
       );
       if (mounted) setState(() => _checagemAberturaPronta = true);
-      ShemaSom.instancia.trilhaHome();
+      // Na capela/tela vermelha a música é a da capela:
+      // não sobrepor a trilha da home ao voltar do fundo.
+      if (!_capelaAberta && !_gestosAbertos) {
+        ShemaSom.instancia.trilhaHome();
+      }
       // Com o app aberto por horas, confere de tempos em tempos
       // se saiu versão nova e avisa uma vez só por versão.
       _timerAtualizacao = Timer.periodic(
@@ -193,7 +225,11 @@ class _ShemaAppState extends State<ShemaApp> with WidgetsBindingObserver {
       ShemaSom.instancia.appAtivo = true;
       // Voltando ao app, as barras do Android recolhem de novo.
       SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
-      ShemaSom.instancia.trilhaHome();
+      // Na capela/tela vermelha a música é a da capela:
+      // não sobrepor a trilha da home ao voltar do fundo.
+      if (!_capelaAberta && !_gestosAbertos) {
+        ShemaSom.instancia.trilhaHome();
+      }
       // Voltou ao app depois de horas: se saiu versão nova,
       // avisa uma vez só (a tela bloqueante é da abertura).
       unawaited(verificarAtualizacaoSeVencida());

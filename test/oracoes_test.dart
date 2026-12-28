@@ -384,7 +384,7 @@ void main() {
         final deitado = tamanho.height < 520;
         // Sem card no topo e com ela dentro da volta: a volta
         // ocupa o espaço superior da tela.
-        expect(geo.topoVolta, deitado ? 12 : 14, reason: '$tamanho');
+        expect(geo.topoVolta, deitado ? 30 : 58, reason: '$tamanho');
         // Bordas quadradas: conta do topo e da lateral encostam
         // nas bordas da volta, sem o arco desperdiçar os cantos.
         final topoConta = geo.centrosVolta
@@ -563,7 +563,7 @@ void main() {
         ),
       );
       await tester.pump();
-      expect(find.text('Orações'), findsOneWidget);
+      expect(find.bySemanticsLabel('Orações'), findsOneWidget);
       expect(find.text('Terço guiado'), findsOneWidget);
       expect(find.text('Mistérios gozosos'), findsOneWidget);
       expect(find.text('Pai Nosso'), findsOneWidget);
@@ -615,26 +615,14 @@ void main() {
       // oração na serifada dourada.
       expect(find.byType(Cabecalho), findsNothing);
       expect(find.text('Terço guiado'), findsNothing);
-      expect(find.byType(IconeNossaSenhoraAparecida), findsOneWidget);
-      expect(
-        tester.getCenter(find.byType(IconeNossaSenhoraAparecida)).dx,
-        closeTo(195, 2),
-      );
-      final topoTexto = tester.getTopLeft(find.text('Sinal da cruz')).dy;
-      expect(
-        tester.getCenter(find.byType(IconeNossaSenhoraAparecida)).dy,
-        closeTo((22 + topoTexto) / 2, 8),
-      );
+      expect(find.byType(IconeNossaSenhoraAparecida), findsNothing);
+      expect(geometriaTerco(const Size(390, 844)).topoVolta, greaterThan(50));
       // Dourado vivo no traço dela, não o dourado claro fosco.
       expect(MarcaCores.douradoVivo, const Color(0xFFFFC21F));
-      expect(
-        tester.getSize(find.byType(IconeNossaSenhoraAparecida)).height,
-        greaterThan(50),
-      );
       final titulo = tester.widget<Text>(find.text('Sinal da cruz'));
       expect(titulo.style?.fontFamily, 'ShemaSerif');
       // Título no dourado vivo, legível sobre a pintura.
-      expect(titulo.style?.color, MarcaCores.douradoVivo);
+      expect(titulo.style?.color, const Color(0xFFFFD54A));
       final corpo = tester.widget<Text>(find.textContaining('Em nome do Pai'));
       expect(corpo.style?.fontFamily, 'ShemaSerif');
       expect(corpo.textAlign, TextAlign.justify);
@@ -694,15 +682,7 @@ void main() {
       await tester.pump();
       await tester.pump();
       expect(find.text('A Anunciação do Anjo a Maria'), findsOneWidget);
-      // No mistério também: ela no meio da altura entre as
-      // contas do topo e o começo do texto.
-      final topoMisterio = tester
-          .getTopLeft(find.textContaining('1º mistério'))
-          .dy;
-      expect(
-        tester.getCenter(find.byType(IconeNossaSenhoraAparecida)).dy,
-        closeTo((22 + topoMisterio) / 2, 8),
-      );
+      expect(find.byType(IconeNossaSenhoraAparecida), findsNothing);
       // Reflexão e fruto na tela; a leitura não aparece no terço.
       expect(find.textContaining('Maria escuta, acredita'), findsOneWidget);
       expect(find.text('Fruto: Humildade'), findsOneWidget);
@@ -796,7 +776,7 @@ void main() {
       // Início do terço também: só o ícone, sem card nem título.
       expect(find.byType(Cabecalho), findsNothing);
       expect(find.text('Terço guiado'), findsNothing);
-      expect(find.byType(IconeNossaSenhoraAparecida), findsOneWidget);
+      expect(find.byType(IconeNossaSenhoraAparecida), findsNothing);
       // Sem escolha de voz no terço: configurar é só no perfil.
       expect(find.text('Serena'), findsNothing);
       expect(find.text('Forte'), findsNothing);

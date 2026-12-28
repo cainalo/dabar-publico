@@ -18,13 +18,14 @@ import 'package:path_provider/path_provider.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:video_player/video_player.dart';
 
 import 'avatar.dart';
 import 'avisos.dart';
 import 'biblia.dart';
 import 'biblia_marcacoes.dart';
-import 'conteudo_acervo.dart';
-import 'conteudo_perfil.dart';
+import 'conteudo_carrosseis.dart';
+import 'idioma.dart';
 import 'comentarios_biblia.dart';
 import 'escolha_leitura.dart';
 import 'icones_principais.dart';
@@ -484,6 +485,9 @@ class SantoScreen extends StatelessWidget {
       paleta: d.paleta,
       child: Scaffold(
         body: FundoShema(
+          // Pintura até o topo físico, sem faixa de textura
+          // nem corte reto abaixo da barra de status.
+          seguroTopo: false,
           child: Stack(
             fit: StackFit.expand,
             children: [
@@ -516,7 +520,12 @@ class SantoScreen extends StatelessWidget {
                   child: SimboloShema(tamanho: 165, corSol: d.paleta.acento),
                 ),
               Padding(
-                padding: EdgeInsets.fromLTRB(24, 8, 24, deitado ? 14 : 28),
+                padding: EdgeInsets.fromLTRB(
+                  24,
+                  8 + MediaQuery.paddingOf(context).top,
+                  24,
+                  (deitado ? 14 : 28) + MediaQuery.paddingOf(context).bottom,
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -877,7 +886,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           Align(
                             alignment: Alignment.centerLeft,
                             child: _flutuante(
-                              rotulo: 'Meu perfil',
+                              rotulo: textos.meuPerfil,
                               onTap: () => Navigator.of(context).push(
                                 MaterialPageRoute<void>(
                                   builder: (_) => PerfilScreen(store: store),
@@ -907,7 +916,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           Align(
                             alignment: Alignment.centerRight,
                             child: _flutuante(
-                              rotulo: 'Configurações',
+                              rotulo: textos.configuracoes,
                               onTap: () => Navigator.of(context).push(
                                 MaterialPageRoute<void>(
                                   builder: (_) => ConfiguracoesScreen(
@@ -955,22 +964,31 @@ class _HomeScreenState extends State<HomeScreen> {
                         elevacao: 1.1,
                         // Barra flutua sobre as páginas: desfoque real.
                         desfoque: 10,
-                        child: ValueListenableBuilder<int>(
-                          valueListenable: _pagina,
-                          builder: (context, pagina, _) => Row(
-                            children: [
-                              for (var i = 0; i < _itens.length; i++)
-                                Expanded(
-                                  child: _ItemMenuPrincipal(
-                                    rotulo: _itens[i].$1,
-                                    icone: _itens[i].$2,
-                                    cor: _itens[i].$3,
-                                    selecionado: pagina == i,
-                                    onTap: () => _irPara(i),
-                                  ),
+                        child: ValueListenableBuilder<IdiomaApp>(
+                          valueListenable: idiomaAtual,
+                          builder: (context, _, _) =>
+                              ValueListenableBuilder<int>(
+                                valueListenable: _pagina,
+                                builder: (context, pagina, _) => Row(
+                                  children: [
+                                    for (var i = 0; i < _itens.length; i++)
+                                      Expanded(
+                                        child: _ItemMenuPrincipal(
+                                          rotulo: [
+                                            textos.navLiturgia,
+                                            textos.navConteudo,
+                                            textos.navOracoes,
+                                            textos.navBiblia,
+                                          ][i],
+                                          icone: _itens[i].$2,
+                                          cor: _itens[i].$3,
+                                          selecionado: pagina == i,
+                                          onTap: () => _irPara(i),
+                                        ),
+                                      ),
+                                  ],
                                 ),
-                            ],
-                          ),
+                              ),
                         ),
                       ),
                     ),
@@ -1073,103 +1091,137 @@ class ConfiguracoesScreen extends StatelessWidget {
         final som = store.perfil.somLigado;
         return Scaffold(
           body: FundoShema(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const Cabecalho(titulo: 'Configurações'),
-                  const SizedBox(height: 18),
-                  BotaoPrincipal(
-                    texto: som ? 'Som ligado' : 'Som desligado',
-                    icone: som ? Icons.volume_up : Icons.volume_off,
-                    cor: ShemaColors.dourado,
-                    onPressed: () {
-                      store.perfil.somLigado = !som;
-                      ShemaSom.instancia.ligado = store.perfil.somLigado;
-                      if (store.perfil.somLigado) {
-                        ShemaSom.instancia.trilhaHome();
-                      } else {
-                        ShemaSom.instancia.pararTrilha();
-                      }
-                      store.atualizar();
-                    },
-                  ),
-                  const SizedBox(height: 12),
-                  BotaoPrincipal(
-                    texto: 'Notificações',
-                    icone: Icons.notifications_active,
-                    cor: ShemaColors.ceu,
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (contexto) => NotificacoesScreen(
-                          aoAbrirOracao: (id) => Navigator.of(contexto).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => OracaoScreen(
-                                store: store,
-                                oracao: oracaoPorId(id),
+            child: ValueListenableBuilder<IdiomaApp>(
+              valueListenable: idiomaAtual,
+              builder: (context, idioma, _) => SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Cabecalho(titulo: textos.configuracoes),
+                    const SizedBox(height: 18),
+                    // Idioma do app (Cainã, 2026-12-27):
+                    // Português ou Español, guardado no aparelho.
+                    Row(
+                      children: [
+                        Expanded(
+                          child: BotaoPrincipal(
+                            texto: 'Português',
+                            icone: idioma == IdiomaApp.portugues
+                                ? Icons.check
+                                : Icons.language,
+                            cor: ShemaColors.oliva,
+                            selecionado: idioma == IdiomaApp.portugues,
+                            onPressed: () => definirIdioma(IdiomaApp.portugues),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: BotaoPrincipal(
+                            texto: 'Español',
+                            icone: idioma == IdiomaApp.espanol
+                                ? Icons.check
+                                : Icons.language,
+                            cor: ShemaColors.tijolo,
+                            selecionado: idioma == IdiomaApp.espanol,
+                            onPressed: () => definirIdioma(IdiomaApp.espanol),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    BotaoPrincipal(
+                      texto: som ? textos.somLigado : textos.somDesligado,
+                      icone: som ? Icons.volume_up : Icons.volume_off,
+                      cor: ShemaColors.dourado,
+                      onPressed: () {
+                        store.perfil.somLigado = !som;
+                        ShemaSom.instancia.ligado = store.perfil.somLigado;
+                        if (store.perfil.somLigado) {
+                          ShemaSom.instancia.trilhaHome();
+                        } else {
+                          ShemaSom.instancia.pararTrilha();
+                        }
+                        store.atualizar();
+                      },
+                    ),
+                    const SizedBox(height: 12),
+                    BotaoPrincipal(
+                      texto: textos.notificacoes,
+                      icone: Icons.notifications_active,
+                      cor: ShemaColors.ceu,
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (contexto) => NotificacoesScreen(
+                            aoAbrirOracao: (id) => Navigator.of(contexto).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => OracaoScreen(
+                                  store: store,
+                                  oracao: oracaoPorId(id),
+                                ),
                               ),
                             ),
-                          ),
-                          aoAbrirLiturgia: () => Navigator.of(contexto).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => LiturgiaScreen(store: store),
+                            aoAbrirLiturgia: () => Navigator.of(contexto).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => LiturgiaScreen(store: store),
+                              ),
                             ),
-                          ),
-                          aoAbrirTerco: () => Navigator.of(contexto).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => TercoInicioScreen(store: store),
+                            aoAbrirTerco: () => Navigator.of(contexto).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => TercoInicioScreen(store: store),
+                              ),
                             ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 12),
-                  BotaoPrincipal(
-                    texto: 'Criar sala',
-                    icone: Icons.qr_code_2,
-                    cor: ShemaColors.vinho,
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => CriarSalaScreen(store: store),
+                    const SizedBox(height: 12),
+                    BotaoPrincipal(
+                      texto: textos.criarSala,
+                      icone: Icons.qr_code_2,
+                      cor: ShemaColors.vinho,
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => CriarSalaScreen(store: store),
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 12),
-                  BotaoPrincipal(
-                    texto: 'Entrar com QR',
-                    icone: Icons.qr_code_scanner,
-                    cor: ShemaColors.azul,
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => EntrarSalaScreen(store: store),
+                    const SizedBox(height: 12),
+                    BotaoPrincipal(
+                      texto: textos.entrarComQr,
+                      icone: Icons.qr_code_scanner,
+                      cor: ShemaColors.azul,
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => EntrarSalaScreen(store: store),
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 12),
-                  BotaoPrincipal(
-                    texto: 'Tempo litúrgico',
-                    icone: Icons.circle,
-                    cor: ShemaColors.oliva,
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => TempoScreen(store: store, agora: agora),
+                    const SizedBox(height: 12),
+                    BotaoPrincipal(
+                      texto: textos.tempoLiturgico,
+                      icone: Icons.circle,
+                      cor: ShemaColors.oliva,
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) =>
+                              TempoScreen(store: store, agora: agora),
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 12),
-                  BotaoPrincipal(
-                    texto: 'Créditos',
-                    icone: Icons.info,
-                    cor: ShemaColors.terracota,
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => const CreditosScreen(),
+                    const SizedBox(height: 12),
+                    BotaoPrincipal(
+                      texto: textos.creditos,
+                      icone: Icons.info,
+                      cor: ShemaColors.terracota,
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const CreditosScreen(),
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),

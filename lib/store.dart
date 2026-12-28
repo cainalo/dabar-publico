@@ -9,6 +9,7 @@ import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'idioma.dart';
 import 'models.dart';
 
 class ShemaStore extends ChangeNotifier {
@@ -27,6 +28,9 @@ class ShemaStore extends ChangeNotifier {
   static const _kPreparacoes = 'shema_preparacoes_v1';
 
   Future<void> carregar() async {
+    // Idioma escolhido nas Configurações (PT/ES), guardado
+    // no aparelho: nasce com o app, antes da primeira tela.
+    await carregarIdioma();
     final prefs = await SharedPreferences.getInstance();
     final perfilJson = prefs.getString(_kPerfil);
     if (perfilJson != null) {

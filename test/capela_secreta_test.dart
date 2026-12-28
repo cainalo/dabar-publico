@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:dabar/biblia.dart';
 import 'package:dabar/capela_secreta.dart';
+import 'package:dabar/sound.dart';
 
 TracoSinal traco(Offset de, Offset ate, DateTime fim) => TracoSinal([
   for (var i = 0; i <= 10; i++) Offset.lerp(de, ate, i / 10)!,
@@ -173,6 +174,71 @@ void main() {
     );
   });
 
+  test('cruz com rabisco/curva não reconhece', () {
+    final r = ReconhecedorSinalDaCruz();
+    final curva = TracoSinal([
+      for (var i = 0; i <= 20; i++)
+        Offset(195 + 70 * math.sin(i / 20 * math.pi * 2), 100 + i * 20),
+    ], agora);
+    r.registrar(curva, tela);
+    expect(
+      r.registrar(
+        traco(
+          const Offset(80, 220),
+          const Offset(310, 220),
+          agora.add(const Duration(seconds: 1)),
+        ),
+        tela,
+      ),
+      isFalse,
+    );
+  });
+
+  test('formas puras novas reconhecem, rabisco não', () {
+    List<Offset> circulo() => [
+      for (var i = 0; i <= 40; i++)
+        Offset(
+          195 + 90 * math.cos(i / 40 * 2 * math.pi),
+          400 + 90 * math.sin(i / 40 * 2 * math.pi),
+        ),
+    ];
+    expect(reconhecerFormaPura(circulo()), GestoSecreto.circulo);
+    final triangulo = <Offset>[];
+    const vertices = [
+      Offset(195, 250),
+      Offset(90, 450),
+      Offset(300, 450),
+      Offset(195, 250),
+    ];
+    for (var v = 0; v < 3; v++) {
+      for (var i = 0; i < 16; i++) {
+        triangulo.add(Offset.lerp(vertices[v], vertices[v + 1], i / 16)!);
+      }
+    }
+    expect(reconhecerFormaPura(triangulo), GestoSecreto.triangulo);
+    final arco = [
+      for (var i = 0; i <= 36; i++)
+        Offset(
+          195 + 95 * math.cos(.7 + i / 36 * (2 * math.pi - 1.4)),
+          400 + 95 * math.sin(.7 + i / 36 * (2 * math.pi - 1.4)),
+        ),
+    ];
+    expect(reconhecerFormaPura(arco), GestoSecreto.arco);
+    final peixe = <Offset>[
+      for (var i = 0; i <= 20; i++)
+        Offset(70 + i * 12.5, 400 - 70 * math.sin(i / 20 * math.pi)),
+      for (var i = 1; i <= 20; i++)
+        Offset(320 - i * 12.5, 400 + 70 * math.sin(i / 20 * math.pi)),
+    ];
+    expect(reconhecerFormaPura(peixe), GestoSecreto.peixe);
+    expect(
+      reconhecerFormaPura([
+        for (var i = 0; i < 30; i++) Offset(80 + i * 8, 400 + 70 * math.sin(i)),
+      ]),
+      isNull,
+    );
+  });
+
   test('Palavra sorteada não repete a anterior', () {
     final sorteio = math.Random(7);
     var anterior = -1;
@@ -251,6 +317,8 @@ void main() {
   });
 
   testWidgets('capela mostra a Palavra, sem botão nem menu', (tester) async {
+    ShemaSom.instancia.aoTocarTeste = (_) {};
+    addTearDown(() => ShemaSom.instancia.aoTocarTeste = null);
     await tester.pumpWidget(
       const MaterialApp(
         home: CapelaSecretaScreen(
@@ -269,5 +337,10 @@ void main() {
     expect(find.text('João 1,5'), findsOneWidget);
     expect(find.byType(IconButton), findsNothing);
     expect(find.byType(FloatingActionButton), findsNothing);
+    expect(tester.widget<PopScope>(find.byType(PopScope)).canPop, isFalse);
+    // Tocar na vela troca música/pulsação sem sair nem quebrar.
+    await tester.tapAt(const Offset(195, 260));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.textContaining('A luz brilha nas trevas'), findsOneWidget);
   });
 }

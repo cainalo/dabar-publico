@@ -62,13 +62,16 @@ class _LiturgiaScreenState extends State<LiturgiaScreen> {
     bool dourado = false,
   }) {
     final conteudo = Padding(padding: padding, child: child);
-    return onTap == null
-        ? conteudo
-        : GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: onTap,
-            child: conteudo,
-          );
+    // App vivo: cada leitura entra subindo e assentando.
+    return EntradaViva(
+      child: onTap == null
+          ? conteudo
+          : GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: onTap,
+              child: conteudo,
+            ),
+    );
   }
 
   Widget _chipDia(Widget child, {VoidCallback? onTap, String? tooltip}) {

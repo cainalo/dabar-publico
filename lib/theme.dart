@@ -475,6 +475,42 @@ class CabecalhoQueRecolhe extends StatelessWidget {
   }
 }
 
+/// Entrada viva de elemento (Cainã, 2026-12-28): o app
+/// inteiro com movimento — cards e blocos entram subindo
+/// um fio, desvanecendo e assentando na escala, com atraso
+/// escalonado opcional. Suave, sem atrapalhar a leitura e
+/// sem cortar nada (só transform + opacidade).
+class EntradaViva extends StatelessWidget {
+  const EntradaViva({super.key, required this.child, this.atraso = 0});
+  final Widget child;
+
+  /// Ordem na cascata: cada degrau atrasa 45 ms.
+  final int atraso;
+
+  @override
+  Widget build(BuildContext context) {
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: Duration(milliseconds: 520 + atraso.clamp(0, 10) * 45),
+      curve: Curves.easeOutCubic,
+      builder: (context, t, filho) {
+        // Cascata: o elemento só começa depois do atraso.
+        final inicio =
+            (atraso.clamp(0, 10) * 45) / (520 + atraso.clamp(0, 10) * 45);
+        final v = ((t - inicio) / (1 - inicio)).clamp(0.0, 1.0);
+        return Opacity(
+          opacity: v,
+          child: Transform.translate(
+            offset: Offset(0, (1 - v) * 22),
+            child: Transform.scale(scale: .965 + .035 * v, child: filho),
+          ),
+        );
+      },
+      child: child,
+    );
+  }
+}
+
 /// Rolagem de página com cabeçalho que recolhe (correção do
 /// Cainã, 2026-12-21): título, filtros/categorias e botões da
 /// página recolhem ao rolar para cima (conteúdo subindo) e
@@ -986,7 +1022,18 @@ class _TransicaoSoElementos extends PageTransitionsBuilder {
         final opacidade = entrando.value < 1 - saindo.value
             ? entrando.value
             : 1 - saindo.value;
-        return Opacity(opacity: opacidade.clamp(0.0, 1.0), child: filho);
+        // App vivo (Cainã, 2026-12-28): além do fade sem
+        // sobreposição, os elementos entram subindo um fio
+        // e assentando — movimento suave, fundo parado.
+        final subida = (1 - entrando.value) * 18;
+        final escala = .985 + .015 * entrando.value;
+        return Opacity(
+          opacity: opacidade.clamp(0.0, 1.0),
+          child: Transform.translate(
+            offset: Offset(0, subida),
+            child: Transform.scale(scale: escala, child: filho),
+          ),
+        );
       },
       child: child,
     );
@@ -2033,19 +2080,40 @@ class FundoImpastoApp extends StatefulWidget {
 
 class _FundoImpastoAppState extends State<FundoImpastoApp> {
   double _desloc = 0;
+  // Âncora absoluta (não integração de delta): delta perdido
+  // ou duplicado não vira erro de fase permanente; a
+  // notificação seguinte corrige sozinha.
+  BuildContext? _fonte;
+  double _pixelsAncora = 0;
+  double _deslocAncora = 0;
 
   bool _ouvir(ScrollNotification n) {
     // Só a rolagem vertical principal move o fundo (depth 1
     // dentro do PageView das páginas principais, 0 nas
-    // páginas abertas); o gesto lateral e listas internas
-    // profundas não mexem nele —
+    // páginas abertas e 2 na página dos livros da Bíblia,
+    // onde AT/NT são um PageView dentro da página principal:
+    // ali o fundo também rola junto com os elementos, nunca
+    // fica flutuante/fixo atrás deles); o gesto lateral e
+    // listas internas profundas não mexem nele —
     // trocar de página mantém o fundo na mesma posição.
-    if (n is ScrollUpdateNotification &&
-        n.depth <= 1 &&
-        n.metrics.axis == Axis.vertical &&
-        n.scrollDelta != null &&
-        n.scrollDelta != 0) {
-      setState(() => _desloc -= n.scrollDelta!);
+    // Diálogo/folha (PopupRoute) e campo de texto rolando
+    // NÃO movem o fundo atrás de conteúdo parado.
+    if (n.depth > 2 || n.metrics.axis != Axis.vertical) return false;
+    final contexto = n.context;
+    if (contexto == null) return false;
+    final rota = ModalRoute.of(contexto);
+    if (rota != null && rota is! PageRoute) return false;
+    if (contexto.findAncestorWidgetOfExactType<EditableText>() != null) {
+      return false;
+    }
+    if (n is ScrollStartNotification || !identical(contexto, _fonte)) {
+      _fonte = contexto;
+      _pixelsAncora = n.metrics.pixels;
+      _deslocAncora = _desloc;
+    }
+    if (n is ScrollUpdateNotification) {
+      final novo = _deslocAncora - (n.metrics.pixels - _pixelsAncora);
+      if (novo != _desloc) setState(() => _desloc = novo);
     }
     return false;
   }
@@ -2064,56 +2132,121 @@ class _FundoImpastoAppState extends State<FundoImpastoApp> {
       );
 }
 
-/// A textura impasto em ladrilhos espelhados sem emenda,
-/// deslocada de [desloc] — o fundo comprido infinito que
-/// rola junto com o conteúdo.
+/// A textura impasto espelhada sem emenda (shader com
+/// TileMode.mirror: sem boxes, sem fio, sem salto de
+/// textura na junção), deslocada de [desloc] — o fundo
+/// comprido infinito que rola junto com o conteúdo e
+/// nunca desgruda do topo nem do fim.
 class FundoImpasto extends StatelessWidget {
   const FundoImpasto({super.key, this.desloc = 0});
   final double desloc;
+  @override
+  Widget build(BuildContext context) => ColoredBox(
+    color: ShemaColors.fundoLimpo,
+    child: TexturaImpastoEspelhada(
+      asset: 'assets/fundo/impasto-fundo.webp',
+      desloc: desloc,
+    ),
+  );
+}
+
+/// Textura impasto espelhada na vertical sem emenda nem
+/// fio, preenchendo o retângulo inteiro (shader mirror).
+class TexturaImpastoEspelhada extends StatefulWidget {
+  const TexturaImpastoEspelhada({
+    super.key,
+    required this.asset,
+    this.desloc = 0,
+  });
+  final String asset;
+  final double desloc;
+  @override
+  State<TexturaImpastoEspelhada> createState() =>
+      _TexturaImpastoEspelhadaState();
+}
+
+class _TexturaImpastoEspelhadaState extends State<TexturaImpastoEspelhada> {
+  ui.Image? _imagem;
+  ImageStream? _fluxo;
+  ImageStreamListener? _ouvinte;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_fluxo == null) _carregar();
+  }
+
+  @override
+  void didUpdateWidget(TexturaImpastoEspelhada old) {
+    super.didUpdateWidget(old);
+    // Trocar de capítulo/artigo muda a textura (clara/azul):
+    // recarrega, nunca fica a textura da tela anterior.
+    if (old.asset != widget.asset) {
+      if (_ouvinte != null) _fluxo?.removeListener(_ouvinte!);
+      _fluxo = null;
+      _imagem = null;
+      _carregar();
+    }
+  }
+
+  void _carregar() {
+    _fluxo = AssetImage(widget.asset)
+        .resolve(createLocalImageConfiguration(context));
+    _ouvinte = ImageStreamListener((info, _) {
+      if (mounted) setState(() => _imagem = info.image);
+    });
+    _fluxo!.addListener(_ouvinte!);
+  }
+
+  @override
+  void dispose() {
+    if (_ouvinte != null) _fluxo?.removeListener(_ouvinte!);
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    return ColoredBox(
-      color: ShemaColors.fundoLimpo,
-      child: LayoutBuilder(
-        builder: (context, limites) {
-          final largura = limites.maxWidth;
-          final altura = limites.maxHeight;
-          final alturaLadrilho = largura * 950 / 760;
-          final indiceInicial = (-desloc / alturaLadrilho).floor();
-          final resto = -desloc - indiceInicial * alturaLadrilho;
-          final ladrilhos = ((altura + resto) / alturaLadrilho).ceil() + 1;
-          return ClipRect(
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                for (var i = 0; i < ladrilhos; i++)
-                  Positioned(
-                    top: -resto + i * alturaLadrilho,
-                    left: 0,
-                    width: largura,
-                    height: alturaLadrilho,
-                    child: Transform(
-                      alignment: Alignment.center,
-                      transform: Matrix4.diagonal3Values(
-                        1,
-                        (indiceInicial + i).isOdd ? -1 : 1,
-                        1,
-                      ),
-                      child: Image.asset(
-                        'assets/fundo/impasto-fundo.webp',
-                        fit: BoxFit.cover,
-                        alignment: Alignment.center,
-                      ),
-                    ),
-                  ),
-              ],
+    final imagem = _imagem;
+    return imagem == null
+        ? const SizedBox.expand()
+        : RepaintBoundary(
+            child: CustomPaint(
+              painter: _FundoImpastoPainter(imagem, widget.desloc),
+              size: Size.infinite,
             ),
           );
-        },
-      ),
+  }
+}
+
+class _FundoImpastoPainter extends CustomPainter {
+  _FundoImpastoPainter(this.imagem, this.desloc);
+  final ui.Image imagem;
+  final double desloc;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.width <= 0 || size.height <= 0) return;
+    final escala = size.width / imagem.width;
+    final periodo = 2 * imagem.height * escala;
+    final matriz = Matrix4.identity()
+      ..translateByDouble(0, desloc % periodo, 0, 1)
+      ..scaleByDouble(escala, escala, 1, 1);
+    canvas.drawRect(
+      Offset.zero & size,
+      Paint()
+        ..filterQuality = FilterQuality.medium
+        ..shader = ui.ImageShader(
+          imagem,
+          ui.TileMode.clamp,
+          ui.TileMode.mirror,
+          matriz.storage,
+        ),
     );
   }
+
+  @override
+  bool shouldRepaint(_FundoImpastoPainter old) =>
+      old.imagem != imagem || old.desloc != desloc;
 }
 
 /// Compatibilidade: o fundo agora é o impasto, nunca o vitral.

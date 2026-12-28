@@ -3,8 +3,8 @@
 /// desenhar o sinal da cruz com o dedo abre uma capela
 /// escondida: uma vela acesa no escuro, silêncio e uma
 /// Palavra sorteada só para aquele momento. Sem botão e
-/// sem menu: sai fazendo o sinal da cruz de novo (ou pelo
-/// voltar do Android). É segredo: nada no app anuncia.
+/// sem menu: sair só com toque duplo (voltar do Android
+/// bloqueado). É segredo: nada no app anuncia.
 library;
 
 import 'dart:async';
@@ -12,7 +12,10 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:audioplayers/audioplayers.dart';
+
 import 'biblia.dart';
+import 'sound.dart';
 import 'theme.dart';
 
 /// Um traço do dedo: pontos na ordem e quando terminou.
@@ -33,6 +36,7 @@ class TracoSinal {
 /// dá para ser generoso sem disparar por engano.
 class ReconhecedorSinalDaCruz {
   TracoSinal? _primeiro;
+  void reiniciar() => _primeiro = null;
 
   bool registrar(TracoSinal traco, Size tela) {
     if (tela.isEmpty || traco.pontos.length < 2) return false;
@@ -64,8 +68,11 @@ class ReconhecedorSinalDaCruz {
     if (v.altura < 56 || h.largura < 48) return false;
     // Vertical de verdade (aceita torto até ~35°) e
     // horizontal de verdade (idem).
-    if (v.largura > v.altura * .7) return false;
-    if (h.altura > h.largura * .7) return false;
+    if (v.largura > v.altura * .45) return false;
+    if (h.altura > h.largura * .45) return false;
+    // Gesto puro, sem rabisco: cada traço quase reto,
+    // sem voltar sobre si nem fazer curva/laço.
+    if (!_tracoPuro(vertical) || !_tracoPuro(horizontal)) return false;
     // Cruzam: o horizontal atravessa a faixa do vertical e
     // a altura dele cai dentro do vertical, na metade de
     // cima (com folga de 20% para o torto).
@@ -75,7 +82,27 @@ class ReconhecedorSinalDaCruz {
       return false;
     }
     final posicao = (yBraco - v.topo) / v.altura;
-    return posicao > -.15 && posicao < .68;
+    return posicao > .12 && posicao < .62;
+  }
+
+  bool _tracoPuro(TracoSinal traco) {
+    final pontos = traco.pontos;
+    final corda = (pontos.last - pontos.first).distance;
+    if (corda < 40) return false;
+    var caminho = 0.0;
+    for (var i = 1; i < pontos.length; i++) {
+      caminho += (pontos[i] - pontos[i - 1]).distance;
+    }
+    // Rabisco/curva anda muito mais que a linha entre pontas.
+    if (caminho > corda * 1.18) return false;
+    // Desvio lateral da reta das pontas pequeno.
+    final direcao = (pontos.last - pontos.first) / corda;
+    for (final ponto in pontos) {
+      final rel = ponto - pontos.first;
+      final lateral = (rel.dx * direcao.dy - rel.dy * direcao.dx).abs();
+      if (lateral > corda * .14 + 8) return false;
+    }
+    return true;
   }
 
   double _inclinacao(TracoSinal traco) {
@@ -111,10 +138,92 @@ class ReconhecedorSinalDaCruz {
   }
 }
 
-/// Gestos secretos reconhecidos na tela vermelha. Por
-/// enquanto só a cruz (abre a capela); outros gestos entram
-/// aqui depois, cada um com a sua página.
-enum GestoSecreto { cruz }
+/// Gestos secretos reconhecidos na tela vermelha: cruz
+/// (Capela), círculo (Adoração), arco em C (Getsêmani),
+/// triângulo (Cenáculo) e peixe (Túmulo vazio).
+enum GestoSecreto { cruz, circulo, triangulo, arco, peixe }
+
+/// Forma pura de um traço só, sem rabisco: círculo fechado
+/// (Adoração), triângulo (Cenáculo), arco em C (Getsêmani)
+/// e peixe/ictis (túmulo vazio). Curva torta, laço ou traço
+/// repetido não reconhece.
+GestoSecreto? reconhecerFormaPura(List<Offset> pontos) {
+  if (pontos.length < 12) return null;
+  var esq = pontos.first.dx, dir = esq, topo = pontos.first.dy, base = topo;
+  var caminho = 0.0;
+  for (var i = 0; i < pontos.length; i++) {
+    final q = pontos[i];
+    esq = math.min(esq, q.dx);
+    dir = math.max(dir, q.dx);
+    topo = math.min(topo, q.dy);
+    base = math.max(base, q.dy);
+    if (i > 0) caminho += (q - pontos[i - 1]).distance;
+  }
+  final largura = dir - esq, altura = base - topo;
+  if (largura < 70 || altura < 55) return null;
+  final diag = math.sqrt(largura * largura + altura * altura);
+  final fechamento = (pontos.last - pontos.first).distance / diag;
+  final centro = Offset((esq + dir) / 2, (topo + base) / 2);
+  // Cantos fortes em pontos simplificados.
+  final passo = math.max(1, pontos.length ~/ 36);
+  final simples = [for (var i = 0; i < pontos.length; i += passo) pontos[i]];
+  var cantos = 0;
+  for (var i = 1; i < simples.length - 1; i++) {
+    final a = simples[i] - simples[i - 1];
+    final b = simples[i + 1] - simples[i];
+    if (a.distance < 4 || b.distance < 4) continue;
+    final cos = (a.dx * b.dx + a.dy * b.dy) / (a.distance * b.distance);
+    if (cos < .78) cantos++;
+  }
+  final razao = caminho / diag;
+  if (fechamento < .20 && razao > 1.55 && razao < 2.65) {
+    // Círculo antes do triângulo: círculo tremido com quinas
+    // do dedo continua círculo pelo desvio radial baixo.
+    final aspecto = largura / altura;
+    if (aspecto > .72 && aspecto < 1.38) {
+      var soma = 0.0, soma2 = 0.0;
+      for (final q in pontos) {
+        final r = (q - centro).distance;
+        soma += r;
+        soma2 += r * r;
+      }
+      final media = soma / pontos.length;
+      final desvio = math.sqrt(
+        math.max(0, soma2 / pontos.length - media * media),
+      );
+      if (media > 0 && desvio / media < .16) return GestoSecreto.circulo;
+    }
+    // Peixe: lente larga com as duas pontas, não qualquer
+    // forma larga (triângulo largo continua triângulo).
+    if (largura > altura * 1.45 && cantos >= 1) return GestoSecreto.peixe;
+    if (cantos >= 2 && cantos <= 6) return GestoSecreto.triangulo;
+    return null;
+  }
+  // Arco em C: aberto à direita, cobertura angular ampla.
+  if (fechamento > .30 && fechamento < .95 && razao > 1.15 && razao < 2.1) {
+    final angulos =
+        pontos
+            .map((q) => math.atan2(q.dy - centro.dy, q.dx - centro.dx))
+            .toList()
+          ..sort();
+    var maiorFalha = 0.0;
+    for (var i = 1; i < angulos.length; i++) {
+      maiorFalha = math.max(maiorFalha, angulos[i] - angulos[i - 1]);
+    }
+    maiorFalha = math.max(
+      maiorFalha,
+      angulos.first + 2 * math.pi - angulos.last,
+    );
+    final cobertura = 2 * math.pi - maiorFalha;
+    if (cobertura > 3.7 &&
+        cobertura < 5.6 &&
+        pontos.first.dx > centro.dx &&
+        pontos.last.dx > centro.dx) {
+      return GestoSecreto.arco;
+    }
+  }
+  return null;
+}
 
 /// Escuta o toque duplo por cima de qualquer página sem
 /// roubar gesto nenhum (só observa): dois toques rápidos e
@@ -138,15 +247,15 @@ class ToqueDuploSecretoDetector extends StatefulWidget {
 class _ToqueDuploSecretoDetectorState extends State<ToqueDuploSecretoDetector> {
   int? _ponteiro;
   Offset? _desceuEm;
-  DateTime? _desceuQuando;
+  Duration? _desceuQuando;
   Offset? _ultimoToqueEm;
-  DateTime? _ultimoToqueQuando;
+  Duration? _ultimoToqueQuando;
 
   void _desceu(PointerDownEvent e) {
     if (_ponteiro != null) return;
     _ponteiro = e.pointer;
     _desceuEm = e.position;
-    _desceuQuando = DateTime.now();
+    _desceuQuando = e.timeStamp;
   }
 
   void _subiu(PointerUpEvent e) {
@@ -157,9 +266,9 @@ class _ToqueDuploSecretoDetectorState extends State<ToqueDuploSecretoDetector> {
     _desceuEm = null;
     _desceuQuando = null;
     if (desceuEm == null || desceuQuando == null) return;
-    final agora = DateTime.now();
+    final agora = e.timeStamp;
     // Toque de verdade: rápido e quase sem sair do lugar.
-    if (agora.difference(desceuQuando) > const Duration(milliseconds: 300) ||
+    if (agora - desceuQuando > const Duration(milliseconds: 300) ||
         (e.position - desceuEm).distance > 24) {
       _ultimoToqueEm = null;
       _ultimoToqueQuando = null;
@@ -169,8 +278,8 @@ class _ToqueDuploSecretoDetectorState extends State<ToqueDuploSecretoDetector> {
     final ultimoQuando = _ultimoToqueQuando;
     if (ultimoEm != null &&
         ultimoQuando != null &&
-        agora.difference(ultimoQuando) <= const Duration(milliseconds: 450) &&
-        (e.position - ultimoEm).distance <= 90) {
+        agora - ultimoQuando <= const Duration(milliseconds: 280) &&
+        (e.position - ultimoEm).distance <= 56) {
       _ultimoToqueEm = null;
       _ultimoToqueQuando = null;
       widget.aoToqueDuplo();
@@ -212,7 +321,12 @@ class _ToqueDuploSecretoDetectorState extends State<ToqueDuploSecretoDetector> {
 /// abre a capela. Gesto não reconhecido apaga devagar, para
 /// tentar de novo. Toque duplo ou voltar do Android fecha.
 class TelaGestosSecretos extends StatefulWidget {
-  const TelaGestosSecretos({super.key, this.tracosFixos, this.aoCruz});
+  const TelaGestosSecretos({
+    super.key,
+    this.tracosFixos,
+    this.aoCruz,
+    this.aoGesto,
+  });
 
   /// Cruz reconhecida: quem chamou troca a tela vermelha
   /// direto pela capela (pushReplacement com fade entre as
@@ -220,6 +334,7 @@ class TelaGestosSecretos extends StatefulWidget {
   /// fundo branco no meio (Cainã, 2026-12-27). Sem o
   /// callback, devolve [GestoSecreto.cruz] no pop.
   final VoidCallback? aoCruz;
+  final void Function(GestoSecreto)? aoGesto;
 
   /// Só para print: traços já pintados ao abrir.
   final List<List<Offset>>? tracosFixos;
@@ -233,10 +348,10 @@ class _TelaGestosSecretosState extends State<TelaGestosSecretos> {
   final _tracos = <List<Offset>>[];
   List<Offset>? _atual;
   Timer? _espera;
+  int _geracaoApagar = 0;
+  GestoSecreto? _ultimoGesto;
   double _opacidade = 1;
   bool _reconhecido = false;
-  DateTime? _ultimoToqueQuando;
-  Offset? _ultimoToqueEm;
 
   @override
   void initState() {
@@ -253,6 +368,7 @@ class _TelaGestosSecretosState extends State<TelaGestosSecretos> {
   void _desceu(PointerDownEvent e) {
     if (_reconhecido || _atual != null) return;
     _espera?.cancel();
+    _geracaoApagar++;
     setState(() {
       _opacidade = 1;
       _atual = [e.localPosition];
@@ -271,48 +387,58 @@ class _TelaGestosSecretosState extends State<TelaGestosSecretos> {
     if (atual == null) return;
     _atual = null;
     atual.add(e.localPosition);
-    // Toque duplo sem pintar fecha a tela vermelha.
     final comprimento = _comprimento(atual);
     if (comprimento < 24) {
-      final agora = DateTime.now();
-      final ultimo = _ultimoToqueQuando;
-      if (ultimo != null &&
-          agora.difference(ultimo) <= const Duration(milliseconds: 450) &&
-          _ultimoToqueEm != null &&
-          (e.localPosition - _ultimoToqueEm!).distance <= 90) {
-        Navigator.of(context).pop();
-        return;
-      }
-      _ultimoToqueQuando = agora;
-      _ultimoToqueEm = e.localPosition;
+      // Toque curto não cancela o reconhecimento em curso:
+      // reagenda a espera se já havia traço desenhado.
       setState(() {});
+      if (_tracos.isNotEmpty) _agendarReconhecimento(null, null, 0);
       return;
     }
+    // Cruz pura: terceiro traço/rabisco invalida a tentativa.
+    final extra = _tracos.length >= 2;
+    if (extra) _reconhecedor.reiniciar();
     _tracos.add(atual);
     final tela = MediaQuery.sizeOf(context);
-    final completou = _reconhecedor.registrar(
-      TracoSinal(atual, DateTime.now()),
-      tela,
-    );
+    final forma = _tracos.length == 1 ? reconhecerFormaPura(atual) : null;
+    final completou =
+        !extra &&
+        _reconhecedor.registrar(TracoSinal(atual, DateTime.now()), tela);
+    final gesto = completou ? GestoSecreto.cruz : forma;
+    _ultimoGesto = gesto;
     setState(() {});
-    // Soltou o dedo: espera 1,6 s para terminar de registrar
-    // o movimento antes de reconhecer/apagar.
+    _agendarReconhecimento(gesto, forma, comprimento);
+  }
+
+  // Soltou o dedo: espera 1,6 s para terminar de registrar
+  // o movimento antes de reconhecer/apagar.
+  void _agendarReconhecimento(
+    GestoSecreto? gesto,
+    GestoSecreto? forma,
+    double comprimento,
+  ) {
     _espera?.cancel();
+    final geracao = ++_geracaoApagar;
     _espera = Timer(const Duration(milliseconds: 1600), () {
       if (!mounted) return;
-      if (completou) {
+      // Toque curto reagendou sem gesto: reavalia os traços.
+      final gestoFinal = gesto ?? _ultimoGesto;
+      if (gestoFinal != null) {
         _reconhecido = true;
-        final aoCruz = widget.aoCruz;
-        if (aoCruz != null) {
-          aoCruz();
+        if (widget.aoGesto != null) {
+          widget.aoGesto!(gestoFinal);
+        } else if (gestoFinal == GestoSecreto.cruz && widget.aoCruz != null) {
+          widget.aoCruz!();
         } else {
-          Navigator.of(context).pop(GestoSecreto.cruz);
+          Navigator.of(context).pop(gestoFinal);
         }
-      } else if (_tracos.length >= 2) {
+      } else if (_tracos.length >= 2 ||
+          forma == null && _tracos.length == 1 && comprimento > 260) {
         // Desenho terminado e não reconhecido: apaga devagar.
+        // Geração nova (desenhou de novo) cancela o apagar.
         setState(() => _opacidade = 0);
         Future<void>.delayed(const Duration(milliseconds: 700), () {
-          if (!mounted) return;
+          if (!mounted || geracao != _geracaoApagar) return;
           setState(() {
             _tracos.clear();
             _opacidade = 1;
@@ -334,112 +460,118 @@ class _TelaGestosSecretosState extends State<TelaGestosSecretos> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFF3D0202),
-      body: Listener(
-        behavior: HitTestBehavior.opaque,
-        onPointerDown: _desceu,
-        onPointerMove: _moveu,
-        onPointerUp: _subiu,
-        onPointerCancel: (_) => setState(() => _atual = null),
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            // Vermelho forte e escuro, pincelada bem marcada:
-            // a textura impasto tingida de vermelho profundo.
-            Image.asset(
-              'assets/capas/impasto-clara-1.webp',
-              fit: BoxFit.cover,
-              color: const Color(0xFF7A0808),
-              colorBlendMode: BlendMode.multiply,
-            ),
-            Opacity(
-              opacity: .55,
-              child: Image.asset(
-                'assets/capas/impasto-escura-1.webp',
+    return PopScope(
+      canPop: false,
+      child: Scaffold(
+        backgroundColor: const Color(0xFF3D0202),
+        body: Listener(
+          behavior: HitTestBehavior.opaque,
+          onPointerDown: _desceu,
+          onPointerMove: _moveu,
+          onPointerUp: _subiu,
+          onPointerCancel: (_) => setState(() => _atual = null),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              // Vermelho forte e escuro, pincelada bem marcada:
+              // a textura impasto tingida de vermelho profundo.
+              Image.asset(
+                'assets/capas/impasto-clara-1.webp',
                 fit: BoxFit.cover,
-                color: const Color(0xFFB01212),
-                colorBlendMode: BlendMode.overlay,
+                color: const Color(0xFF7A0808),
+                colorBlendMode: BlendMode.multiply,
               ),
-            ),
-            const DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: RadialGradient(
-                  center: Alignment.center,
-                  radius: 1.1,
-                  colors: [Color(0x00000000), Color(0x66000000)],
-                  stops: [.55, 1],
+              Opacity(
+                opacity: .55,
+                child: Image.asset(
+                  'assets/capas/impasto-escura-1.webp',
+                  fit: BoxFit.cover,
+                  color: const Color(0xFFB01212),
+                  colorBlendMode: BlendMode.overlay,
                 ),
               ),
-            ),
-            // O traço do dedo mantém a textura do fundo:
-            // é a mesma pintura, nas mesmas imagens e na
-            // mesma posição, recortada pelo caminho do dedo
-            // e tingida só de dourado. Nada de tinta lisa
-            // por cima — a pincelada do fundo atravessa o
-            // traço sem mudar, só a cor muda. E o traço é
-            // ouro resplandecente (Cainã, 2026-12-27): não
-            // é só amarelo vivo, é iluminação — um halo de
-            // luz dourada desfocado ao redor do traço,
-            // clareando o vermelho em volta, por baixo do
-            // núcleo texturizado para não apagar o relevo.
-            AnimatedOpacity(
-              opacity: _opacidade,
-              duration: const Duration(milliseconds: 650),
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  Positioned.fill(
-                    child: CustomPaint(
-                      painter: _ResplendorTracoPainter([..._tracos, ?_atual]),
-                    ),
+              const DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: RadialGradient(
+                    center: Alignment.center,
+                    radius: 1.1,
+                    colors: [Color(0x00000000), Color(0x66000000)],
+                    stops: [.55, 1],
                   ),
-                  ClipPath(
-                    clipper: _RecorteTracoClipper([..._tracos, ?_atual]),
-                    clipBehavior: Clip.antiAlias,
-                    child: ColorFiltered(
-                      colorFilter: const ColorFilter.matrix(<double>[
-                        1.55, 0, 0, 0, 74, //
-                        0, 1.18, 0, 0, 34, //
-                        0, 0, 0.55, 0, 2, //
-                        0, 0, 0, 1, 0,
-                      ]),
-                      child: Stack(
-                        fit: StackFit.expand,
-                        children: [
-                          Image.asset(
-                            'assets/capas/impasto-clara-1.webp',
-                            fit: BoxFit.cover,
-                            color: const Color(0xFFFFE94D),
-                            colorBlendMode: BlendMode.multiply,
-                          ),
-                          Opacity(
-                            opacity: .65,
-                            child: Image.asset(
-                              'assets/capas/impasto-escura-1.webp',
-                              fit: BoxFit.cover,
-                              color: const Color(0xFFFFF59D),
-                              colorBlendMode: BlendMode.overlay,
-                            ),
-                          ),
-                          const DecoratedBox(
-                            decoration: BoxDecoration(
-                              gradient: RadialGradient(
-                                center: Alignment.center,
-                                radius: 1.1,
-                                colors: [Color(0x00000000), Color(0x33000000)],
-                                stops: [.55, 1],
-                              ),
-                            ),
-                          ),
-                        ],
+                ),
+              ),
+              // O traço do dedo mantém a textura do fundo:
+              // é a mesma pintura, nas mesmas imagens e na
+              // mesma posição, recortada pelo caminho do dedo
+              // e tingida só de dourado. Nada de tinta lisa
+              // por cima — a pincelada do fundo atravessa o
+              // traço sem mudar, só a cor muda. E o traço é
+              // ouro resplandecente (Cainã, 2026-12-27): não
+              // é só amarelo vivo, é iluminação — um halo de
+              // luz dourada desfocado ao redor do traço,
+              // clareando o vermelho em volta, por baixo do
+              // núcleo texturizado para não apagar o relevo.
+              AnimatedOpacity(
+                opacity: _opacidade,
+                duration: const Duration(milliseconds: 650),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    Positioned.fill(
+                      child: CustomPaint(
+                        painter: _ResplendorTracoPainter([..._tracos, ?_atual]),
                       ),
                     ),
-                  ),
-                ],
+                    ClipPath(
+                      clipper: _RecorteTracoClipper([..._tracos, ?_atual]),
+                      clipBehavior: Clip.antiAlias,
+                      child: ColorFiltered(
+                        colorFilter: const ColorFilter.matrix(<double>[
+                          1.55, 0, 0, 0, 74, //
+                          0, 1.18, 0, 0, 34, //
+                          0, 0, 0.55, 0, 2, //
+                          0, 0, 0, 1, 0,
+                        ]),
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            Image.asset(
+                              'assets/capas/impasto-clara-1.webp',
+                              fit: BoxFit.cover,
+                              color: const Color(0xFFFFE94D),
+                              colorBlendMode: BlendMode.multiply,
+                            ),
+                            Opacity(
+                              opacity: .65,
+                              child: Image.asset(
+                                'assets/capas/impasto-escura-1.webp',
+                                fit: BoxFit.cover,
+                                color: const Color(0xFFFFF59D),
+                                colorBlendMode: BlendMode.overlay,
+                              ),
+                            ),
+                            const DecoratedBox(
+                              decoration: BoxDecoration(
+                                gradient: RadialGradient(
+                                  center: Alignment.center,
+                                  radius: 1.1,
+                                  colors: [
+                                    Color(0x00000000),
+                                    Color(0x33000000),
+                                  ],
+                                  stops: [.55, 1],
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -657,7 +789,14 @@ int sortearPalavraCapela(math.Random sorteio) {
 /// A capela: escuro, uma vela acesa com a chama viva e a
 /// Palavra do momento embaixo. Nada mais na tela.
 class CapelaSecretaScreen extends StatefulWidget {
-  const CapelaSecretaScreen({super.key, this.versiculoFixo});
+  const CapelaSecretaScreen({
+    super.key,
+    this.versiculoFixo,
+    this.arte = 'assets/capas/capela-vela.webp',
+    this.faixaInicial = 0,
+  });
+  final String arte;
+  final int faixaInicial;
 
   /// Só para print/teste: fixa a Palavra mostrada.
   final Versiculo? versiculoFixo;
@@ -670,6 +809,15 @@ class _CapelaSecretaScreenState extends State<CapelaSecretaScreen>
     with SingleTickerProviderStateMixin {
   late final AnimationController _chama;
   late final Future<Versiculo?> _palavra;
+  AudioPlayer? _musica;
+  late int _faixa;
+  double _intensidadePulso = 1;
+  Timer? _esperaToqueVela;
+  static const _faixas = [
+    'audio/capela-classica-1.ogg',
+    'audio/capela-classica-2.ogg',
+    'audio/capela-classica-3.ogg',
+  ];
 
   @override
   void initState() {
@@ -678,7 +826,41 @@ class _CapelaSecretaScreenState extends State<CapelaSecretaScreen>
       vsync: this,
       duration: const Duration(milliseconds: 3400),
     )..repeat(reverse: true);
+    _faixa = widget.faixaInicial % _faixas.length;
     _palavra = _sortear();
+    unawaited(_tocarMusica());
+  }
+
+  Future<void> _tocarMusica() async {
+    if (!ShemaSom.instancia.ligado || ShemaSom.instancia.aoTocarTeste != null) {
+      return;
+    }
+    try {
+      await ShemaSom.instancia.pararTrilha();
+      _musica ??= AudioPlayer();
+      await _musica!.setReleaseMode(ReleaseMode.loop);
+      await _musica!.setVolume(.24);
+      await _musica!.play(AssetSource(_faixas[_faixa]));
+    } catch (_) {}
+  }
+
+  void _tocarVela() {
+    // Toque simples espera um fio: se vier o segundo toque
+    // (saída só por toque duplo), não troca música/pulso.
+    if (_esperaToqueVela?.isActive ?? false) {
+      _esperaToqueVela!.cancel();
+      return;
+    }
+    _esperaToqueVela = Timer(const Duration(milliseconds: 280), () {
+      if (!mounted) return;
+      setState(() {
+        _faixa = (_faixa + 1) % _faixas.length;
+        _intensidadePulso = _intensidadePulso >= 2.4
+            ? 1
+            : _intensidadePulso + .7;
+      });
+      unawaited(_tocarMusica());
+    });
   }
 
   Future<Versiculo?> _sortear() async {
@@ -692,116 +874,139 @@ class _CapelaSecretaScreenState extends State<CapelaSecretaScreen>
   @override
   void dispose() {
     _chama.dispose();
+    _esperaToqueVela?.cancel();
+    unawaited(_musica?.dispose() ?? Future<void>.value());
+    unawaited(ShemaSom.instancia.trilhaHome());
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFF07090F),
-      body: Stack(
-        fit: StackFit.expand,
-        children: [
-          // A vela faz parte da pintura de fundo (impasto
-          // gerado, uma coisa só): nada desenhado por cima.
-          Image.asset(
-            'assets/capas/capela-vela.webp',
-            fit: BoxFit.cover,
-            alignment: Alignment.center,
-          ),
-          // A tela inteira pulsa com a luz da vela: clarão
-          // quente centrado na chama pintada (terço superior),
-          // expandindo e recolhendo devagar, como respiração.
-          AnimatedBuilder(
-            animation: _chama,
-            builder: (context, _) {
-              final pulso = Curves.easeInOut.transform(_chama.value);
-              return IgnorePointer(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: RadialGradient(
-                      center: const Alignment(0, -.34),
-                      radius: 1.05 + .3 * pulso,
-                      colors: [
-                        const Color(0xFFFFB81F)
-                            .withValues(alpha: .03 + .08 * pulso),
-                        const Color(0xFFFF8A2A)
-                            .withValues(alpha: .01 + .035 * pulso),
-                        Colors.transparent,
-                      ],
-                      stops: const [0, .45, 1],
+    return PopScope(
+      canPop: false,
+      child: Scaffold(
+        backgroundColor: const Color(0xFF07090F),
+        body: Stack(
+          fit: StackFit.expand,
+          children: [
+            // A vela faz parte da pintura de fundo (impasto
+            // gerado, uma coisa só): nada desenhado por cima.
+            Image.asset(
+              widget.arte,
+              fit: BoxFit.cover,
+              alignment: Alignment.center,
+            ),
+            // Tocar na vela troca a música clássica e
+            // fortalece a pulsação da luz.
+            Positioned(
+              left: MediaQuery.sizeOf(context).width * .24,
+              right: MediaQuery.sizeOf(context).width * .24,
+              top: MediaQuery.sizeOf(context).height * .10,
+              height: MediaQuery.sizeOf(context).height * .46,
+              child: GestureDetector(
+                behavior: HitTestBehavior.translucent,
+                onTap: _tocarVela,
+                child: const SizedBox.expand(),
+              ),
+            ),
+            // A tela inteira pulsa com a luz da vela: clarão
+            // quente centrado na chama pintada (terço superior),
+            // expandindo e recolhendo devagar, como respiração.
+            AnimatedBuilder(
+              animation: _chama,
+              builder: (context, _) {
+                final pulso = Curves.easeInOut.transform(_chama.value);
+                return IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: RadialGradient(
+                        center: const Alignment(0, -.34),
+                        radius: 1.05 + .3 * pulso * _intensidadePulso,
+                        colors: [
+                          const Color(0xFFFFB81F).withValues(
+                            alpha: (.03 + .08 * pulso * _intensidadePulso)
+                                .clamp(0, .32),
+                          ),
+                          const Color(0xFFFF8A2A).withValues(
+                            alpha: (.01 + .035 * pulso * _intensidadePulso)
+                                .clamp(0, .16),
+                          ),
+                          Colors.transparent,
+                        ],
+                        stops: const [0, .45, 1],
+                      ),
                     ),
                   ),
+                );
+              },
+            ),
+            // Escurece só a base, para a Palavra ler sobre a tinta.
+            const DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Colors.transparent, Color(0x8C05060A)],
+                  stops: [.55, 1],
                 ),
-              );
-            },
-          ),
-          // Escurece só a base, para a Palavra ler sobre a tinta.
-          const DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [Colors.transparent, Color(0x8C05060A)],
-                stops: [.55, 1],
               ),
             ),
-          ),
-          SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(36, 24, 36, 28),
-              child: Column(
-                children: [
-                  const Spacer(flex: 7),
-                  FutureBuilder<Versiculo?>(
-                    future: _palavra,
-                    builder: (context, snap) {
-                      final versiculo = snap.data;
-                      if (versiculo == null) {
-                        return const SizedBox(height: 120);
-                      }
-                      return TweenAnimationBuilder<double>(
-                        tween: Tween(begin: 0, end: 1),
-                        duration: const Duration(milliseconds: 1600),
-                        curve: Curves.easeOut,
-                        builder: (context, t, child) =>
-                            Opacity(opacity: t, child: child),
-                        child: Column(
-                          children: [
-                            Text(
-                              '“${versiculo.texto.trim()}”',
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                fontFamily: 'ShemaSerif',
-                                fontSize: 21,
-                                height: 1.45,
-                                color: ShemaColors.creme,
+            SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(36, 24, 36, 28),
+                child: Column(
+                  children: [
+                    const Spacer(flex: 7),
+                    FutureBuilder<Versiculo?>(
+                      future: _palavra,
+                      builder: (context, snap) {
+                        final versiculo = snap.data;
+                        if (versiculo == null) {
+                          return const SizedBox(height: 120);
+                        }
+                        return TweenAnimationBuilder<double>(
+                          tween: Tween(begin: 0, end: 1),
+                          duration: const Duration(milliseconds: 1600),
+                          curve: Curves.easeOut,
+                          builder: (context, t, child) =>
+                              Opacity(opacity: t, child: child),
+                          child: Column(
+                            children: [
+                              Text(
+                                '“${versiculo.texto.trim()}”',
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  fontFamily: 'ShemaSerif',
+                                  fontSize: 21,
+                                  height: 1.45,
+                                  color: ShemaColors.creme,
+                                ),
                               ),
-                            ),
-                            const SizedBox(height: 14),
-                            Text(
-                              versiculo.referencia,
-                              style: const TextStyle(
-                                fontSize: 13,
-                                letterSpacing: 2.2,
-                                color: ShemaColors.dourado,
+                              const SizedBox(height: 14),
+                              Text(
+                                versiculo.referencia,
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  letterSpacing: 2.2,
+                                  color: ShemaColors.dourado,
+                                ),
                               ),
-                            ),
-                          ],
-                        ),
-                      );
-                    },
-                  ),
-                  const Spacer(flex: 2),
-                  const Text(
-                    '†',
-                    style: TextStyle(fontSize: 15, color: Color(0x59FFF3DC)),
-                  ),
-                ],
+                            ],
+                          ),
+                        );
+                      },
+                    ),
+                    const Spacer(flex: 2),
+                    const Text(
+                      '†',
+                      style: TextStyle(fontSize: 15, color: Color(0x59FFF3DC)),
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

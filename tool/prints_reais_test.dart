@@ -10,7 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:dabar/biblia.dart';
 import 'package:dabar/capela_secreta.dart';
-import 'package:dabar/conteudo_acervo.dart';
+import 'package:dabar/conteudo_carrosseis.dart';
 import 'package:dabar/marca.dart';
 import 'package:dabar/oracoes.dart';
 import 'package:dabar/screens.dart';
@@ -90,7 +90,7 @@ void main() {
     tester.view.padding = inset;
     tester.view.viewPadding = inset;
 
-    Future<void> foto(String nome) async {
+    Future<void> prepararFoto() async {
       // Intercala tempo real e pumps: imagem em base64 precisa
       // ler o asset, decodificar e reconstruir — uma espera só
       // capturava santo/terço ainda sem pintura.
@@ -104,6 +104,9 @@ void main() {
         await tester.pump(const Duration(milliseconds: 90));
       }
       await tester.pump();
+    }
+
+    Future<void> capturarFoto(String nome) async {
       var fronteira =
           chave.currentContext!.findRenderObject()! as RenderRepaintBoundary;
       for (var i = 0; i < 30 && fronteira.debugNeedsPaint; i++) {
@@ -119,8 +122,15 @@ void main() {
       });
     }
 
+    Future<void> foto(String nome) async {
+      await prepararFoto();
+      await capturarFoto(nome);
+    }
+
     await tester.pumpWidget(
       MaterialApp(
+        debugShowCheckedModeBanner: false,
+        scrollBehavior: const RolagemFundoJunto(),
         theme: shemaTheme(),
         builder: (context, child) => RepaintBoundary(
           key: chave,
@@ -135,6 +145,8 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         key: UniqueKey(),
+        debugShowCheckedModeBanner: false,
+        scrollBehavior: const RolagemFundoJunto(),
         theme: shemaTheme(),
         builder: (context, child) => RepaintBoundary(
           key: chave,
@@ -187,7 +199,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
     }
     await foto('05-biblia-capitulos-real.png');
-    await tester.tap(find.text('1').first);
+    await tester.tap(find.bySemanticsLabel('1').first);
     for (var j = 0; j < 24; j++) {
       await tester.pump(const Duration(milliseconds: 50));
     }
@@ -227,6 +239,8 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         key: UniqueKey(),
+        debugShowCheckedModeBanner: false,
+        scrollBehavior: const RolagemFundoJunto(),
         theme: shemaTheme(),
         builder: (context, child) => RepaintBoundary(
           key: chave,
@@ -257,7 +271,7 @@ void main() {
     for (var j = 0; j < 10; j++) {
       await tester.pump(const Duration(milliseconds: 50));
     }
-    await tester.tap(find.text('O presépio nasceu numa gruta'));
+    await tester.tap(find.bySemanticsLabel(publicacoesInstagram.first.titulo));
     for (var j = 0; j < 20; j++) {
       await tester.pump(const Duration(milliseconds: 50));
     }
@@ -271,16 +285,29 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
     }
     await foto('02d-artigo-rolado-real.png');
+    // Fim do artigo: fundo não desgruda nem muda de textura.
+    for (var k = 0; k < 8; k++) {
+      await tester.drag(
+        find.byType(SingleChildScrollView).last,
+        const Offset(0, -700),
+      );
+      for (var j = 0; j < 12; j++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+    }
+    await foto('02g-artigo-fim-real.png');
     // Artigo de capa escura: véu preto sobre a imagem expandida.
     await tester.pumpWidget(
       MaterialApp(
         key: UniqueKey(),
+        debugShowCheckedModeBanner: false,
+        scrollBehavior: const RolagemFundoJunto(),
         theme: shemaTheme(),
         builder: (context, child) => RepaintBoundary(
           key: chave,
           child: FundoImpastoApp(child: child ?? const SizedBox.shrink()),
         ),
-        home: ArtigoConteudoScreen(artigo: acervoPerfil[1]),
+        home: PublicacaoConteudoScreen(publicacao: publicacoesInstagram[1]),
       ),
     );
     await tester.pump(const Duration(milliseconds: 300));
@@ -290,6 +317,8 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         key: UniqueKey(),
+        debugShowCheckedModeBanner: false,
+        scrollBehavior: const RolagemFundoJunto(),
         theme: shemaTheme(),
         builder: (context, child) => RepaintBoundary(
           key: chave,
@@ -308,6 +337,8 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         key: UniqueKey(),
+        debugShowCheckedModeBanner: false,
+        scrollBehavior: const RolagemFundoJunto(),
         theme: shemaTheme(),
         builder: (context, child) => RepaintBoundary(
           key: chave,
@@ -326,6 +357,8 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         key: UniqueKey(),
+        debugShowCheckedModeBanner: false,
+        scrollBehavior: const RolagemFundoJunto(),
         theme: shemaTheme(),
         builder: (context, child) => RepaintBoundary(
           key: chave,
@@ -339,6 +372,8 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         key: UniqueKey(),
+        debugShowCheckedModeBanner: false,
+        scrollBehavior: const RolagemFundoJunto(),
         theme: shemaTheme(),
         builder: (context, child) => RepaintBoundary(
           key: chave,
@@ -355,6 +390,8 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         key: UniqueKey(),
+        debugShowCheckedModeBanner: false,
+        scrollBehavior: const RolagemFundoJunto(),
         theme: shemaTheme(),
         builder: (context, child) => RepaintBoundary(
           key: chave,
@@ -371,6 +408,8 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         key: UniqueKey(),
+        debugShowCheckedModeBanner: false,
+        scrollBehavior: const RolagemFundoJunto(),
         theme: shemaTheme(),
         builder: (context, child) => RepaintBoundary(
           key: chave,
@@ -403,6 +442,8 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         key: UniqueKey(),
+        debugShowCheckedModeBanner: false,
+        scrollBehavior: const RolagemFundoJunto(),
         theme: shemaTheme(),
         builder: (context, child) => RepaintBoundary(
           key: chave,
@@ -421,6 +462,40 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 300));
     await foto('13-capela-secreta-real.png');
+    for (final (arte, arquivo) in [
+      ('assets/capas/secreta-adoracao.webp', '16-secreta-adoracao-real.png'),
+      ('assets/capas/secreta-getsemani.webp', '17-secreta-getsemani-real.png'),
+      ('assets/capas/secreta-cenaculo.webp', '18-secreta-cenaculo-real.png'),
+      (
+        'assets/capas/secreta-tumulo-vazio.webp',
+        '19-secreta-tumulo-vazio-real.png',
+      ),
+    ]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          key: UniqueKey(),
+          debugShowCheckedModeBanner: false,
+          scrollBehavior: const RolagemFundoJunto(),
+          theme: shemaTheme(),
+          builder: (context, child) => RepaintBoundary(
+            key: chave,
+            child: FundoImpastoApp(child: child ?? const SizedBox.shrink()),
+          ),
+          home: CapelaSecretaScreen(
+            arte: arte,
+            versiculoFixo: const Versiculo(
+              1,
+              5,
+              'A luz brilha nas trevas, e as trevas não a venceram.',
+              livroCodigo: 'JHN',
+              livroNome: 'João',
+            ),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 300));
+      await foto(arquivo);
+    }
 
     // Amostra 2026-12-27: Juízes 21 (pintura nova, títulos
     // cursivos) e arte de partilhar versículo.
@@ -429,6 +504,8 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         key: UniqueKey(),
+        debugShowCheckedModeBanner: false,
+        scrollBehavior: const RolagemFundoJunto(),
         theme: shemaTheme(),
         builder: (context, child) => RepaintBoundary(
           key: chave,
@@ -454,9 +531,62 @@ void main() {
     }
     await foto('05e-juizes-21-rolado-real.png');
 
+    // Parte 2026-12-27: Gênesis 12 e Êxodo 14 com pintura
+    // própria e títulos pintados; seleção papel café.
+    for (final (codigo, capitulo, arquivo) in [
+      ('GEN', 12, '05f-genesis-12-real.png'),
+      ('EXO', 14, '05g-exodo-14-real.png'),
+    ]) {
+      final livro = bibliaAmostra.porCodigo(codigo)!;
+      await tester.pumpWidget(
+        MaterialApp(
+          key: UniqueKey(),
+          debugShowCheckedModeBanner: false,
+          scrollBehavior: const RolagemFundoJunto(),
+          theme: shemaTheme(),
+          builder: (context, child) => RepaintBoundary(
+            key: chave,
+            child: FundoImpastoApp(child: child ?? const SizedBox.shrink()),
+          ),
+          home: LeituraBibliaScreen(
+            titulo: '${livro.nome} $capitulo',
+            versiculos: livro.versiculosDoCapitulo(capitulo),
+            livro: livro,
+            capitulo: capitulo,
+            store: store,
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 300));
+      if (codigo == 'GEN') {
+        await tester.drag(
+          find.byType(SingleChildScrollView).last,
+          const Offset(0, -360),
+        );
+        for (var j = 0; j < 20; j++) {
+          await tester.pump(const Duration(milliseconds: 50));
+        }
+        await tester.longPressAt(const Offset(195, 650));
+        for (var j = 0; j < 10; j++) {
+          await tester.pump(const Duration(milliseconds: 50));
+        }
+      } else {
+        await tester.drag(
+          find.byType(SingleChildScrollView).last,
+          const Offset(0, -520),
+        );
+        for (var j = 0; j < 20; j++) {
+          await tester.pump(const Duration(milliseconds: 50));
+        }
+      }
+      await foto(arquivo);
+    }
+
     await tester.pumpWidget(
       MaterialApp(
         key: UniqueKey(),
+        debugShowCheckedModeBanner: false,
+        scrollBehavior: const RolagemFundoJunto(),
         theme: shemaTheme(),
         builder: (context, child) => RepaintBoundary(
           key: chave,
@@ -474,6 +604,8 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         key: UniqueKey(),
+        debugShowCheckedModeBanner: false,
+        scrollBehavior: const RolagemFundoJunto(),
         theme: shemaTheme(),
         builder: (context, child) =>
             RepaintBoundary(key: chave, child: child ?? const SizedBox()),
@@ -493,6 +625,204 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 300));
     await foto('14-tela-vermelha-gestos-real.png');
+    // ---- Overscroll segurado (2026-12-27): fundo nunca
+    // desgruda do topo nem do fim, em nenhuma tela. Print
+    // com o dedo ainda puxando além da borda, claro e
+    // escuro, com pixels conferidos no log.
+    final dirOver = Directory('${dir.path}/overscroll-2026-12-27')
+      ..createSync(recursive: true);
+    final logOver = StringBuffer();
+
+    Finder rolavelVertical() {
+      Finder? melhor;
+      var maiorArea = -1.0;
+      for (final elemento in find.byType(Scrollable).evaluate()) {
+        final estado = (elemento as StatefulElement).state as ScrollableState;
+        if (estado.position.axis != Axis.vertical) continue;
+        final caixa = elemento.renderObject! as RenderBox;
+        if (!caixa.hasSize) continue;
+        final origem = caixa.localToGlobal(Offset.zero);
+        final visivel =
+            origem.dx < 390 &&
+            origem.dx + caixa.size.width > 0 &&
+            origem.dy < 844 &&
+            origem.dy + caixa.size.height > 0;
+        if (!visivel) continue;
+        final area = caixa.size.width * caixa.size.height;
+        if (area > maiorArea) {
+          maiorArea = area;
+          melhor = find.byWidget(elemento.widget);
+        }
+      }
+      return melhor!;
+    }
+
+    ScrollPosition posicao() =>
+        tester.state<ScrollableState>(rolavelVertical()).position;
+
+    Future<void> irAoFim() async {
+      var anterior = -1.0;
+      for (var i = 0; i < 30; i++) {
+        final pos = posicao();
+        if (pos.pixels >= pos.maxScrollExtent - 1 &&
+            (pos.maxScrollExtent - anterior).abs() < 1) {
+          break;
+        }
+        anterior = pos.maxScrollExtent;
+        await tester.drag(rolavelVertical(), const Offset(0, -650));
+        for (var j = 0; j < 10; j++) {
+          await tester.pump(const Duration(milliseconds: 50));
+        }
+      }
+      await prepararFoto();
+    }
+
+    Future<void> printPuxando(String nome, {required bool topo}) async {
+      await prepararFoto();
+      final pos = posicao();
+      final alvo = topo ? -100.0 : pos.maxScrollExtent + 100;
+      bool atingiu() => topo ? pos.pixels <= alvo : pos.pixels >= alvo;
+      final gesto = await tester.startGesture(Offset(195, topo ? 470 : 560));
+      try {
+        for (var i = 0; i < 60 && !atingiu(); i++) {
+          await gesto.moveBy(Offset(0, topo ? 20 : -20));
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+        expect(
+          atingiu(),
+          isTrue,
+          reason:
+              'overscroll não atingiu alvo em $nome: '
+              'pixels=${pos.pixels} max=${pos.maxScrollExtent}',
+        );
+        for (var i = 0; i < 12; i++) {
+          await tester.pump(const Duration(milliseconds: 20));
+        }
+        logOver.writeln(
+          '$nome pixels=${pos.pixels.toStringAsFixed(1)} '
+          'max=${pos.maxScrollExtent.toStringAsFixed(1)}',
+        );
+        final futuroNome = '${dirOver.path}/$nome';
+        // capturarFoto grava em dir; grava e move para a subpasta.
+        await capturarFoto(nome);
+        File('${dir.path}/$nome').renameSync(futuroNome);
+      } finally {
+        await gesto.up();
+        for (var i = 0; i < 20; i++) {
+          await tester.pump(const Duration(milliseconds: 50));
+        }
+      }
+    }
+
+    Future<void> montar(Widget home) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          key: UniqueKey(),
+          debugShowCheckedModeBanner: false,
+          scrollBehavior: const RolagemFundoJunto(),
+          theme: shemaTheme(),
+          builder: (context, child) => RepaintBoundary(
+            key: chave,
+            child: FundoImpastoApp(child: child ?? const SizedBox.shrink()),
+          ),
+          home: home,
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+
+    // Artigo claro (presépio) e escuro: topo e fim puxando.
+    await montar(PublicacaoConteudoScreen(publicacao: publicacoesInstagram[0]));
+    await printPuxando('01-conteudo-aberto-claro-topo-puxando.png', topo: true);
+    await irAoFim();
+    await printPuxando('01-conteudo-aberto-claro-fim-puxando.png', topo: false);
+    await montar(PublicacaoConteudoScreen(publicacao: publicacoesInstagram[1]));
+    await printPuxando(
+      '02-conteudo-aberto-escuro-topo-puxando.png',
+      topo: true,
+    );
+    await irAoFim();
+    await printPuxando(
+      '02-conteudo-aberto-escuro-fim-puxando.png',
+      topo: false,
+    );
+
+    // Capítulo claro e escuro: topo e fim puxando.
+    for (final (codigo, capitulo, prefixo) in [
+      ('GEN', 1, '03-capitulo-claro-genesis-1'),
+      ('EXO', 14, '04-capitulo-escuro-exodo-14'),
+    ]) {
+      final livro = bibliaAmostra.porCodigo(codigo)!;
+      await montar(
+        LeituraBibliaScreen(
+          titulo: '${livro.nome} $capitulo',
+          versiculos: livro.versiculosDoCapitulo(capitulo),
+          livro: livro,
+          capitulo: capitulo,
+          store: store,
+        ),
+      );
+      await printPuxando('$prefixo-topo-puxando.png', topo: true);
+      await irAoFim();
+      await printPuxando('$prefixo-fim-puxando.png', topo: false);
+    }
+
+    // Daniel 1 e Malaquias 4: pintura própria (antes caía na
+    // capa do livro). Salmos 117: capítulo curto, textura
+    // até a borda inferior.
+    for (final (codigo, capitulo, arquivo) in [
+      ('DAG', 1, '20-daniel-1-real.png'),
+      ('MAL', 4, '21-malaquias-4-real.png'),
+      ('PSA', 117, '22-salmos-117-real.png'),
+    ]) {
+      final livro = bibliaAmostra.porCodigo(codigo)!;
+      await montar(
+        LeituraBibliaScreen(
+          titulo: '${livro.nome} $capitulo',
+          versiculos: livro.versiculosDoCapitulo(capitulo),
+          livro: livro,
+          capitulo: capitulo,
+          store: store,
+        ),
+      );
+      await foto(arquivo);
+    }
+
+    // Páginas principais via HomeScreen: Liturgia, lista de
+    // Conteúdo e Bíblia livros, topo e fim puxando.
+    await montar(HomeScreen(store: store, agora: DateTime(2026, 12, 26)));
+    await printPuxando('07-liturgia-topo-puxando.png', topo: true);
+    await irAoFim();
+    await printPuxando('07-liturgia-fim-puxando.png', topo: false);
+    await tester.tapAt(const Offset(390 * 1.5 / 4, 844 - 92));
+    for (var j = 0; j < 20; j++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    await printPuxando('05-lista-conteudo-topo-puxando.png', topo: true);
+    await irAoFim();
+    await printPuxando('05-lista-conteudo-fim-puxando.png', topo: false);
+    await tester.tapAt(const Offset(390 * 3.5 / 4, 844 - 92));
+    for (var j = 0; j < 20; j++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    await printPuxando('06-biblia-livros-at-topo-puxando.png', topo: true);
+    await irAoFim();
+    await printPuxando('06-biblia-livros-at-fim-puxando.png', topo: false);
+
+    // Terço na abertura (sem pintura da dezena): base escura
+    // e contraste do texto creme.
+    store.perfil.vozAutomaticaTerco = false;
+    await montar(
+      TercoScreen(
+        store: store,
+        conjunto: ConjuntoMisterios.gozosos,
+        passoInicial: 0,
+      ),
+    );
+    await foto('23-terco-abertura-real.png');
+
+    File('${dirOver.path}/overscroll-log.txt')
+        .writeAsStringSync(logOver.toString());
     tester.takeException();
   });
 }
