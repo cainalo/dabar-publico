@@ -123,3 +123,5 @@ done
 # (720×900, cena fundindo na própria textura impasto).
 mkdir -p assets/conteudo_interna
 for f in assets/conteudo_interna_b64/*.b64; do [ -e "$f" ] || continue; base64 -d "$f" > "assets/conteudo_interna/$(basename "$f" .b64)"; done
+
+# CI 1.10.0: nova rodada de verificacao apos falha isolada de teste.
