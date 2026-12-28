@@ -1,7 +1,8 @@
 # Novidades
 
-Dabar-Version: 1.11.0+29
+Dabar-Version: 1.11.1+30
 Dabar-Novidades:
+- Topo vivo | Os elementos do topo dá para arrastar, soltar e eles caem com gravidade, voltando ao lugar.
 - Feed é a casa | O app abre no feed, como rede social: duplo toque curte, o post em foco levanta e o fitilho de livro abre curtir, comentar, compartilhar e aprofundar.
 - Liturgia em cards | As leituras do dia em cards claros no estilo dos posts.
 - Abinhas e barra café | Puxe a abinha da borda e abre a barra auxiliar cor de café com as funções da página.

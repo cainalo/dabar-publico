@@ -2886,6 +2886,14 @@ class _LeituraBibliaScreenState extends State<LeituraBibliaScreen> {
               folgaTopoInicial: 90,
               folgaBaseInicial: 24,
               topo: Cabecalho(
+                // Setinha do capítulo sai do livro direto
+                // (Cainã, 2026-12-28): capítulo anterior/
+                // seguinte já tem botão próprio.
+                onVoltar: (livro != null && capitulo != null)
+                    ? () => Navigator.of(
+                        context,
+                      ).popUntil((rota) => rota.isFirst)
+                    : null,
                 // No capítulo, o título mora na tela comprida, abaixo
                 // do desenho (igual ao conteúdo aberto): no topo só
                 // flutuam voltar e marcações sobre a pintura.

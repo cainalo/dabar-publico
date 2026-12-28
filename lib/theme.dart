@@ -2941,8 +2941,10 @@ class Cabecalho extends StatelessWidget {
     this.compacto = false,
     this.centro,
     this.voltar = true,
+    this.onVoltar,
   });
   final String titulo;
+  final VoidCallback? onVoltar;
 
   /// Voltar NÃO fica mais no topo (Cainã, 2026-12-27): vira
   /// o botão redondo flutuante à direita, logo acima da
@@ -3043,7 +3045,7 @@ class Cabecalho extends StatelessWidget {
                   ],
                 ],
               ),
-              if (voltar) const BotaoVoltarSobreposto(),
+              if (voltar) BotaoVoltarSobreposto(onPressed: onVoltar),
               ConstrainedBox(
                 constraints: BoxConstraints(
                   maxWidth: larguraTitulo ?? double.infinity,
