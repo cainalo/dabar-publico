@@ -1,7 +1,8 @@
 # Novidades
 
-Dabar-Version: 1.10.0+27
+Dabar-Version: 1.10.1+28
 Dabar-Novidades:
+- Atualização corrigida | O download da atualização não trava mais em 0 KB: o limite de tamanho agora aceita o app inteiro offline.
 - Bíblia inteira em impasto | Os 73 livros e os 1.328 capítulos ganharam pintura própria de tinta grossa: cena e fundo são uma pintura só, o livro inteiro na mesma cor do card e o título desenhado na arte, nome do livro em cima e capítulo embaixo. Tudo dentro do app, sem precisar de internet.
 - Botão AT/NT embaixo | Trocar entre Antigo e Novo Testamento agora é pelo botão embaixo, simétrico ao menu, mostrando AT ou NT conforme a página.
 - Seleção suave | Marcar versículos ficou com cor de papel manchado de café, confortável para os olhos.

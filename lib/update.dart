@@ -211,6 +211,13 @@ bool apkPareceValido(List<int> primeirosBytes, int tamanho) {
       primeirosBytes[3] == 0x04;
 }
 
+/// Teto de sanidade do APK de atualização. O app offline já
+/// passou de 400 MB na 1.10.0 (422.884.854 bytes): teto abaixo
+/// disso recusa a atualização verdadeira e a tela fica em 0 KB
+/// enquanto o corpo é descartado. 1 GiB barra arquivo absurdo
+/// sem bloquear o crescimento offline aprovado.
+const tetoBytesAtualizacao = 1024 * 1024 * 1024;
+
 /// Baixa o APK da release para [destino] dentro do app, avisando o
 /// progresso em bytes. Segue o redirecionamento do GitHub para o
 /// arquivo final sem sair do Dabar. Lança em erro de rede, HTTP
@@ -252,25 +259,28 @@ Future<File> baixarApkAtualizacao(
       break;
     }
     if (resposta == null || resposta.statusCode != 200) {
-      await resposta?.drain<void>();
+      // Sem drain: descartar o corpo baixaria o arquivo inteiro
+      // em silêncio, com a tela parada em 0 KB. O finally fecha
+      // o cliente à força e corta a ligação.
       throw HttpException('HTTP ${resposta?.statusCode}', uri: Uri.parse(url));
     }
     final total = resposta.contentLength;
-    // Teto de sanidade: atualização de verdade tem dezenas de MB;
-    // arquivo gigante não enche o aparelho.
-    const tetoBytes = 400 * 1024 * 1024;
-    if (total > tetoBytes) {
-      await resposta.drain<void>();
+    if (total > tetoBytesAtualizacao) {
       throw const FormatException('arquivo de atualização grande demais');
     }
+    aoProgresso?.call(0, total);
     var recebido = 0;
     final primeiros = <int>[];
     final saida = parcial.openWrite();
     try {
-      await for (final pedaco in resposta) {
+      // Sem pedaço por 60 s, aborta com erro em vez de ficar
+      // parado em 0 KB para sempre.
+      await for (final pedaco in resposta.timeout(
+        const Duration(seconds: 60),
+      )) {
         if (primeiros.length < 4) primeiros.addAll(pedaco.take(4));
         recebido += pedaco.length;
-        if (recebido > tetoBytes) {
+        if (recebido > tetoBytesAtualizacao) {
           throw const FormatException('arquivo de atualização grande demais');
         }
         saida.add(pedaco);

@@ -23,6 +23,12 @@ void main() {
     expect(resultadoInstalarDe(null), ResultadoInstalar.erro);
   });
 
+  test('teto do download aceita o APK offline da 1.10.0', () {
+    // Regressão 2026-12-28: APK de 422.884.854 bytes contra teto
+    // de 400 MiB travava a tela em "Baixando… 0 KB".
+    expect(tetoBytesAtualizacao, greaterThan(422884854));
+  });
+
   Future<void> abrirTela(
     WidgetTester tester,
     List<Object?> respostas,
