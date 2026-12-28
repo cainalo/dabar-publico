@@ -237,6 +237,20 @@ void main() {
       ]),
       isNull,
     );
+    // Coração não é círculo nem gesto nenhum.
+    expect(
+      reconhecerFormaPura([
+        for (var i = 0; i <= 24; i++)
+          Offset(
+            195 + 80 * math.sin(i / 24 * 2 * math.pi),
+            400 -
+                60 * math.cos(i / 24 * 2 * math.pi) +
+                25 * math.cos(i / 24 * 2 * math.pi) *
+                    math.cos(i / 24 * 2 * math.pi),
+          ),
+      ]),
+      isNull,
+    );
   });
 
   test('Palavra sorteada não repete a anterior', () {
@@ -268,7 +282,7 @@ void main() {
     // Arrastar duas vezes não é toque duplo.
     await tester.dragFrom(const Offset(195, 600), const Offset(0, -300));
     await tester.dragFrom(const Offset(195, 600), const Offset(0, -300));
-    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
     expect(toques, 1);
   });
 
@@ -281,8 +295,8 @@ void main() {
         home: Builder(
           builder: (context) => Scaffold(
             body: Center(
-              child: ElevatedButton(
-                onPressed: () async {
+              child: GestureDetector(
+                onTap: () async {
                   gesto = await Navigator.of(context).push<GestoSecreto>(
                     MaterialPageRoute(
                       builder: (_) => const TelaGestosSecretos(),
@@ -312,6 +326,113 @@ void main() {
     // Ainda esperando registrar: não abriu.
     expect(gesto, isNull);
     await tester.pump(const Duration(milliseconds: 1200));
+    await tester.pumpAndSettle();
+    expect(gesto, GestoSecreto.cruz);
+  });
+
+
+  testWidgets('duplo toque não dispara o clique de baixo antes', (
+    tester,
+  ) async {
+    var cliques = 0, duplos = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ToqueDuploSecretoDetector(
+          aoToqueDuplo: () => duplos++,
+          child: Scaffold(
+            body: Center(
+              child: GestureDetector(
+                onTap: () => cliques++,
+                child: const Text('leitura'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    // Clique simples: espera o delayzinho e só então clica.
+    await tester.tap(find.text('leitura'));
+    await tester.pump();
+    expect(cliques, 0, reason: 'segurando para saber se é duplo');
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(cliques, 1);
+    expect(duplos, 0);
+    // Duplo toque no botão: abre o segredo SEM clicar nele.
+    await tester.tap(find.text('leitura'));
+    await tester.pump(const Duration(milliseconds: 120));
+    await tester.tap(find.text('leitura'));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(duplos, 1);
+    expect(cliques, 1, reason: 'página de baixo não trocou/clicou');
+  });
+
+  testWidgets('desenho não reconhecido apaga e não acumula', (tester) async {
+    GestoSecreto? gesto;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: Center(
+              child: GestureDetector(
+                onTap: () async {
+                  gesto = await Navigator.of(context).push<GestoSecreto>(
+                    MaterialPageRoute(
+                      builder: (_) => const TelaGestosSecretos(),
+                    ),
+                  );
+                },
+                child: const Text('abrir'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('abrir'));
+    await tester.pumpAndSettle();
+    final tamanho = tester.getSize(find.byType(TelaGestosSecretos));
+    // Coração: não é gesto reconhecido.
+    final coracao = await tester.startGesture(
+      Offset(tamanho.width / 2, tamanho.height * .35),
+    );
+    for (var i = 1; i <= 24; i++) {
+      final t = i / 24 * 2 * math.pi;
+      await coracao.moveTo(
+        Offset(
+          tamanho.width / 2 + 80 * math.sin(t),
+          tamanho.height * .42 -
+              60 * math.cos(t) +
+              25 * math.cos(t) * math.cos(t),
+        ),
+      );
+    }
+    await coracao.up();
+    await tester.pump(const Duration(milliseconds: 1000));
+    // Ainda dentro da espera de ~1,5 s: desenho visível.
+    expect(
+      tester.widget<AnimatedOpacity>(find.byType(AnimatedOpacity)).opacity,
+      1,
+    );
+    await tester.pump(const Duration(milliseconds: 700));
+    // Passou a espera sem continuar: apagando.
+    expect(
+      tester.widget<AnimatedOpacity>(find.byType(AnimatedOpacity)).opacity,
+      0,
+    );
+    await tester.pump(const Duration(milliseconds: 900));
+    expect(gesto, isNull);
+    // Vermelha limpa: a cruz agora reconhece (se o coração
+    // tivesse acumulado, o traço extra invalidaria).
+    await tester.dragFrom(
+      Offset(tamanho.width / 2, 60),
+      Offset(0, tamanho.height * .75),
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.dragFrom(
+      Offset(40, tamanho.height * .3),
+      Offset(tamanho.width * .8, 0),
+    );
+    await tester.pump(const Duration(milliseconds: 1700));
     await tester.pumpAndSettle();
     expect(gesto, GestoSecreto.cruz);
   });

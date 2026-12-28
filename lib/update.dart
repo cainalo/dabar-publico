@@ -33,6 +33,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
 
+import 'idioma.dart';
 import 'marca.dart';
 import 'models.dart';
 import 'store.dart';
@@ -180,8 +181,8 @@ List<NovidadeAtualizacao> novidadesDoTour({
   }
   return [
     NovidadeAtualizacao(
-      titulo: 'Dabar atualizado',
-      descricao: 'Versão ${atual.split('+').first} instalada.',
+      titulo: textos.dabarAtualizado,
+      descricao: textos.versaoInstalada(atual.split('+').first),
     ),
   ];
 }
@@ -467,7 +468,9 @@ Future<void> checarAtualizacao(
     if (manual) {
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(const SnackBar(content: Text('O Dabar está atualizado.')));
+      ).showSnackBar(
+        SnackBar(content: Text(textos.dabarEstaAtualizado)),
+      );
     }
     return;
   }
@@ -564,8 +567,8 @@ class _TelaAtualizacaoState extends State<TelaAtualizacao>
   List<NovidadeAtualizacao> get _stories => widget.atualizacao.novidades.isEmpty
       ? [
           NovidadeAtualizacao(
-            titulo: 'Versão ${widget.atualizacao.versao.split('+').first}',
-            descricao: 'Baixa a atualização para continuar no Dabar.',
+            titulo: textos.versaoN(widget.atualizacao.versao.split('+').first),
+            descricao: textos.baixaAtualizacaoContinuar,
           ),
         ]
       : widget.atualizacao.novidades;
@@ -748,7 +751,7 @@ class _TelaAtualizacaoState extends State<TelaAtualizacao>
                   ),
                   SizedBox(height: deitado ? 6 : 12),
                   Text(
-                    'Tem Dabar novo!',
+                    textos.temDabarNovo,
                     textAlign: TextAlign.center,
                     style: estiloTitulo(
                       deitado ? 26 : 34,
@@ -770,12 +773,13 @@ class _TelaAtualizacaoState extends State<TelaAtualizacao>
                   SizedBox(height: deitado ? 10 : 18),
                   BotaoPrincipal(
                     texto: switch (_estado) {
-                      _EstadoDownload.baixando => 'Baixando…',
-                      _EstadoDownload.pronto => 'Instalar agora',
-                      _EstadoDownload.semPermissao => 'Permitir e instalar',
-                      _EstadoDownload.erroInstalar => 'Tentar instalar de novo',
-                      _EstadoDownload.erro => 'Tentar de novo',
-                      _EstadoDownload.parado => 'Baixar atualização',
+                      _EstadoDownload.baixando => textos.baixando,
+                      _EstadoDownload.pronto => textos.instalarAgora,
+                      _EstadoDownload.semPermissao => textos.permitirEInstalar,
+                      _EstadoDownload.erroInstalar =>
+                        textos.tentarInstalarDeNovo,
+                      _EstadoDownload.erro => textos.tentarDeNovo,
+                      _EstadoDownload.parado => textos.baixarAtualizacao,
                     },
                     icone: switch (_estado) {
                       _EstadoDownload.pronto ||
@@ -807,23 +811,29 @@ class _TelaAtualizacaoState extends State<TelaAtualizacao>
   /// santo e frase, uma página de cada vez sobre a caverna.
   Widget _esperaConteudo(DecoracaoTempo d, bool deitado) {
     final paginas = <(String, String)>[
-      (d.tituloCurto, d.frase),
-      if (d.temSanto) (d.liturgia.santo, fraseDoSanto(d.liturgia)),
-      (d.liturgia.titulo, d.liturgia.proposito),
+      (textoTempoIdioma(d.tituloCurto), textoTempoIdioma(d.frase)),
+      if (d.temSanto)
+        (d.liturgia.santo, textoTempoIdioma(fraseDoSanto(d.liturgia))),
+      (
+        tituloLiturgiaIdioma(d.liturgia.titulo),
+        reflexaoPropositoIdioma(d.liturgia.proposito),
+      ),
     ];
     final (titulo, frase) = paginas[_espera % paginas.length];
     final progresso = progressoDownload(_recebido, _total);
     final cabecalho = switch (_estado) {
       _EstadoDownload.baixando =>
         progresso == null
-            ? 'Baixando… ${formatarTamanho(_recebido)}'
-            : 'Baixando… ${(progresso * 100).round()}% · '
-                  '${formatarTamanho(_recebido)} de '
-                  '${formatarTamanho(_total)}',
-      _EstadoDownload.pronto => 'Pronto para instalar',
-      _EstadoDownload.semPermissao => 'Permita instalar pelo Dabar',
-      _EstadoDownload.erroInstalar => 'Não deu para abrir o instalador',
-      _EstadoDownload.erro => 'Não deu para baixar',
+            ? textos.baixandoTamanho(formatarTamanho(_recebido))
+            : textos.baixandoProgresso(
+                (progresso * 100).round(),
+                formatarTamanho(_recebido),
+                formatarTamanho(_total),
+              ),
+      _EstadoDownload.pronto => textos.prontoParaInstalar,
+      _EstadoDownload.semPermissao => textos.permitaInstalarPeloDabar,
+      _EstadoDownload.erroInstalar => textos.naoDeuAbrirInstalador,
+      _EstadoDownload.erro => textos.naoDeuBaixar,
       _EstadoDownload.parado => '',
     };
     return Container(
@@ -937,8 +947,8 @@ class _TourAtualizacaoState extends State<TourAtualizacao> {
   List<NovidadeAtualizacao> get _stories => widget.novidades.isEmpty
       ? [
           NovidadeAtualizacao(
-            titulo: 'Dabar atualizado',
-            descricao: 'Versão ${widget.versao} instalada.',
+            titulo: textos.dabarAtualizado,
+            descricao: textos.versaoInstalada(widget.versao),
           ),
         ]
       : widget.novidades;
@@ -984,7 +994,7 @@ class _TourAtualizacaoState extends State<TourAtualizacao> {
                   ),
                   SizedBox(height: deitado ? 6 : 12),
                   Text(
-                    'O que mudou',
+                    textos.oQueMudou,
                     textAlign: TextAlign.center,
                     style: estiloTitulo(
                       deitado ? 26 : 34,
@@ -1003,7 +1013,7 @@ class _TourAtualizacaoState extends State<TourAtualizacao> {
                   ),
                   SizedBox(height: deitado ? 10 : 18),
                   BotaoPrincipal(
-                    texto: ultima ? 'Começar' : 'Próximo',
+                    texto: ultima ? textos.comecar : textos.proximo,
                     icone: ultima ? Icons.play_arrow : Icons.arrow_forward,
                     cor: d.paleta.acento,
                     onPressed: ultima ? _fechar : () => _irPara(_pagina + 1),
@@ -1048,7 +1058,7 @@ class _CabecalhoAtualizacao extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 10),
-        Selo(texto: 'Versão $versao', cor: cor),
+        Selo(texto: textos.versaoN(versao), cor: cor),
         if (aoPular != null) ...[
           const SizedBox(width: 10),
           Vidro(
@@ -1060,8 +1070,8 @@ class _CabecalhoAtualizacao extends StatelessWidget {
             bordaCor: cor,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
             onTap: aoPular,
-            child: const Text(
-              'Pular',
+            child: Text(
+              textos.pular,
               style: TextStyle(
                 color: ShemaColors.marfim,
                 fontSize: 15,

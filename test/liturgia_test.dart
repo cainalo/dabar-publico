@@ -131,7 +131,7 @@ void main() {
       expect(find.textContaining('Lc 1,39-45'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
-    testWidgets('setas e Hoje acima da barra inferior, nas extremidades', (
+    testWidgets('abinhas abrem barra café com setas e Hoje', (
       tester,
     ) async {
       tester.view.physicalSize = const Size(390, 844);
@@ -143,6 +143,14 @@ void main() {
       await tester.pumpWidget(MaterialApp(home: LiturgiaScreen(store: store)));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byKey(const ValueKey('abinha-esquerda')), findsOneWidget);
+      expect(find.byKey(const ValueKey('abinha-direita')), findsOneWidget);
+      await tester.drag(
+        find.byKey(const ValueKey('abinha-esquerda')),
+        const Offset(90, 0),
+      );
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.byKey(const ValueKey('barra-auxiliar-cafe')), findsOneWidget);
       final esquerda = tester.getRect(find.byIcon(Icons.chevron_left).last);
       final direita = tester.getRect(find.byIcon(Icons.chevron_right).last);
       final hoje = tester.getRect(find.text('Hoje'));

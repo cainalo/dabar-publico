@@ -1,0 +1,213 @@
+// Página inteira clara (Cainã, 2026-12-28, aprovado e
+// integrado): Êxodo 1 com UMA pintura comprida — cena,
+// título pintado intacto e textura contínua na mesma
+// imagem até o fim da rolagem. Sem bloco repetido, sem
+// alfa sobre o título, sem recorte de textura.
+// Overscroll ancorado. Gera os prints reais.
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:dabar/biblia.dart';
+import 'package:dabar/screens.dart';
+import 'package:dabar/sound.dart';
+import 'package:dabar/store.dart';
+import 'package:dabar/theme.dart';
+
+const _pagina = 'assets/capitulos/exo-01.webp';
+
+Finder _imagem(String asset) => find.byWidgetPredicate(
+  (w) =>
+      w is Image &&
+      w.image is AssetImage &&
+      (w.image as AssetImage).assetName == asset,
+);
+
+Future<void> _fontes() async {
+  const dir =
+      '/home/hatch/workspace/flutter-sdk/bin/cache/artifacts/material_fonts';
+  final familias = <String, List<String>>{
+    'Roboto': [
+      '$dir/Roboto-Regular.ttf',
+      '$dir/Roboto-Medium.ttf',
+      '$dir/Roboto-Bold.ttf',
+      '$dir/Roboto-Black.ttf',
+    ],
+    'MaterialIcons': ['$dir/MaterialIcons-Regular.otf'],
+    'ShemaSerif': [
+      'assets/fontes/NotoSerif-Bold.ttf',
+      'assets/fontes/NotoSerif-BoldItalic.ttf',
+    ],
+  };
+  for (final e in familias.entries) {
+    final loader = FontLoader(e.key);
+    var alguma = false;
+    for (final caminho in e.value) {
+      final f = File(caminho);
+      if (!f.existsSync()) continue;
+      loader.addFont(Future.value(ByteData.sublistView(await f.readAsBytes())));
+      alguma = true;
+    }
+    if (alguma) await loader.load();
+  }
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUpAll(() async {
+    await _fontes();
+    final mensageiro =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    mensageiro.setMockMethodCallHandler(
+      const MethodChannel('plugins.flutter.io/path_provider'),
+      (chamada) async => Directory.systemTemp.path,
+    );
+    for (final canal in [
+      'xyz.luan/audioplayers.global',
+      'xyz.luan/audioplayers',
+    ]) {
+      mensageiro.setMockMethodCallHandler(
+        MethodChannel(canal),
+        (chamada) async => null,
+      );
+    }
+    mensageiro.setMockStreamHandler(
+      const EventChannel('xyz.luan/audioplayers.global/events'),
+      MockStreamHandler.inline(onListen: (args, sink) {}),
+    );
+  });
+
+  testWidgets('pagina inteira: exodo 1 claro', (tester) async {
+    final dir = Directory(
+      '/home/hatch/workspace/dabar-publico-amostra-pagina-inteira/prints',
+    )..createSync(recursive: true);
+    addTearDown(tester.view.reset);
+    final chave = GlobalKey();
+    // ignore: invalid_use_of_visible_for_testing_member
+    SharedPreferences.setMockInitialValues({});
+    final store = ShemaStore();
+    await tester.runAsync(() => store.carregar());
+    ShemaSom.instancia.ligado = false;
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    const inset = FakeViewPadding(top: 28, bottom: 48);
+    tester.view.padding = inset;
+    tester.view.viewPadding = inset;
+
+    Future<void> foto(String nome) async {
+      for (var i = 0; i < 6; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 350)),
+        );
+        await tester.pump(const Duration(milliseconds: 90));
+      }
+      for (var i = 0; i < 14; i++) {
+        await tester.pump(const Duration(milliseconds: 90));
+      }
+      await tester.pump();
+      var fronteira =
+          chave.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+      for (var i = 0; i < 30 && fronteira.debugNeedsPaint; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+        fronteira =
+            chave.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+      }
+      final futuro = fronteira.toImage(pixelRatio: 2);
+      await tester.runAsync(() async {
+        final imagem = await futuro;
+        final bytes = await imagem.toByteData(format: ui.ImageByteFormat.png);
+        File('${dir.path}/$nome').writeAsBytesSync(bytes!.buffer.asUint8List());
+      });
+    }
+
+    Future<void> montar(Widget home) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          key: UniqueKey(),
+          debugShowCheckedModeBanner: false,
+          scrollBehavior: const RolagemFundoJunto(),
+          theme: shemaTheme(),
+          builder: (context, child) => RepaintBoundary(
+            key: chave,
+            child: FundoImpastoApp(child: child ?? const SizedBox.shrink()),
+          ),
+          home: home,
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+
+    ScrollPosition posicao() =>
+        tester.state<ScrollableState>(find.byType(Scrollable).first).position;
+
+    // ---- Êxodo 1 claro ----
+    final biblia = (await tester.runAsync(() => Biblia.carregar()))!;
+    final livro = biblia.porCodigo('EXO')!;
+    await montar(
+      LeituraBibliaScreen(
+        titulo: '${livro.nome} 1',
+        versiculos: livro.versiculosDoCapitulo(1),
+        livro: livro,
+        capitulo: 1,
+        store: store,
+      ),
+    );
+    await foto('01-exodo-pagina-inteira-topo.png');
+    // Uma pintura comprida só, nenhuma outra imagem de
+    // fundo: sem bloco repetido, sem textura separada e
+    // sem pintura espelhada. Nada por cima do título
+    // pintado (sem ShaderMask/alfa sobre a arte).
+    expect(_imagem(_pagina), findsOneWidget);
+    expect(
+      _imagem('assets/fundo/impasto-bloco-tela-amostra.webp'),
+      findsNothing,
+    );
+    expect(
+      _imagem('assets/fundo/impasto-longo-amostra-angelus.webp'),
+      findsNothing,
+    );
+    expect(
+      find.ancestor(of: _imagem(_pagina), matching: find.byType(ShaderMask)),
+      findsNothing,
+    );
+    final paginaRect = tester.getRect(_imagem(_pagina).first);
+    expect(paginaRect.width, 390);
+    // Cobre o topo da tela (sangra sob o inset, sem
+    // faixa de outra textura acima da pintura).
+    expect(paginaRect.top, lessThanOrEqualTo(0));
+    expect(paginaRect.left, 0);
+
+    var pos = posicao();
+    // ignore: avoid_print
+    print('ALTURA_CONTEUDO=${pos.maxScrollExtent + 844}');
+    // A pintura cobre a altura inteira do conteúdo:
+    // rolagem máxima + altura da área rolável.
+    expect(
+      paginaRect.height,
+      closeTo(pos.maxScrollExtent + pos.viewportDimension, 1),
+    );
+    expect(paginaRect.height, greaterThan(844));
+    pos.jumpTo(pos.maxScrollExtent / 2);
+    await foto('02-exodo-pagina-inteira-meio.png');
+    pos.jumpTo(pos.maxScrollExtent);
+    await foto('03-exodo-pagina-inteira-fim.png');
+
+    // Overscroll ancorado no topo: puxar não desgruda.
+    pos.jumpTo(0);
+    await tester.pump();
+    final gestoTopo = await tester.startGesture(const Offset(195, 470));
+    for (var i = 0; i < 15; i++) {
+      await gestoTopo.moveBy(const Offset(0, 24));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(pos.pixels, 0, reason: 'topo grudado, não desce');
+    await foto('04-exodo-pagina-inteira-overscroll-topo.png');
+    await gestoTopo.up();
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+}

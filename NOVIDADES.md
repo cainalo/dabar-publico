@@ -1,7 +1,13 @@
 # Novidades
 
-Dabar-Version: 1.10.1+28
+Dabar-Version: 1.11.0+29
 Dabar-Novidades:
+- Feed é a casa | O app abre no feed, como rede social: duplo toque curte, o post em foco levanta e o fitilho de livro abre curtir, comentar, compartilhar e aprofundar.
+- Liturgia em cards | As leituras do dia em cards claros no estilo dos posts.
+- Abinhas e barra café | Puxe a abinha da borda e abre a barra auxiliar cor de café com as funções da página.
+- Bíblia clara | Todos os capítulos claros, página inteira sem recorte, título pintado intacto.
+- Espanhol completo | Todas as páginas em espanhol, idênticas às em português.
+- Publicações de hoje | Liturgia, Santos Inocentes, Palavra e Angelus de 28/12 no feed.
 - Atualização corrigida | O download da atualização não trava mais em 0 KB: o limite de tamanho agora aceita o app inteiro offline.
 - Bíblia inteira em impasto | Os 73 livros e os 1.328 capítulos ganharam pintura própria de tinta grossa: cena e fundo são uma pintura só, o livro inteiro na mesma cor do card e o título desenhado na arte, nome do livro em cima e capítulo embaixo. Tudo dentro do app, sem precisar de internet.
 - Botão AT/NT embaixo | Trocar entre Antigo e Novo Testamento agora é pelo botão embaixo, simétrico ao menu, mostrando AT ou NT conforme a página.

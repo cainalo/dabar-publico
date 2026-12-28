@@ -28,7 +28,7 @@ class CriarSalaScreen extends StatefulWidget {
 }
 
 class _CriarSalaScreenState extends State<CriarSalaScreen> {
-  final _nomeSala = TextEditingController(text: 'Encontro da turma');
+  final _nomeSala = TextEditingController(text: textos.encontroTurma);
   bool _criando = false;
   String? _erro;
 
@@ -40,7 +40,7 @@ class _CriarSalaScreenState extends State<CriarSalaScreen> {
     try {
       final meuId = await _meuIdSala(widget.store);
       final nome = widget.store.perfil.nome.isEmpty
-          ? 'Anfitrião'
+          ? textos.anfitriao
           : widget.store.perfil.nome;
       final estilo = widget.store.perfil.estilo.codificar();
       final sessao = solo
@@ -51,7 +51,7 @@ class _CriarSalaScreenState extends State<CriarSalaScreen> {
             )
           : await SalaSessao.criar(
               nomeSala: _nomeSala.text.trim().isEmpty
-                  ? 'Encontro da turma'
+                  ? textos.encontroTurma
                   : _nomeSala.text.trim(),
               meuId: meuId,
               meuNome: nome,
@@ -67,7 +67,7 @@ class _CriarSalaScreenState extends State<CriarSalaScreen> {
     } catch (e) {
       setState(() {
         _criando = false;
-        _erro = 'Não consegui abrir a sala na rede. Confira o Wi-Fi e tente de novo.';
+        _erro = textos.naoConseguiAbrirSala;
       });
     }
   }
@@ -82,12 +82,12 @@ class _CriarSalaScreenState extends State<CriarSalaScreen> {
           padding: EdgeInsets.fromLTRB(20, 8, 20, baixa ? 12 : 24),
           child: Column(
             children: [
-              const Cabecalho(titulo: 'Criar sala'),
-              const Spacer(),
+              Cabecalho(titulo: textos.criarSala),
+              Spacer(),
               SimboloShema(tamanho: baixa ? 64 : 150),
               SizedBox(height: baixa ? 8 : 16),
               Text(
-                'Como você quer se encontrar?',
+                textos.comoQuerEncontrar,
                 style: estiloTitulo(baixa ? 21 : 24),
                 textAlign: TextAlign.center,
               ),
@@ -98,7 +98,7 @@ class _CriarSalaScreenState extends State<CriarSalaScreen> {
                   controller: _nomeSala,
                   maxLength: 40,
                   textAlign: TextAlign.center,
-                  decoration: _decoracaoCampo('Nome do encontro'),
+                  decoration: _decoracaoCampo(textos.nomeEncontro),
                   style: const TextStyle(
                     fontWeight: FontWeight.w800,
                     fontSize: 17,
@@ -122,15 +122,15 @@ class _CriarSalaScreenState extends State<CriarSalaScreen> {
                   children: [
                     Expanded(
                       child: BotaoPrincipal(
-                        texto: _criando ? 'Abrindo…' : 'Com a turma pelo QR',
+                        texto: _criando ? textos.abrindo : textos.comTurmaQr,
                         icone: Icons.qr_code_2,
                         onPressed: _criando ? null : () => _criar(solo: false),
                       ),
                     ),
-                    const SizedBox(width: 10),
+                    SizedBox(width: 10),
                     Expanded(
                       child: BotaoPrincipal(
-                        texto: 'Sozinho, com bots',
+                        texto: textos.sozinhoBots,
                         icone: Icons.smart_toy,
                         cor: ShemaColors.azul,
                         onPressed: _criando ? null : () => _criar(solo: true),
@@ -140,13 +140,13 @@ class _CriarSalaScreenState extends State<CriarSalaScreen> {
                 )
               else ...[
                 BotaoPrincipal(
-                  texto: _criando ? 'Abrindo…' : 'Com a turma pelo QR',
+                  texto: _criando ? textos.abrindo : textos.comTurmaQr,
                   icone: Icons.qr_code_2,
                   onPressed: _criando ? null : () => _criar(solo: false),
                 ),
-                const SizedBox(height: 12),
+                SizedBox(height: 12),
                 BotaoPrincipal(
-                  texto: 'Sozinho, com bots',
+                  texto: textos.sozinhoBots,
                   icone: Icons.smart_toy,
                   cor: ShemaColors.azul,
                   onPressed: _criando ? null : () => _criar(solo: true),
@@ -188,7 +188,7 @@ class _EntrarSalaScreenState extends State<EntrarSalaScreen> {
         codigo: codigo.toUpperCase(),
         meuId: meuId,
         meuNome: widget.store.perfil.nome.isEmpty
-            ? 'Irmão'
+            ? textos.irmao
             : widget.store.perfil.nome,
         meuEstilo: widget.store.perfil.estilo.codificar(),
       );
@@ -201,7 +201,7 @@ class _EntrarSalaScreenState extends State<EntrarSalaScreen> {
     } catch (_) {
       setState(() {
         _entrando = false;
-        _erro = 'Não consegui entrar. Confira se estão no mesmo Wi-Fi e leia o QR de novo.';
+        _erro = textos.naoConseguiEntrar;
       });
     }
   }
@@ -212,10 +212,10 @@ class _EntrarSalaScreenState extends State<EntrarSalaScreen> {
       body: FundoShema(
         corCeu: ShemaColors.pastelAzul,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+          padding: EdgeInsets.fromLTRB(20, 8, 20, 24),
           child: Column(
             children: [
-              const Cabecalho(titulo: 'Entrar com QR'),
+              Cabecalho(titulo: textos.entrarComQr),
               if (_lendo) ...[
                 Expanded(
                   child: Container(
@@ -253,17 +253,17 @@ class _EntrarSalaScreenState extends State<EntrarSalaScreen> {
                     ),
                   ),
                 ),
-                const SizedBox(height: 14),
-                const Text(
-                  'Aponte para o QR de entrada do anfitrião.',
+                SizedBox(height: 14),
+                Text(
+                  textos.aponteQrAnfitriao,
                   textAlign: TextAlign.center,
                   style: TextStyle(fontWeight: FontWeight.w700),
                 ),
-                const SizedBox(height: 12),
+                SizedBox(height: 12),
                 FilledButton(
                   onPressed: () => setState(() => _lendo = false),
                   style: _estiloBotaoVidro(),
-                  child: const Text('Digitar código manualmente'),
+                  child: Text(textos.digitarCodigoManual),
                 ),
               ] else ...[
                 const Spacer(),
@@ -278,7 +278,7 @@ class _EntrarSalaScreenState extends State<EntrarSalaScreen> {
                   child: TextField(
                     controller: _enderecoManual,
                     decoration: _decoracaoCampo(
-                      'Endereço da sala (ex.: 192.168.0.10:8741)',
+                      textos.enderecoSala,
                     ),
                   ),
                 ),
@@ -290,7 +290,7 @@ class _EntrarSalaScreenState extends State<EntrarSalaScreen> {
                     textCapitalization: TextCapitalization.characters,
                     maxLength: 6,
                     textAlign: TextAlign.center,
-                    decoration: _decoracaoCampo('Código da sala'),
+                    decoration: _decoracaoCampo(textos.codigoSala),
                     style: const TextStyle(
                       fontSize: 22,
                       fontWeight: FontWeight.w900,
@@ -309,9 +309,9 @@ class _EntrarSalaScreenState extends State<EntrarSalaScreen> {
                     ),
                   ),
                 ],
-                const Spacer(),
+                Spacer(),
                 BotaoPrincipal(
-                  texto: _entrando ? 'Entrando…' : 'Entrar na sala',
+                  texto: _entrando ? textos.entrando : textos.entrarNaSala,
                   icone: Icons.login,
                   cor: ShemaColors.azul,
                   onPressed: _entrando
@@ -321,11 +321,11 @@ class _EntrarSalaScreenState extends State<EntrarSalaScreen> {
                           _codigoManual.text.trim(),
                         ),
                 ),
-                const SizedBox(height: 12),
+                SizedBox(height: 12),
                 FilledButton(
                   onPressed: () => setState(() => _lendo = true),
                   style: _estiloBotaoVidro(),
-                  child: const Text('Ler QR com a câmera'),
+                  child: Text(textos.lerQrCamera),
                 ),
               ],
             ],
@@ -366,11 +366,11 @@ class SalaScreen extends StatelessWidget {
                       final sair = await _confirmar(
                         context,
                         sessao.souAnfitriao
-                            ? 'Encerrar a sala para todos?'
-                            : 'Sair da sala?',
+                            ? textos.encerrarSalaTodos
+                            : textos.sairDaSala,
                         sessao.souAnfitriao
-                            ? 'A sala fecha e o encontro termina.'
-                            : 'Você pode voltar pelo QR, sem perder seu lugar.',
+                            ? textos.salaFechaEncontroTermina
+                            : textos.podeVoltarQr,
                       );
                       if (!sair || !context.mounted) return;
                       sessao.dispose();
@@ -387,8 +387,8 @@ class SalaScreen extends StatelessWidget {
                   ),
                   if (sessao.souAnfitriao && !sessao.solo)
                     IconButton(
-                      icon: const Icon(Icons.qr_code_2, size: 30),
-                      tooltip: 'QR da sala',
+                      icon: Icon(Icons.qr_code_2, size: 30),
+                      tooltip: textos.qrDaSala,
                       onPressed: () => Navigator.of(context).push(
                         MaterialPageRoute<void>(
                           builder: (_) => QrSalaScreen(sessao: sessao),
@@ -402,21 +402,21 @@ class SalaScreen extends StatelessWidget {
                   cor: ShemaColors.pastelTijolo,
                   child: Row(
                     children: [
-                      const Icon(Icons.wifi_off),
-                      const SizedBox(width: 10),
-                      const Expanded(
+                      Icon(Icons.wifi_off),
+                      SizedBox(width: 10),
+                      Expanded(
                         child: Text(
-                          'Conexão caiu. Seu lugar e votos estão guardados.',
+                          textos.conexaoCaiu,
                         ),
                       ),
                       TextButton(
                         onPressed: () => sessao.reconectar(
                           store.perfil.nome.isEmpty
-                              ? 'Irmão'
+                              ? textos.irmao
                               : store.perfil.nome,
                           store.perfil.estilo.codificar(),
                         ),
-                        child: const Text('Reconectar'),
+                        child: Text(textos.reconectar),
                       ),
                     ],
                   ),
@@ -492,10 +492,10 @@ class SalaScreen extends StatelessWidget {
                 jogador.bot
                     ? 'BOT'
                     : jogador.id == sessao.engine.anfitriaoId
-                    ? 'anfitrião'
+                    ? textos.anfitriaoMinusculo
                     : jogador.conectado
                     ? '${jogador.pontosEncontro} pts'
-                    : 'reconectar…',
+                    : textos.reconectarMinusculo,
                 style: const TextStyle(
                   fontSize: 11.5,
                   fontWeight: FontWeight.w700,
@@ -511,16 +511,16 @@ class SalaScreen extends StatelessWidget {
     final engine = sessao.engine;
     return Column(
       children: [
-        const SimboloShema(tamanho: 110),
-        const SizedBox(height: 8),
-        Text('Quem já chegou', style: estiloTitulo(22)),
+        SimboloShema(tamanho: 110),
+        SizedBox(height: 8),
+        Text(textos.quemJaChegou, style: estiloTitulo(22)),
         const SizedBox(height: 14),
         Expanded(child: Center(child: _jogadores())),
         if (sessao.souAnfitriao && !sessao.solo)
           Padding(
-            padding: const EdgeInsets.only(bottom: 12),
+            padding: EdgeInsets.only(bottom: 12),
             child: BotaoPrincipal(
-              texto: 'Mostrar QR para a turma entrar',
+              texto: textos.mostrarQrTurma,
               icone: Icons.qr_code_2,
               cor: ShemaColors.azul,
               onPressed: () => Navigator.of(context).push(
@@ -546,17 +546,17 @@ class SalaScreen extends StatelessWidget {
                     'estilo': store.perfil.estilo.codificar(),
                   });
                 },
-                icon: const Icon(Icons.face),
-                label: const Text('Personagem'),
+                icon: Icon(Icons.face),
+                label: Text(textos.personagem),
                 style: _estiloBotaoVidro(),
               ),
             ),
-            const SizedBox(width: 12),
+            SizedBox(width: 12),
             Expanded(
               child: BotaoPrincipal(
                 texto: sessao.eu?.pronto == true
-                    ? 'Estou pronto ✓'
-                    : 'Estou pronto',
+                    ? textos.estouProntoCheck
+                    : textos.estouPronto,
                 cor: ShemaColors.oliva,
                 onPressed: () => sessao.agir({'tipo': 'pronto', 'valor': true}),
               ),
@@ -564,9 +564,9 @@ class SalaScreen extends StatelessWidget {
           ],
         ),
         if (sessao.souAnfitriao) ...[
-          const SizedBox(height: 12),
+          SizedBox(height: 12),
           BotaoPrincipal(
-            texto: 'Votar no roteiro do encontro',
+            texto: textos.votarRoteiro,
             icone: Icons.how_to_vote,
             onPressed: () => sessao.agir({'tipo': 'abrir_roteiro'}),
           ),
@@ -574,9 +574,9 @@ class SalaScreen extends StatelessWidget {
           _botaoRecolhimento(),
         ],
         if (engine.jogadores.length < 2 && !sessao.solo)
-          const Padding(
+          Padding(
             padding: EdgeInsets.only(top: 10),
-            child: Text('Esperando a turma entrar pelo QR…'),
+            child: Text(textos.esperandoTurmaQr),
           ),
       ],
     );
@@ -591,11 +591,11 @@ class SalaScreen extends StatelessWidget {
           'valor': !sessao.engine.recolhimento,
         });
       },
-      icon: const Icon(Icons.self_improvement),
+      icon: Icon(Icons.self_improvement),
       label: Text(
         sessao.engine.recolhimento
-            ? 'Sair do recolhimento'
-            : 'Modo recolhimento',
+            ? textos.sairRecolhimento
+            : textos.modoRecolhimento,
       ),
       style: _estiloBotaoVidro(),
     );
@@ -604,22 +604,22 @@ class SalaScreen extends StatelessWidget {
   Widget _recolhimento(BuildContext context) {
     return Column(
       children: [
-        const Spacer(),
-        const SimboloShema(tamanho: 140),
-        const SizedBox(height: 18),
+        Spacer(),
+        SimboloShema(tamanho: 140),
+        SizedBox(height: 18),
         Text(
-          'Recolhimento',
+          textos.recolhimento,
           style: estiloTitulo(34, cor: ShemaColors.douradoClaro),
         ),
-        const SizedBox(height: 10),
-        const Text(
-          'Recolhimento',
+        SizedBox(height: 10),
+        Text(
+          textos.recolhimento,
           textAlign: TextAlign.center,
           style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
         ),
-        const Spacer(),
+        Spacer(),
         BotaoPrincipal(
-          texto: 'Ver a liturgia',
+          texto: textos.verLiturgia,
           icone: Icons.menu_book,
           cor: ShemaColors.oliva,
           onPressed: () =>
@@ -647,18 +647,18 @@ class SalaScreen extends StatelessWidget {
       children: [
         const Spacer(),
         Icon(area.icone, size: 84, color: area.cor),
-        const SizedBox(height: 14),
+        SizedBox(height: 14),
         Text(area.nome, style: estiloTitulo(34, cor: area.cor)),
-        const Spacer(),
+        Spacer(),
         BotaoPrincipal(
-          texto: 'Entrar em ${area.nome}',
+          texto: textos.entrarEm(area.nome),
           cor: area.cor,
           onPressed: () => abrirArea(context, store, area, sessao: sessao),
         ),
         if (sessao.souAnfitriao) ...[
-          const SizedBox(height: 12),
+          SizedBox(height: 12),
           BotaoPrincipal(
-            texto: 'Voltar ao ambiente',
+            texto: textos.voltarAmbiente,
             icone: Icons.home,
             cor: ShemaColors.oliva,
             onPressed: () => sessao.agir({'tipo': 'voltar_ambiente'}),
@@ -674,7 +674,7 @@ class SalaScreen extends StatelessWidget {
       ..sort((a, b) => b.pontosEncontro.compareTo(a.pontosEncontro));
     return Column(
       children: [
-        Text('Placar do encontro', style: estiloTitulo(24)),
+        Text(textos.placarEncontro, style: estiloTitulo(24)),
         const SizedBox(height: 12),
         for (final jogador in placar.take(5))
           Padding(
@@ -702,10 +702,10 @@ class SalaScreen extends StatelessWidget {
               ),
             ),
           ),
-        const Spacer(),
+        Spacer(),
         if (engine.fila.isNotEmpty) ...[
           Text(
-            'Próximo da fila: ${nomesArea[engine.fila.first]}',
+            textos.proximoFila(nomeAreaIdioma(engine.fila.first)),
             style: estiloTitulo(19),
             textAlign: TextAlign.center,
           ),
@@ -714,7 +714,7 @@ class SalaScreen extends StatelessWidget {
         if (sessao.souAnfitriao) ...[
           if (engine.fila.isNotEmpty)
             BotaoPrincipal(
-              texto: 'Começar ${nomesArea[engine.fila.first]}',
+              texto: textos.comecarArea(nomeAreaIdioma(engine.fila.first)),
               icone: Icons.play_arrow,
               onPressed: () => _iniciarAtividade(context, engine.fila.first),
             ),
@@ -725,7 +725,7 @@ class SalaScreen extends StatelessWidget {
                 child: FilledButton(
                   onPressed: () => sessao.agir({'tipo': 'abrir_roteiro'}),
                   style: _estiloBotaoVidro(),
-                  child: const Text('Votar de novo'),
+                  child: Text(textos.votarDeNovo),
                 ),
               ),
               const SizedBox(width: 12),
@@ -733,16 +733,16 @@ class SalaScreen extends StatelessWidget {
                 child: FilledButton(
                   onPressed: () => sessao.agir({'tipo': 'encerrar'}),
                   style: _estiloBotaoVidro(),
-                  child: const Text('Encerrar encontro'),
+                  child: Text(textos.encerrarEncontro),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          SizedBox(height: 12),
           _botaoRecolhimento(),
         ] else
-          const Text(
-            'Esperando o anfitrião começar o próximo…',
+          Text(
+            textos.esperandoAnfitriao,
             style: TextStyle(fontWeight: FontWeight.w700),
           ),
       ],
@@ -770,8 +770,8 @@ class SalaScreen extends StatelessWidget {
     for (var i = 0; i < 5; i++) {
       entradas.add((
         titulo: areaId == 'festival'
-            ? 'Versão da turma ${i + 1}'
-            : 'Foto ${i + 1}',
+            ? textos.versaoTurmaN(i + 1)
+            : textos.fotoN(i + 1),
         base64: areaId == 'festival'
             ? base64Encode(_wavTom(220 + i * 55, 3))
             : base64Encode(_pngSimples(i)),
@@ -841,9 +841,9 @@ class _PodioEncontroState extends State<_PodioEncontro> {
       children: [
         Column(
           children: [
-            const SimboloShema(tamanho: 120),
+            SimboloShema(tamanho: 120),
             Text(
-              'Pódio do encontro',
+              textos.podioEncontro,
               style: estiloTitulo(28, cor: ShemaColors.douradoClaro),
             ),
             const SizedBox(height: 16),
@@ -864,7 +864,7 @@ class _PodioEncontroState extends State<_PodioEncontro> {
                   ),
                   child: Row(
                     children: [
-                      Text('${i + 1}º', style: estiloTitulo(20)),
+                      Text(textos.posicaoN(i + 1), style: estiloTitulo(20)),
                       const SizedBox(width: 12),
                       AvatarJogador(
                         estilo: EstiloAvatar.decodificar(
@@ -888,11 +888,11 @@ class _PodioEncontroState extends State<_PodioEncontro> {
                   ),
                 ),
               ),
-            const Spacer(),
-            const Text('', style: TextStyle(fontWeight: FontWeight.w700)),
-            const SizedBox(height: 12),
+            Spacer(),
+            Text('', style: TextStyle(fontWeight: FontWeight.w700)),
+            SizedBox(height: 12),
             BotaoPrincipal(
-              texto: 'Voltar para a home',
+              texto: textos.voltarHome,
               icone: Icons.home,
               cor: ShemaColors.oliva,
               onPressed: () {
@@ -937,12 +937,12 @@ class _RoteiroVotacaoState extends State<_RoteiroVotacao> {
     return Column(
       children: [
         Text(
-          'O que a turma quer fazer?',
+          textos.queTurmaQuerFazer,
           style: estiloTitulo(24),
           textAlign: TextAlign.center,
         ),
-        const SizedBox(height: 6),
-        Text('Escolha até 3 · $votaram de $total', textAlign: TextAlign.center),
+        SizedBox(height: 6),
+        Text(textos.escolhaAte3(votaram, total), textAlign: TextAlign.center),
         const SizedBox(height: 14),
         Expanded(
           child: Column(
@@ -991,7 +991,7 @@ class _RoteiroVotacaoState extends State<_RoteiroVotacao> {
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
                                 Text(
-                                  nomesArea[areaId]!,
+                                  nomeAreaIdioma(areaId),
                                   style: estiloTitulo(18),
                                 ),
                               ],
@@ -1013,7 +1013,7 @@ class _RoteiroVotacaoState extends State<_RoteiroVotacao> {
         ),
         if (widget.sessao.souAnfitriao)
           BotaoPrincipal(
-            texto: 'Fechar votação e montar a fila',
+            texto: textos.fecharVotacaoFila,
             icone: Icons.playlist_play,
             cor: ShemaColors.oliva,
             onPressed: () => widget.sessao.agir({'tipo': 'fechar_roteiro'}),
@@ -1035,21 +1035,21 @@ class QrSalaScreen extends StatelessWidget {
       body: FundoShema(
         corCeu: ShemaColors.pastelDourado,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+          padding: EdgeInsets.fromLTRB(20, 8, 20, 24),
           child: Column(
             children: [
-              const Cabecalho(titulo: 'QR da sala'),
+              Cabecalho(titulo: textos.qrDaSala),
               Expanded(
                 child: PageView(
                   children: [
                     _PaginaQr(
-                      tituloQr: '1. Instalar o Dabar',
-                      texto: 'Instalar o Dabar',
+                      tituloQr: '1. ${textos.instalarDabar}',
+                      texto: textos.instalarDabar,
                       dados: sessao.qrInstalar,
                     ),
                     _PaginaQr(
-                      tituloQr: '2. Entrar na sala',
-                      texto: 'Código da sala: ${sessao.engine.codigo}',
+                      tituloQr: '2. ${textos.entrarNaSalaQr}',
+                      texto: textos.codigoSalaValor(sessao.engine.codigo),
                       dados: sessao.qrEntrada,
                     ),
                   ],
@@ -1172,18 +1172,18 @@ class _CompeticaoScreenState extends State<CompeticaoScreen> {
             children: [
               Cabecalho(titulo: nomesArea[widget.tipo]!),
               if (_sessaoSolo == null) ...[
-                const Spacer(),
+                Spacer(),
                 Icon(area.icone, size: 88, color: area.cor),
-                const SizedBox(height: 16),
+                SizedBox(height: 16),
                 Text(
-                  'Como você quer jogar?',
+                  textos.comoQuerJogar,
                   style: estiloTitulo(26),
                   textAlign: TextAlign.center,
                 ),
-                const SizedBox(height: 8),
-                const Spacer(),
+                SizedBox(height: 8),
+                Spacer(),
                 BotaoPrincipal(
-                  texto: 'Jogar sozinho, com bots',
+                  texto: textos.jogarSozinhoBots,
                   icone: Icons.smart_toy,
                   cor: area.cor,
                   onPressed: () async {
@@ -1191,7 +1191,7 @@ class _CompeticaoScreenState extends State<CompeticaoScreen> {
                     final sessao = SalaSessao.soloSimulado(
                       meuId: meuId,
                       meuNome: widget.store.perfil.nome.isEmpty
-                          ? 'Você'
+                          ? textos.voce
                           : widget.store.perfil.nome,
                       meuEstilo: widget.store.perfil.estilo.codificar(),
                     );
@@ -1212,8 +1212,8 @@ class _CompeticaoScreenState extends State<CompeticaoScreen> {
                     for (var i = 0; i < 5; i++) {
                       entradas.add((
                         titulo: widget.tipo == 'festival'
-                            ? 'Versão da turma ${i + 1}'
-                            : 'Foto ${i + 1}',
+                            ? textos.versaoTurmaN(i + 1)
+                            : textos.fotoN(i + 1),
                         base64: widget.tipo == 'festival'
                             ? base64Encode(_wavTom(220 + i * 55, 3))
                             : base64Encode(_pngSimples(i)),
@@ -1230,8 +1230,8 @@ class _CompeticaoScreenState extends State<CompeticaoScreen> {
                       builder: (_) => CriarSalaScreen(store: widget.store),
                     ),
                   ),
-                  icon: const Icon(Icons.qr_code_2),
-                  label: const Text('Criar sala com a turma'),
+                  icon: Icon(Icons.qr_code_2),
+                  label: Text(textos.criarSalaTurma),
                   style: _estiloBotaoVidro(),
                 ),
               ] else
@@ -1266,9 +1266,9 @@ class CompeticaoSalaView extends StatelessWidget {
       builder: (context, _) {
         final engine = sessao.engine;
         if (engine.competicao.isEmpty) {
-          return const _Vazio(
+          return _Vazio(
             icone: Icons.emoji_events,
-            texto: 'Nenhuma competição agora',
+            texto: textos.nenhumaCompeticao,
           );
         }
         return switch (engine.faseCompeticao) {
@@ -1307,24 +1307,24 @@ class CompeticaoSalaView extends StatelessWidget {
     return Column(
       children: [
         _cabecalhoTema(),
-        const SizedBox(height: 10),
+        SizedBox(height: 10),
         Text(
-          '$enviaram de $total já enviaram',
+          textos.jaEnviaram(enviaram, total),
           style: const TextStyle(fontWeight: FontWeight.w800),
         ),
         const SizedBox(height: 14),
         Expanded(
           child: jaEnviei
-              ? const _Vazio(
+              ? _Vazio(
                   icone: Icons.check_circle,
-                  texto: 'Enviado e travado.\nEsperando a turma…',
+                  texto: textos.enviadoTravado,
                 )
               : engine.competicao == 'festival'
               ? ShemaCard(
                   cor: ShemaColors.superficie,
                   child: Center(
                     child: GravadorAudio(
-                      textoEnviar: 'Enviar meu canto',
+                      textoEnviar: textos.enviarMeuCanto,
                       maxSegundos: 90,
                       onEnviar: (caminho, segundos) async {
                         final salvo = await store.guardarArquivo(
@@ -1346,10 +1346,10 @@ class CompeticaoSalaView extends StatelessWidget {
                 )
               : _EnviarFotoDesafio(store: store, sessao: sessao),
         ),
-        const SizedBox(height: 14),
+        SizedBox(height: 14),
         if (sessao.souAnfitriao)
           BotaoPrincipal(
-            texto: 'Abrir a votação',
+            texto: textos.abrirVotacao,
             icone: Icons.how_to_vote,
             cor: ShemaColors.oliva,
             onPressed: engine.entradas.length < 2
@@ -1385,10 +1385,10 @@ class CompeticaoSalaView extends StatelessWidget {
             },
           ),
         ),
-        const SizedBox(height: 12),
+        SizedBox(height: 12),
         if (sessao.souAnfitriao)
           BotaoPrincipal(
-            texto: 'Fechar votação e revelar',
+            texto: textos.fecharVotacaoRevelar,
             icone: Icons.emoji_events,
             cor: ShemaColors.oliva,
             onPressed: () {
@@ -1399,8 +1399,8 @@ class CompeticaoSalaView extends StatelessWidget {
         else
           Text(
             meuVoto == null
-                ? 'Toque na sua escolha.'
-                : 'Voto registrado. Esperando o anfitrião revelar…',
+                ? textos.toqueEscolha
+                : textos.votoRegistrado,
             style: const TextStyle(fontWeight: FontWeight.w700),
           ),
       ],
@@ -1489,7 +1489,7 @@ class _ResultadoCompeticaoState extends State<_ResultadoCompeticao> {
         Column(
           children: [
             Text(
-              'Resultado',
+              textos.resultado,
               style: estiloTitulo(28, cor: ShemaColors.douradoClaro),
             ),
             const SizedBox(height: 6),
@@ -1516,7 +1516,7 @@ class _ResultadoCompeticaoState extends State<_ResultadoCompeticao> {
                           ),
                           child: Row(
                             children: [
-                              Text('${i + 1}º', style: estiloTitulo(20)),
+                              Text(textos.posicaoN(i + 1), style: estiloTitulo(20)),
                               const SizedBox(width: 12),
                               AvatarJogador(
                                 estilo: EstiloAvatar.decodificar(
@@ -1539,7 +1539,7 @@ class _ResultadoCompeticaoState extends State<_ResultadoCompeticao> {
                                       ),
                                     ),
                                     Text(
-                                      '${widget.votosPorEntrada[widget.ordenadas[i].id] ?? 0} voto(s)',
+                                      textos.votosN(widget.votosPorEntrada[widget.ordenadas[i].id] ?? 0),
                                     ),
                                   ],
                                 ),
@@ -1558,10 +1558,10 @@ class _ResultadoCompeticaoState extends State<_ResultadoCompeticao> {
                 ],
               ),
             ),
-            const SizedBox(height: 12),
+            SizedBox(height: 12),
             if (widget.sessao.souAnfitriao)
               BotaoPrincipal(
-                texto: 'Voltar ao ambiente',
+                texto: textos.voltarAmbiente,
                 icone: Icons.home,
                 cor: ShemaColors.oliva,
                 onPressed: () =>
@@ -1569,7 +1569,7 @@ class _ResultadoCompeticaoState extends State<_ResultadoCompeticao> {
               )
             else
               BotaoPrincipal(
-                texto: 'Entendi, voltar',
+                texto: textos.entendiVoltar,
                 cor: ShemaColors.oliva,
                 onPressed: () => widget.sessao.agir({'tipo': 'confirmar'}),
               ),
@@ -1631,7 +1631,7 @@ class _GradeEntradas extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    Selo(texto: 'Nº ${i + 1}'),
+                    Selo(texto: textos.numeroN(i + 1)),
                     const Spacer(),
                     if (entradas[i].id == minhaEntrada)
                       const Selo(texto: 'seu', cor: ShemaColors.pastelAzul),
@@ -1656,7 +1656,7 @@ class _GradeEntradas extends StatelessWidget {
                       : Center(
                           child: BotaoAudio(
                             base64: entradas[i].base64,
-                            rotulo: 'Ouvir Nº ${i + 1}',
+                            rotulo: textos.ouvirNumeroN(i + 1),
                             raio: 14,
                           ),
                         ),
@@ -1688,10 +1688,10 @@ class _EnviarFotoDesafioState extends State<_EnviarFotoDesafio> {
       return Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const Icon(Icons.camera_alt, size: 76, color: ShemaColors.terracota),
-          const SizedBox(height: 14),
+          Icon(Icons.camera_alt, size: 76, color: ShemaColors.terracota),
+          SizedBox(height: 14),
           BotaoPrincipal(
-            texto: 'Tirar a foto do tema',
+            texto: textos.tirarFotoTema,
             icone: Icons.photo_camera,
             cor: ShemaColors.terracota,
             onPressed: () async {
@@ -1705,8 +1705,8 @@ class _EnviarFotoDesafioState extends State<_EnviarFotoDesafio> {
               final foto = await escolherFoto();
               if (foto != null && mounted) setState(() => _foto = foto);
             },
-            icon: const Icon(Icons.photo_library),
-            label: const Text('Escolher da galeria'),
+            icon: Icon(Icons.photo_library),
+            label: Text(textos.escolherGaleria),
             style: _estiloBotaoVidro(),
           ),
         ],
@@ -1732,8 +1732,8 @@ class _EnviarFotoDesafioState extends State<_EnviarFotoDesafio> {
                 ? ShemaColors.oliva
                 : ShemaColors.superficieAlta.withValues(alpha: .6),
           ),
-          title: const Text(
-            'Se aparece alguém, a pessoa permitiu.',
+          title: Text(
+            textos.seApareceAlguem,
             style: TextStyle(fontWeight: FontWeight.w700),
           ),
           value: _consentimento,
@@ -1745,14 +1745,14 @@ class _EnviarFotoDesafioState extends State<_EnviarFotoDesafio> {
               child: FilledButton(
                 onPressed: () => setState(() => _foto = null),
                 style: _estiloBotaoVidro(),
-                child: const Text('Trocar'),
+                child: Text(textos.trocar),
               ),
             ),
-            const SizedBox(width: 12),
+            SizedBox(width: 12),
             Expanded(
               flex: 2,
               child: BotaoPrincipal(
-                texto: 'Enviar foto',
+                texto: textos.enviarFoto,
                 icone: Icons.send,
                 cor: ShemaColors.oliva,
                 onPressed: !_consentimento

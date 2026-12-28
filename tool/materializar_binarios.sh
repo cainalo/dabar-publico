@@ -91,6 +91,7 @@ mkdir -p "assets/capas" && base64 -d "assets/capas_b64/impasto-azul-1.webp.b64" 
 mkdir -p "assets/capas" && base64 -d "assets/capas_b64/impasto-escura-1.webp.b64" > "assets/capas/impasto-escura-1.webp"
 mkdir -p "assets/capas" && base64 -d "assets/capas_b64/capela-vela.webp.b64" > "assets/capas/capela-vela.webp"
 mkdir -p "assets/fundo" && base64 -d "assets/fundo_b64/impasto-fundo.webp.b64" > "assets/fundo/impasto-fundo.webp"
+mkdir -p "assets/fundo" && base64 -d "assets/fundo_b64/impasto-longo-amostra-angelus.webp.b64" > "assets/fundo/impasto-longo-amostra-angelus.webp"
 mkdir -p assets/titulos
 for f in assets/titulos_b64/*.b64; do [ -e "$f" ] || continue; base64 -d "$f" > "assets/titulos/$(basename "$f" .b64)"; done
 mkdir -p "assets/audio" && base64 -d "assets/audio_b64/capela-classica-1.ogg.b64" > "assets/audio/capela-classica-1.ogg"

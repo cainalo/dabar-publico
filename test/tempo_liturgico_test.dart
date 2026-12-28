@@ -228,7 +228,9 @@ void main() {
   });
 
   group('home e abertura decoradas', () {
-    testWidgets('home mostra tempo, cor e santo sem corte', (tester) async {
+    testWidgets('home abre no feed; Liturgia mostra tempo, cor e santo', (
+      tester,
+    ) async {
       SharedPreferences.setMockInitialValues({});
       final store = ShemaStore();
       await store.carregar();
@@ -250,6 +252,12 @@ void main() {
         ),
       );
       await tester.pump();
+      // A home agora é o feed (Cainã, 2026-12-28): tempo,
+      // cor e santo moram na página da Liturgia, ao lado.
+      await tester.tap(find.byTooltip('Liturgia'));
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
       expect(find.text('Advento'), findsOneWidget);
       expect(find.text('Cor Roxo'), findsOneWidget);
       expect(find.textContaining('Urbano'), findsOneWidget);

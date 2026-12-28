@@ -88,14 +88,90 @@ class HistoriaSantoScreen extends StatefulWidget {
 class _HistoriaSantoScreenState extends State<HistoriaSantoScreen> {
   String? _selecionado;
   bool _verHistoria = false;
+  bool _salvandoSeguir = false;
   final _rolagem = ScrollController();
   final _curtidos = <String>{};
   final _guardados = <String>{};
 
   @override
+  void initState() {
+    super.initState();
+    // Já nasce carregado na abertura do app; isto é só a
+    // segunda tentativa se aquela leitura falhou — o botão
+    // Seguir/Seguindo ouve a lista e acerta sozinho.
+    unawaited(SantosSeguidos.instancia.carregar().catchError((_) {}));
+  }
+
+  @override
   void dispose() {
     _rolagem.dispose();
     super.dispose();
+  }
+
+  /// Seguir é direto; deixar de seguir pede confirmação no
+  /// modal. O id guardado é o nome tradicional português do
+  /// santo — o mesmo em PT e em ES, para a lista não se
+  /// partir ao trocar de idioma. Persistência é do módulo
+  /// [SantosSeguidos] (só no aparelho).
+  Future<void> _alternarSeguir(String nome) async {
+    if (_salvandoSeguir) return;
+    final seguidos = SantosSeguidos.instancia;
+    try {
+      if (seguidos.segue(nome)) {
+        final deixar = await showDialog<bool>(
+          context: context,
+          builder: (context) => ModalDabar(
+            titulo: textos.deixarSeguir,
+            icone: Icons.person_remove,
+            corIcone: ShemaColors.tijolo,
+            // Nome tradicional português também em espanhol.
+            conteudo: Text(
+              nome,
+              textAlign: TextAlign.center,
+              style: estiloTitulo(22),
+            ),
+            acoes: [
+              BotaoPrincipal(
+                texto: textos.deixarSeguir,
+                icone: Icons.person_remove,
+                altura: 54,
+                cor: ShemaColors.tijolo,
+                onPressed: () => Navigator.of(context).pop(true),
+              ),
+              const SizedBox(height: 6),
+              Center(
+                child: BotaoModalTexto(
+                  texto: emEspanhol ? 'Volver' : 'Voltar',
+                  onPressed: () => Navigator.of(context).pop(false),
+                ),
+              ),
+            ],
+          ),
+        );
+        if (deixar != true || !mounted) return;
+        setState(() => _salvandoSeguir = true);
+        await seguidos.deixarDeSeguir(nome);
+      } else {
+        setState(() => _salvandoSeguir = true);
+        await seguidos.seguir(nome);
+      }
+      ShemaSom.instancia.tocar('confirmar');
+      ShemaSom.instancia.vibrarLeve();
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              emEspanhol
+                  ? 'No se pudo guardar. Inténtalo de nuevo.'
+                  : 'Não deu para guardar. Tente de novo.',
+            ),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _salvandoSeguir = false);
+    }
   }
 
   static String _slug(String nome) {
@@ -147,10 +223,10 @@ class _HistoriaSantoScreenState extends State<HistoriaSantoScreen> {
   }
 
   IconData _iconeDestaque(String titulo) => switch (titulo) {
-    'História' => Icons.menu_book,
-    'Oração' => Icons.volunteer_activism,
+    'História' || 'Historia' => Icons.menu_book,
+    'Oração' || 'Oración' => Icons.volunteer_activism,
     'Frase' => Icons.format_quote,
-    'Padroeiro' => Icons.shield,
+    'Padroeiro' || 'Patrono' => Icons.shield,
     'Conversão' => Icons.wb_sunny,
     'Pobres' => Icons.handshake,
     'Paz' => Icons.spa,
@@ -269,6 +345,8 @@ class _HistoriaSantoScreenState extends State<HistoriaSantoScreen> {
         ? inicial
         : santoInfoPorNome(_selecionado!) ?? inicial;
     final completo = info == null ? null : santoCompletoPorNome(info.nome);
+    // Nome sempre na forma tradicional portuguesa, também com
+    // a interface em espanhol — e é ele o id de Seguir.
     final nome = info?.nome ?? d.liturgia.santo;
     final historia = (completo?.historia.isNotEmpty ?? false)
         ? completo!.historia
@@ -291,7 +369,7 @@ class _HistoriaSantoScreenState extends State<HistoriaSantoScreen> {
         ? completo!.bio
         : (info != null && info.frase.isNotEmpty)
         ? info.frase
-        : (info?.fatos.firstOrNull ?? 'Hoje a Igreja celebra $nome.');
+        : (info?.fatos.firstOrNull ?? textos.hojeIgrejaCelebra(nome));
     final localAnos = (completo?.localAnos.isNotEmpty ?? false)
         ? completo!.localAnos
         : (info?.grau ?? '');
@@ -307,28 +385,28 @@ class _HistoriaSantoScreenState extends State<HistoriaSantoScreen> {
         ...completo!.destaques
       else ...[
         if (historia.isNotEmpty)
-          SantoDestaque('História', [
+          SantoDestaque(textos.historia, [
             for (final p in historia) SantoTelaStory(nome, p),
           ]),
         if (oracao.isNotEmpty)
-          SantoDestaque('Oração', [SantoTelaStory('Oração', oracao)]),
+          SantoDestaque(textos.oracao, [SantoTelaStory(textos.oracao, oracao)]),
         if (info != null && info.frase.isNotEmpty)
-          SantoDestaque('Frase', [SantoTelaStory('Para guardar', info.frase)]),
+          SantoDestaque(textos.frase, [SantoTelaStory(textos.paraGuardar, info.frase)]),
         if (info != null && info.padroeiro.isNotEmpty)
-          SantoDestaque('Padroeiro', [
-            SantoTelaStory('Padroeiro', info.padroeiro),
+          SantoDestaque(textos.padroeiro, [
+            SantoTelaStory(textos.padroeiro, info.padroeiro),
           ]),
       ],
     ];
 
     // Feed: oração fixada, momentos datados e a pintura com legenda.
     final posts = <(SantoPost, bool)>[
-      if (oracao.isNotEmpty) (SantoPost(titulo: 'Oração', texto: oracao), true),
+      if (oracao.isNotEmpty) (SantoPost(titulo: textos.oracao, texto: oracao), true),
       if (imagem.isNotEmpty)
         (
           SantoPost(
             titulo: nome,
-            texto: atributos.isNotEmpty ? 'Reconhece-se por: $atributos.' : bio,
+            texto: atributos.isNotEmpty ? textos.reconheceSePor(atributos) : bio,
             imagem: imagem,
             legenda: nome,
           ),
@@ -337,13 +415,13 @@ class _HistoriaSantoScreenState extends State<HistoriaSantoScreen> {
       for (final p in completo?.posts ?? const <SantoPost>[]) (p, false),
       if ((completo?.posts.isEmpty ?? true) && info != null)
         for (final f in info.fatos.skip(1))
-          (SantoPost(titulo: 'Momento', texto: f), false),
+          (SantoPost(titulo: textos.momento, texto: f), false),
       // Frase da base só entra se o feed próprio não a trouxer:
       // nada repetido entre as partes do perfil.
       if ((completo?.posts.isEmpty ?? true) &&
           info != null &&
           info.frase.isNotEmpty)
-        (SantoPost(titulo: 'Para guardar', texto: info.frase), false),
+        (SantoPost(titulo: textos.paraGuardar, texto: info.frase), false),
     ];
 
     final festa = (info != null && info.data.contains('-'))
@@ -468,13 +546,38 @@ class _HistoriaSantoScreenState extends State<HistoriaSantoScreen> {
                           ),
                         if (info.padroeiro.isNotEmpty)
                           Selo(
-                            texto: 'Padroeiro: ${info.padroeiro}',
+                            texto: textos.padroeiroDe(info.padroeiro),
                             cor: ShemaColors.oliva,
                             icone: Icons.shield,
                           ),
                       ],
                     ),
                   ],
+                  const SizedBox(height: 16),
+                  // Seguir/Seguindo persistente (só no aparelho):
+                  // ouve a lista e o idioma, então acerta sozinho
+                  // ao carregar, seguir, deixar de seguir ou
+                  // trocar PT/ES. O nome do santo acima fica na
+                  // forma tradicional portuguesa também em ES.
+                  ListenableBuilder(
+                    listenable: Listenable.merge([
+                      SantosSeguidos.instancia,
+                      idiomaAtual,
+                    ]),
+                    builder: (context, _) {
+                      final seguindo = SantosSeguidos.instancia.segue(nome);
+                      return BotaoPrincipal(
+                        texto: seguindo ? textos.seguindo : textos.seguir,
+                        icone: seguindo ? Icons.check : Icons.person_add,
+                        altura: 54,
+                        cor: seguindo ? ShemaColors.azul : d.paleta.acento,
+                        selecionado: seguindo,
+                        onPressed: _salvandoSeguir
+                            ? null
+                            : () => _alternarSeguir(nome),
+                      );
+                    },
+                  ),
                   if (destaques.isNotEmpty) ...[
                     const SizedBox(height: 18),
                     SingleChildScrollView(
@@ -534,7 +637,9 @@ class _HistoriaSantoScreenState extends State<HistoriaSantoScreen> {
                                                 ),
                                                 child: Icon(
                                                   _iconeDestaque(
-                                                    destaque.titulo,
+                                                    tituloDestaqueIdioma(
+                                                      tituloDestaqueIdioma(destaque.titulo),
+                                                    ),
                                                   ),
                                                   color:
                                                       ShemaColors.douradoClaro,
@@ -547,7 +652,7 @@ class _HistoriaSantoScreenState extends State<HistoriaSantoScreen> {
                                     SizedBox(
                                       width: 72,
                                       child: Text(
-                                        destaque.titulo,
+                                        tituloDestaqueIdioma(destaque.titulo),
                                         textAlign: TextAlign.center,
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
@@ -571,7 +676,7 @@ class _HistoriaSantoScreenState extends State<HistoriaSantoScreen> {
                     children: [
                       Expanded(
                         child: _aba(
-                          'Publicações',
+                          textos.publicacoes,
                           Icons.grid_view,
                           !_verHistoria,
                           d,
@@ -580,7 +685,7 @@ class _HistoriaSantoScreenState extends State<HistoriaSantoScreen> {
                       ),
                       Expanded(
                         child: _aba(
-                          'História',
+                          textos.historia,
                           Icons.menu_book,
                           _verHistoria,
                           d,
@@ -711,7 +816,10 @@ class _HistoriaSantoScreenState extends State<HistoriaSantoScreen> {
             ),
           ],
           const SizedBox(height: 10),
-          Text(post.titulo, style: estiloTitulo(21, cor: d.paleta.acentoClaro)),
+          Text(
+            tituloDestaqueIdioma(post.titulo),
+            style: estiloTitulo(21, cor: d.paleta.acentoClaro),
+          ),
           const SizedBox(height: 5),
           _texto(post.texto),
           const SizedBox(height: 8),
@@ -939,7 +1047,7 @@ class _StoriesSantoScreenState extends State<_StoriesSantoScreen>
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(
-                            '${widget.arroba} · ${widget.destaque.titulo}',
+                            '${widget.arroba} · ${tituloDestaqueIdioma(widget.destaque.titulo)}',
                             style: const TextStyle(
                               fontSize: 15.5,
                               fontWeight: FontWeight.w800,
@@ -973,7 +1081,7 @@ class _StoriesSantoScreenState extends State<_StoriesSantoScreen>
                       ),
                     const SizedBox(height: 8),
                     Text(
-                      tela.titulo,
+                      tituloDestaqueIdioma(tela.titulo),
                       textAlign: TextAlign.center,
                       style: estiloTitulo(32, cor: ShemaColors.marfim),
                     ),
