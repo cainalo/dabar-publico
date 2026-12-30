@@ -40,17 +40,19 @@ import 'dart:collection';
 
 import 'biblia.dart';
 import 'conteudo_carrosseis.dart';
+import 'estudo_eucaristia.dart';
 import 'oracoes.dart';
 import 'santos_base.dart';
 import 'santos_completos.dart';
 
 /// Grupo de um documento/resultado, na ordem de exibição.
-enum GrupoBusca { conteudo, biblia, oracoes, santos }
+enum GrupoBusca { conteudo, biblia, estudo, oracoes, santos }
 
 extension GrupoBuscaRotulo on GrupoBusca {
   String get rotulo => switch (this) {
     GrupoBusca.conteudo => 'Conteúdo',
     GrupoBusca.biblia => 'Bíblia',
+    GrupoBusca.estudo => 'Estudo',
     GrupoBusca.oracoes => 'Orações',
     GrupoBusca.santos => 'Santos',
   };
@@ -58,6 +60,7 @@ extension GrupoBuscaRotulo on GrupoBusca {
   String get rotuloEs => switch (this) {
     GrupoBusca.conteudo => 'Contenido',
     GrupoBusca.biblia => 'Biblia',
+    GrupoBusca.estudo => 'Estudio',
     GrupoBusca.oracoes => 'Oraciones',
     GrupoBusca.santos => 'Santos',
   };
@@ -196,6 +199,7 @@ class DocumentoBusca {
     this.oracao,
     this.santo,
     this.santoCompleto,
+    this.etapaEstudo,
   }) : tags = List.unmodifiable(tags),
        apelidos = List.unmodifiable(apelidos),
        _tituloNorm = _comEspacos(normalizarBusca('$titulo $tituloAlternativo')),
@@ -227,7 +231,7 @@ class DocumentoBusca {
     required this._apelidoNorm,
     required this._tagNorm,
     required this._corpoNorm,
-  });
+  }) : etapaEstudo = null;
 
   /// Chave estável e única no índice: `conteudo:<id>`,
   /// `biblia:<código|capítulo|versículo>`, `oracao:<id>`,
@@ -267,6 +271,7 @@ class DocumentoBusca {
   final Oracao? oracao;
   final SantoInfo? santo;
   final SantoCompleto? santoCompleto;
+  final EtapaEstudo? etapaEstudo;
 
   final String _tituloNorm;
   final String _apelidoNorm;
@@ -877,6 +882,7 @@ class IndiceBusca {
       _montarConteudo,
       if (_biblia != null)
         for (final livro in _biblia!.livros) () => _montarLivro(livro),
+      _montarEstudo,
       _montarOracoes,
       _montarSantos,
     ];
@@ -960,6 +966,23 @@ class IndiceBusca {
           ),
         );
       }
+    }
+  }
+
+  void _montarEstudo() {
+    for (final etapa in etapasEucaristia) {
+      _adicionar(
+        DocumentoBusca(
+          id: 'estudo:${etapa.id}',
+          grupo: GrupoBusca.estudo,
+          titulo: etapa.tituloPt,
+          tituloAlternativo: etapa.tituloEs,
+          subtitulo: etapa.referencia,
+          corpo: etapa.corpoBusca,
+          apelidos: const ['Eucaristia', 'Eucaristía', 'Estudo', 'Estudio'],
+          etapaEstudo: etapa,
+        ),
+      );
     }
   }
 

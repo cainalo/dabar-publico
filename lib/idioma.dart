@@ -55,6 +55,7 @@ class TextosApp {
   String get navConteudo => _es ? 'Contenido' : 'Conteúdo';
   String get navOracoes => _es ? 'Oraciones' : 'Orações';
   String get navBiblia => _es ? 'Biblia' : 'Bíblia';
+  String get navEstudo => _es ? 'Estudio' : 'Estudo';
   String get meuPerfil => _es ? 'Mi perfil' : 'Meu perfil';
 
   // Configurações.

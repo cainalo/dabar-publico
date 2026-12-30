@@ -7,7 +7,15 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
-enum IconePrincipal { liturgia, preparacao, oracoes, biblia, studio, conteudo }
+enum IconePrincipal {
+  liturgia,
+  preparacao,
+  oracoes,
+  biblia,
+  studio,
+  conteudo,
+  estudo,
+}
 
 class IconePrincipalDesenho extends StatelessWidget {
   const IconePrincipalDesenho({
@@ -167,11 +175,53 @@ class _IconePrincipalPainter extends CustomPainter {
           ),
           traco,
         );
-        canvas.drawLine(Offset(s*0.18,s*0.52),Offset(s*0.82,s*0.52),traco);
-        final losango=Path()..moveTo(s*0.50,s*0.18)..lineTo(s*0.62,s*0.30)..lineTo(s*0.50,s*0.42)..lineTo(s*0.38,s*0.30)..close();
-        canvas.drawPath(losango,cheio);
-        canvas.drawLine(Offset(s*0.32,s*0.66),Offset(s*0.68,s*0.66),traco);
-        canvas.drawLine(Offset(s*0.32,s*0.80),Offset(s*0.58,s*0.80),traco);
+        canvas.drawLine(
+          Offset(s * 0.18, s * 0.52),
+          Offset(s * 0.82, s * 0.52),
+          traco,
+        );
+        final losango = Path()
+          ..moveTo(s * 0.50, s * 0.18)
+          ..lineTo(s * 0.62, s * 0.30)
+          ..lineTo(s * 0.50, s * 0.42)
+          ..lineTo(s * 0.38, s * 0.30)
+          ..close();
+        canvas.drawPath(losango, cheio);
+        canvas.drawLine(
+          Offset(s * 0.32, s * 0.66),
+          Offset(s * 0.68, s * 0.66),
+          traco,
+        );
+        canvas.drawLine(
+          Offset(s * 0.32, s * 0.80),
+          Offset(s * 0.58, s * 0.80),
+          traco,
+        );
+
+      case IconePrincipal.estudo:
+        // Cálice com a hóstia sobre ele: estudo da Eucaristia.
+        canvas.drawCircle(Offset(s * 0.50, s * 0.20), s * 0.13, traco);
+        canvas.drawCircle(Offset(s * 0.50, s * 0.20), s * 0.045, cheio);
+        final calice = Path()
+          ..moveTo(s * 0.24, s * 0.42)
+          ..cubicTo(s * 0.24, s * 0.62, s * 0.36, s * 0.72, s * 0.50, s * 0.72)
+          ..cubicTo(s * 0.64, s * 0.72, s * 0.76, s * 0.62, s * 0.76, s * 0.42);
+        canvas.drawPath(calice, traco);
+        canvas.drawLine(
+          Offset(s * 0.24, s * 0.42),
+          Offset(s * 0.76, s * 0.42),
+          traco,
+        );
+        canvas.drawLine(
+          Offset(s * 0.50, s * 0.72),
+          Offset(s * 0.50, s * 0.88),
+          traco,
+        );
+        canvas.drawLine(
+          Offset(s * 0.34, s * 0.92),
+          Offset(s * 0.66, s * 0.92),
+          traco,
+        );
 
       case IconePrincipal.studio:
         // Cartão comemorativo com a estrela no meio.

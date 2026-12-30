@@ -29,6 +29,7 @@ typedef AoAbrirResultadoBusca = bool Function(
 Color _corGrupoBusca(GrupoBusca grupo) => switch (grupo) {
   GrupoBusca.conteudo => ShemaColors.azul,
   GrupoBusca.biblia => ShemaColors.terracota,
+  GrupoBusca.estudo => ShemaColors.douradoClaro,
   GrupoBusca.oracoes => ShemaColors.vinho,
   GrupoBusca.santos => ShemaColors.dourado,
 };
@@ -36,6 +37,7 @@ Color _corGrupoBusca(GrupoBusca grupo) => switch (grupo) {
 IconData _iconeGrupoBusca(GrupoBusca grupo) => switch (grupo) {
   GrupoBusca.conteudo => Icons.auto_stories,
   GrupoBusca.biblia => Icons.menu_book,
+  GrupoBusca.estudo => Icons.local_drink,
   GrupoBusca.oracoes => Icons.volunteer_activism,
   GrupoBusca.santos => Icons.emoji_events,
 };
@@ -43,6 +45,7 @@ IconData _iconeGrupoBusca(GrupoBusca grupo) => switch (grupo) {
 String _rotuloGrupoBusca(GrupoBusca grupo) => switch (grupo) {
   GrupoBusca.conteudo => textos.navConteudo,
   GrupoBusca.biblia => textos.navBiblia,
+  GrupoBusca.estudo => textos.navEstudo,
   GrupoBusca.oracoes => textos.oracoesBusca,
   GrupoBusca.santos => textos.santos,
 };
@@ -338,6 +341,28 @@ class _BuscaScreenState extends State<BuscaScreen> {
         final versiculo = documento.versiculo;
         if (versiculo != null) {
           unawaited(_abrirVersiculo(context, versiculo, store: widget.store));
+        }
+      case GrupoBusca.estudo:
+        final etapa = documento.etapaEstudo;
+        final store = widget.store;
+        if (etapa != null && store != null) {
+          final indice = etapasEucaristia.indexOf(etapa);
+          unawaited(
+            _carregarProgressoEstudo().then((concluidas) {
+              if (!mounted) return;
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => EtapaEstudoScreen(
+                    store: store,
+                    indice: indice,
+                    concluidas: concluidas,
+                    aoMudarProgresso: (novas) =>
+                        unawaited(_salvarProgressoEstudo(novas)),
+                  ),
+                ),
+              );
+            }),
+          );
         }
       case GrupoBusca.oracoes:
         final oracao = documento.oracao;
@@ -825,7 +850,9 @@ class _CardResultadoBusca extends StatelessWidget {
       GrupoBusca.conteudo => publicacao?.dataFormatada ?? '',
       // Referência já diz o livro; subtítulo seria repetição.
       GrupoBusca.biblia => '',
-      GrupoBusca.oracoes || GrupoBusca.santos => documento.subtitulo,
+      GrupoBusca.estudo ||
+      GrupoBusca.oracoes ||
+      GrupoBusca.santos => documento.subtitulo,
     };
     final trecho = grupo == GrupoBusca.conteudo
         ? (publicacao != null && publicacao.citacaoAtual.isNotEmpty

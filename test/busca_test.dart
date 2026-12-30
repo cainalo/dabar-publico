@@ -198,7 +198,8 @@ void main() {
       expect(indice.documentosConstruidos, 0);
       await indice.aquecerAssincrono();
       expect(indice.construido, isTrue);
-      expect(indice.documentosConstruidos, 1);
+      // 1 oração fake + 12 etapas do estudo da Eucaristia.
+      expect(indice.documentosConstruidos, 13);
 
       final outro = _indiceFake(
         oracoes: [_oracao('a', 'Ave Maria', 'Ave Maria, cheia de graça.')],
@@ -356,8 +357,9 @@ void main() {
       expect(resposta.totaisPorGrupo[GrupoBusca.oracoes], 5);
       expect(resposta.grupo(GrupoBusca.conteudo), hasLength(1));
       expect(resposta.totaisPorGrupo[GrupoBusca.conteudo], 1);
-      expect(resposta.totalEncontrado, 6);
-      expect(resposta.totalExibido, 3);
+      // "senhor" também casa em 6 etapas do estudo (teto 2).
+      expect(resposta.totalEncontrado, 12);
+      expect(resposta.totalExibido, 5);
       // Todos os grupos presentes, mesmo os vazios.
       expect(resposta.porGrupo.keys, containsAll(GrupoBusca.values));
       expect(resposta.grupo(GrupoBusca.santos), isEmpty);

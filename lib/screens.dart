@@ -32,6 +32,7 @@ import 'conteudo_carrosseis.dart';
 import 'idioma.dart';
 import 'comentarios_biblia.dart';
 import 'escolha_leitura.dart';
+import 'estudo_eucaristia.dart';
 import 'fundo_pagina_inteira.dart';
 import 'icones_principais.dart';
 import 'icones_versiculo.dart';
@@ -70,6 +71,7 @@ part 'screens_busca.dart';
 part 'screens_colecao.dart';
 part 'screens_sugestoes.dart';
 part 'screens_feed_social.dart';
+part 'screens_estudo.dart';
 
 /// Reconstrói a tela quando o idioma do app muda (abas que ficam
 /// montadas atrás das Configurações).
@@ -736,6 +738,7 @@ class _HomeScreenState extends State<HomeScreen> {
   List<Widget> _criarPaginas() => [
     ConteudoScreen(store: widget.store),
     LiturgiaScreen(store: widget.store, data: widget.agora),
+    EstudoScreen(store: widget.store),
     OracoesScreen(store: widget.store, agora: widget.agora),
     BibliaScreen(store: widget.store),
   ];
@@ -760,7 +763,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _expandirCache(Duration _) {
-    if (!mounted || _cachePaginas >= 3) return;
+    if (!mounted || _cachePaginas >= 4) return;
     // O avatar animado mantém os quadros fluindo; contar quadros em
     // vez de usar Timer evita relógio pendurado e espaça a
     // construção de cada página vizinha por ~0,7s de repouso.
@@ -782,6 +785,7 @@ class _HomeScreenState extends State<HomeScreen> {
   static const _itens = <(String, IconePrincipal, Color)>[
     ('Conteúdo', IconePrincipal.conteudo, ShemaColors.vinho),
     ('Liturgia', IconePrincipal.liturgia, ShemaColors.ceu),
+    ('Estudo', IconePrincipal.estudo, ShemaColors.douradoClaro),
     ('Orações', IconePrincipal.oracoes, ShemaColors.dourado),
     ('Bíblia', IconePrincipal.biblia, ShemaColors.terracota),
   ];
@@ -1017,6 +1021,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                           rotulo: [
                                             textos.navConteudo,
                                             textos.navLiturgia,
+                                            textos.navEstudo,
                                             textos.navOracoes,
                                             textos.navBiblia,
                                           ][i],
