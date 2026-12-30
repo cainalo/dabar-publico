@@ -37,6 +37,8 @@ mkdir -p assets/avatares
 for f in assets/avatares_b64/*.b64; do [ -e "$f" ] || continue; base64 -d "$f" > "assets/avatares/$(basename "$f" .b64)"; done
 mkdir -p assets/audio/oracoes
 for f in assets/audio/oracoes_b64/*.b64; do [ -e "$f" ] || continue; base64 -d "$f" > "assets/audio/oracoes/$(basename "$f" .b64)"; done
+mkdir -p assets/audio/leituras
+for f in assets/audio/leituras_b64/*.b64; do [ -e "$f" ] || continue; base64 -d "$f" > "assets/audio/leituras/$(basename "$f" .b64).ogg"; done
 mkdir -p assets/fundo && base64 -d "assets/fundo_b64/vitral-vld.jpg.b64" > "assets/fundo/vitral-vld.jpg"
 mkdir -p assets/novidades
 for f in assets/novidades_b64/*.b64; do [ -e "$f" ] || continue; base64 -d "$f" > "assets/novidades/$(basename "$f" .b64).webp"; done
@@ -69,6 +71,9 @@ mkdir -p assets/livros
 for f in assets/livros_b64/*.b64; do [ -e "$f" ] || continue; base64 -d "$f" > "assets/livros/$(basename "$f" .b64)"; done
 mkdir -p assets/capitulos
 for f in assets/capitulos_b64/*.b64; do [ -e "$f" ] || continue; base64 -d "$f" > "assets/capitulos/$(basename "$f" .b64)"; done
+# Fundo HQ proprio de cada capitulo (1024x3072, offline).
+mkdir -p assets/fundo_capitulos
+for f in assets/fundo_capitulos_b64/*.b64; do [ -e "$f" ] || continue; base64 -d "$f" > "assets/fundo_capitulos/$(basename "$f" .b64)"; done
 mkdir -p "assets/capas" && base64 -d "assets/capas_b64/post-60-anos-do-caminho.webp.b64" > "assets/capas/post-60-anos-do-caminho.webp"
 mkdir -p "assets/capas" && base64 -d "assets/capas_b64/post-a-luz-brilha-nas-trevas.webp.b64" > "assets/capas/post-a-luz-brilha-nas-trevas.webp"
 mkdir -p "assets/capas" && base64 -d "assets/capas_b64/post-as-armas-sao-simples.webp.b64" > "assets/capas/post-as-armas-sao-simples.webp"
@@ -126,3 +131,4 @@ mkdir -p assets/conteudo_interna
 for f in assets/conteudo_interna_b64/*.b64; do [ -e "$f" ] || continue; base64 -d "$f" > "assets/conteudo_interna/$(basename "$f" .b64)"; done
 
 # CI 1.10.0: nova rodada de verificacao apos falha isolada de teste.
+mkdir -p "assets/capas" && base64 -d "assets/capas_b64/fitilho-tecido.webp.b64" > "assets/capas/fitilho-tecido.webp"

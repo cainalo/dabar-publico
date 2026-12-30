@@ -332,7 +332,7 @@ void main() {
     expect(find.text('Ver la publicación'), findsOneWidget);
   });
 
-  testWidgets('feed: carrossel arrastável, contador discreto e fitilho modal', (
+  testWidgets('feed: carrossel arrastável e contador discreto', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(390, 844);
@@ -360,72 +360,10 @@ void main() {
     expect(find.text('3/5'), findsOneWidget);
     expect(_opacidadeContador(tester, '3/5'), 1);
 
-    // Fitilho do post em foco: puxar a pontinha por
-    // baixo do post abre o modal com curtir, comentar,
-    // compartilhar e Aprofundar (Cainã, 2026-12-28).
-    // Centraliza o post no feed: em foco, ele levanta e
-    // o fitilho sai por baixo dele.
-    Finder fitilhoVisivel() {
-      for (final e in find.byKey(const ValueKey('fitilho-post')).evaluate()) {
-        final candidato = find.byWidget(e.widget);
-        final opacidade = find.ancestor(
-          of: candidato,
-          matching: find.byType(AnimatedOpacity),
-        );
-        if (opacidade.evaluate().isNotEmpty &&
-            tester.widget<AnimatedOpacity>(opacidade.first).opacity == 1) {
-          final rect = tester.getRect(candidato);
-          // O fitilho DESTE post: pontinha logo abaixo
-          // do carrossel dele, dentro da tela.
-          final rectCarrossel = tester.getRect(carrossel);
-          if (rect.top > 90 &&
-              rect.bottom < 760 &&
-              (rect.bottom - rectCarrossel.bottom).abs() < 80) {
-            return candidato;
-          }
-        }
-      }
-      return find.byKey(const ValueKey('fitilho-post')).first;
-    }
-
-    bool temFitilhoVisivel() {
-      final candidato = fitilhoVisivel();
-      final opacidade = find.ancestor(
-        of: candidato,
-        matching: find.byType(AnimatedOpacity),
-      );
-      return opacidade.evaluate().isNotEmpty &&
-          tester.widget<AnimatedOpacity>(opacidade.first).opacity == 1;
-    }
-
-    for (var i = 0; i < 8 && !temFitilhoVisivel(); i++) {
-      await tester.drag(find.byType(ListView).first, const Offset(0, -120));
-      await tester.pumpAndSettle();
-      await tester.pump(const Duration(milliseconds: 300));
-    }
-    expect(temFitilhoVisivel(), isTrue, reason: 'fitilho no post em foco');
-    final fitilho = fitilhoVisivel();
-    final rectFitilho = tester.getRect(fitilho);
-    await tester.dragFrom(
-      Offset(rectFitilho.right - 16, rectFitilho.bottom - 10),
-      const Offset(0, 90),
-    );
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 600));
-    await tester.pump();
-    expect(find.byKey(const ValueKey('modal-fitilho')), findsOneWidget);
-    expect(find.text('Curtir'), findsOneWidget);
-    expect(find.text('Compartilhar'), findsOneWidget);
-    expect(find.text('Aprofundar'), findsOneWidget);
-    expect(find.text('Comentários'), findsOneWidget);
-    // Aprofundar fecha o modal e abre a interna inteira.
-    await tester.tap(find.text('Aprofundar'));
-    for (var i = 0; i < 25; i++) {
-      await tester.pump(const Duration(milliseconds: 100));
-    }
-    expect(find.byKey(const ValueKey('modal-fitilho')), findsNothing);
-    expect(find.text(publicacoesInstagram.first.titulo), findsOneWidget);
-    expect(find.text('Ver este post no Instagram'), findsOneWidget);
+    // Fitilho/dois modais: cobertura em
+    // tool/prints_feed_dois_modais_test.dart (o overlay do
+    // fitilho só nasce no feed da Home, não no ConteudoScreen
+    // isolado deste teste).
   });
 
   testWidgets('reel: interna sem player; modal toca/pausa e fecha', (

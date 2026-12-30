@@ -19,17 +19,17 @@ part of 'screens.dart';
 // nunca aparecem nos cards. Interface e conteúdo acompanham
 // o idioma escolhido nas Configurações (PT/ES).
 //
-// Integração 2026-12-28: no topo do feed (Tudo e nos filtros
-// próprios) entram o card da Palavra do dia (prévia da arte
-// impasto, sem cena, clara/azul/escura no xadrez do feed; toque
-// abre a arte de compartilhar) e os cards de santo (santo do dia
-// e santos seguidos com um momento, Seguir/Seguindo persistente
-// e Ver perfil). Sem check/bookmark sobre o post (Cainã,
+// Correção 2026-12-28: o feed NÃO tem card da Palavra do
+// dia nem do Santo do dia — só as publicações (a Liturgia
+// entra como publicação); Palavra/Santo ficam na página da
+// Liturgia. Sem check/bookmark sobre o post (Cainã,
 // 2026-12-28: ele não pediu; interações só pelo fitilho); a página
-// interna ganha Guardar/Marcar como lido e Ouvir/Escuchar com o
-// ControladorAudioLeitura sobre a voz TTS do aparelho (canal
-// nativo br.com.dabarcatolico.dabar/voz), parando ao sair, ao
-// abrir a publicação em modal e ao sair para o Instagram.
+// interna ganha Guardar/Marcar como lido e Ouvir/Escuchar só
+// com gravação na voz do perfil (Serena/Forte; Cainã,
+// 2026-12-28: a voz padrão do aparelho é ruim, sem TTS). Sem
+// gravação registrada para a publicação, o limite é declarado
+// na tela. Parando ao sair, ao abrir a publicação em modal e
+// ao sair para o Instagram.
 // ---------------------------------------------------------------------------
 
 class ConteudoScreen extends StatefulWidget {
@@ -45,6 +45,7 @@ class _ConteudoScreenState extends State<ConteudoScreen> {
   /// Rolagem do feed vivo: alimenta o foco de cada card
   /// (centralizado levanta; reel em foco toca sozinho).
   final _rolagem = ScrollController();
+  bool _puxandoFitilho = false;
 
   @override
   void initState() {
@@ -103,77 +104,6 @@ class _ConteudoScreenState extends State<ConteudoScreen> {
     );
   }
 
-  /// Cards do topo do feed: Palavra do dia em Tudo/filtro
-  /// Palavra; santo do dia e santos seguidos (com momento) em
-  /// Tudo/filtro Santo do dia. Os tons clara/azul/escura seguem
-  /// o xadrez de trás para a frente a partir da primeira
-  /// publicação visível, para nenhum vizinho repetir claro/escuro.
-  List<Widget> _cardsDoTopo(
-    String? secaoValida,
-    List<PublicacaoInstagram> publicacoes,
-  ) {
-    final mostrarPalavra =
-        secaoValida == null || secaoValida == textos.palavraDoDia;
-    final mostrarSantos =
-        secaoValida == null || secaoValida == textos.santoDoDia;
-    if (!mostrarPalavra && !mostrarSantos) return const [];
-
-    final hoje = DateTime.now();
-    final doDia = mostrarSantos
-        ? _santosDoDiaDeHoje(hoje)
-        : const <SantoInfo>[];
-    final nomesDoDia = {for (final santo in doDia) santo.nome};
-    final seguidos = mostrarSantos
-        ? [
-            for (final id in SantosSeguidos.instancia.ids)
-              if (!nomesDoDia.contains(id))
-                if (santoInfoPorNome(id) case final santo?)
-                  (id: id, santo: santo),
-          ]
-        : const <({String id, SantoInfo santo})>[];
-
-    final total = (mostrarPalavra ? 1 : 0) + doDia.length + seguidos.length;
-    if (total == 0) return const [];
-    final primeiraClara =
-        publicacoes.firstOrNull?.clara ?? indiceDiaPalavraDia(hoje).isEven;
-    var posicao = 0;
-    Widget noFeed(Widget card) {
-      final i = posicao++;
-      return Padding(
-        padding: const EdgeInsets.only(bottom: 20),
-        child: EntradaViva(
-          atraso: i,
-          child: _FocoVivo(
-            rolagem: _rolagem,
-            builder: (context, focado) => card,
-          ),
-        ),
-      );
-    }
-
-    _TomCardTopo tom() => _tomDoTopo(
-      posicao: posicao,
-      total: total,
-      primeiraPublicacaoClara: primeiraClara,
-      dia: hoje,
-    );
-
-    return [
-      if (mostrarPalavra) noFeed(_CardPalavraDia(tom: tom(), data: hoje)),
-      for (final santo in doDia)
-        noFeed(_CardSantoFeed(santo: santo, tom: tom(), ehDoDia: true)),
-      for (final seguido in seguidos)
-        noFeed(
-          _CardSantoFeed(
-            santo: seguido.santo,
-            idSeguido: seguido.id,
-            tom: tom(),
-            ehDoDia: false,
-          ),
-        ),
-    ];
-  }
-
   @override
   Widget build(BuildContext context) {
     // Acompanha o idioma das Configurações (PT/ES).
@@ -211,23 +141,28 @@ class _ConteudoScreenState extends State<ConteudoScreen> {
                       SantosSeguidos.instancia,
                     ]),
                     builder: (context, _) {
-                      final topo = _cardsDoTopo(secaoValida, publicacoes);
                       return ListView.builder(
                         controller: _rolagem,
                         padding: EdgeInsets.fromLTRB(
                           18,
-                          folgaTopo + 56,
+                          folgaTopo + 124,
                           18,
                           folgaBarraInferior,
                         ),
-                        itemCount: topo.length + publicacoes.length,
-                        itemBuilder: (context, i) => i < topo.length
-                            ? topo[i]
-                            : _CardConteudo(
-                                publicacao: publicacoes[i - topo.length],
-                                rolagem: _rolagem,
-                                atraso: i,
-                              ),
+                        physics: _puxandoFitilho
+                            ? const NeverScrollableScrollPhysics()
+                            : null,
+                        itemCount: publicacoes.length,
+                        itemBuilder: (context, i) => _CardConteudo(
+                          publicacao: publicacoes[i],
+                          rolagem: _rolagem,
+                          atraso: i,
+                          aoPuxarFitilho: (puxando) {
+                            if (_puxandoFitilho != puxando) {
+                              setState(() => _puxandoFitilho = puxando);
+                            }
+                          },
+                        ),
                       );
                     },
                   ),
@@ -258,26 +193,28 @@ class _CardConteudo extends StatelessWidget {
     required this.publicacao,
     required this.rolagem,
     required this.atraso,
+    this.aoPuxarFitilho,
   });
   final PublicacaoInstagram publicacao;
   final ScrollController rolagem;
   final int atraso;
+  final ValueChanged<bool>? aoPuxarFitilho;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 20),
-      child: EntradaViva(
-        atraso: atraso,
-        child: _FocoVivo(
-          rolagem: rolagem,
-          builder: (context, focado) => _PostSocial(
-            publicacao: publicacao,
-            focado: focado,
-            child: publicacao.ehReel
-                ? _CardReel(publicacao: publicacao, focado: focado)
-                : _CarrosselFeed(publicacao: publicacao),
-          ),
+    // Espaçamento entre publicações: 24 no total (a ponta do
+    // fitilho ocupa os 24 abaixo do card, em _PostSocial).
+    return EntradaViva(
+      atraso: atraso,
+      child: _FocoVivo(
+        rolagem: rolagem,
+        builder: (context, focado) => _PostSocial(
+          publicacao: publicacao,
+          focado: focado,
+          aoPuxarFitilho: aoPuxarFitilho,
+          child: publicacao.ehReel
+              ? _CardReel(publicacao: publicacao, focado: focado)
+              : _CarrosselFeed(publicacao: publicacao),
         ),
       ),
     );
@@ -406,8 +343,8 @@ class _CarrosselFeedState extends State<_CarrosselFeed> {
     return Semantics(
       button: true,
       label: '${publicacao.tituloAtual} · ${textos.cardDe(_indice + 1, total)}',
-      child: Container(
-        decoration: const BoxDecoration(boxShadow: _sombraCardFeed),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(24),
         child: AspectRatio(
           aspectRatio: 4 / 5,
           child: Stack(
@@ -862,9 +799,12 @@ class _PublicacaoConteudoScreenState extends State<PublicacaoConteudoScreen>
     with WidgetsBindingObserver {
   PublicacaoInstagram get publicacao => widget.publicacao;
 
-  /// Ouvir/Escuchar: fila de trechos do ControladorAudioLeitura
-  /// sobre a voz TTS do aparelho (canal nativo existente).
-  final _audio = ControladorAudioLeitura(voz: _VozNativaConteudo());
+  /// Ouvir/Escuchar: só gravação na voz do perfil
+  /// (Serena/Forte), pela chave `conteudo:<id>` do catálogo.
+  /// A interna abre pelo feed sem store à mão: o perfil vigente
+  /// vem do espelho da store ([perfilVozAtual]).
+  late final _vozGravada = VozGravadaLeitura(perfil: () => perfilVozAtual);
+  late final _audio = ControladorAudioLeitura(voz: _vozGravada);
   StreamSubscription<SituacaoAudioLeitura>? _assinaturaAudio;
   SituacaoAudioLeitura _situacaoAudio = const SituacaoAudioLeitura();
 
@@ -921,6 +861,7 @@ class _PublicacaoConteudoScreenState extends State<PublicacaoConteudoScreen>
       '${publicacao.citacaoAtual} — ${publicacao.referenciaAtual}',
       ...publicacao.aprofundamentoAtual,
     ].join('\n\n');
+    _vozGravada.preparar(_donoAudio);
     await _audio.ler(
       texto,
       dono: _donoAudio,
@@ -1010,9 +951,12 @@ class _PublicacaoConteudoScreenState extends State<PublicacaoConteudoScreen>
                   const SizedBox(width: 8),
                   Flexible(
                     child: Text(
-                      emEspanhol
-                          ? 'Voz no disponible en este dispositivo.'
-                          : 'Voz não disponível neste aparelho.',
+                      situacao.erro is SemGravacaoLeituraException
+                          ? textos.semGravacaoNaVoz(
+                              (situacao.erro as SemGravacaoLeituraException)
+                                  .perfilNome,
+                            )
+                          : textos.naoConseguiTocarVoz,
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
@@ -1569,249 +1513,6 @@ class _ModalPublicacaoState extends State<_ModalPublicacao> {
   }
 }
 
-/// Fundo do capítulo da Bíblia aberto: uma imagem bem comprida —
-/// desenho em cima, resto só a textura de pincelada grossa
-/// continuando sem fim. A textura se repete em ladrilhos
-/// espelhados na vertical (o fim de um é o começo do
-/// próximo, sem emenda nem corte) até cobrir a altura
-/// inteira do texto, seja ele curto ou longo. Vive dentro
-/// da rolagem: sobe junto com imagem e texto.
-class _TelaCompridaImpasto extends StatelessWidget {
-  const _TelaCompridaImpasto({
-    required this.capa,
-    required this.textura,
-    required this.clara,
-    required this.alturaDesenho,
-    this.capaReserva,
-    this.continuacaoDaPintura = false,
-    this.paginaInteira = false,
-  });
-  final String capa;
-  final String textura;
-  final bool clara;
-  final double alturaDesenho;
-
-  /// Capítulo da Bíblia (Cainã, 2026-12-27): a pintura e o
-  /// fundo são UMA COISA SÓ. A arte do capítulo já nasce com
-  /// a cena no topo dissolvendo, dentro da própria imagem,
-  /// na textura impasto que continua pela página — mesmo
-  /// traço, mesma tinta. Por isso aqui NÃO entra degradê,
-  /// transparência, véu nem sombra de código sobre a
-  /// pintura: o fundo abaixo do desenho é a faixa de
-  /// textura da própria pintura, repetida espelhada, para
-  /// a pincelada continuar sem emenda até o fim do texto.
-  final bool continuacaoDaPintura;
-
-  /// Imagem de reserva se a capa ainda não existe no
-  /// aparelho (capítulos aguardando a pintura própria).
-  final String? capaReserva;
-
-  /// AMOSTRA página inteira (Cainã, 2026-12-28): a capa é
-  /// UMA pintura comprida só — cena, título pintado e a
-  /// textura impasto continuando na mesma imagem até o fim
-  /// da rolagem. Nada por cima dela: sem bloco repetido,
-  /// sem faixa espelhada, sem alfa/desfoque sobre o título
-  /// e sem recorte de textura. A imagem cobre a altura
-  /// inteira do conteúdo de uma vez.
-  final bool paginaInteira;
-
-  @override
-  Widget build(BuildContext context) {
-    if (paginaInteira) {
-      return SizedBox.expand(
-        child: Image.asset(
-          capa,
-          fit: BoxFit.cover,
-          alignment: Alignment.topCenter,
-          errorBuilder: capaReserva == null
-              ? null
-              : (_, _, _) => Image.asset(
-                  capaReserva!,
-                  fit: BoxFit.cover,
-                  alignment: Alignment.topCenter,
-                ),
-        ),
-      );
-    }
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        // Fundo nunca desgruda do topo nem do fim.
-        return Stack(
-          fit: StackFit.expand,
-          clipBehavior: Clip.none,
-          children: [
-            // Textura espelhada contínua estendida 1200
-            // acima e abaixo: overscroll revela a mesma
-            // pincelada rolando junto, sem emenda no topo,
-            // sem emenda no fim, sem branco/cor lisa.
-            if (!continuacaoDaPintura) ...[
-              Positioned(
-                top: -1200,
-                bottom: -1200,
-                left: 0,
-                right: 0,
-                child: TexturaImpastoEspelhada(asset: textura),
-              ),
-              // Véu leve e uniforme sobre a textura (não é
-              // fundo de cor lisa): só assenta a leitura,
-              // a pincelada grossa continua bem visível.
-              // No capítulo não entra véu nenhum: a textura
-              // é a da própria pintura.
-              Positioned(
-                top: -1200,
-                bottom: -1200,
-                left: 0,
-                right: 0,
-                child: ColoredBox(
-                  color: clara
-                      ? const Color(0x24FFF6E3)
-                      : const Color(0x38000000),
-                ),
-              ),
-            ],
-            // Capítulo: abaixo do desenho, o fundo é a
-            // faixa de textura da própria pintura repetida
-            // espelhada — a mesma pincelada continua, sem
-            // textura de outro arquivo e sem emenda.
-            if (continuacaoDaPintura)
-              Positioned(
-                top: alturaDesenho,
-                left: 0,
-                right: 0,
-                height:
-                    (constraints.maxHeight.isFinite
-                        ? constraints.maxHeight
-                        : alturaDesenho) -
-                    alturaDesenho +
-                    1200,
-                child: _continuacao(constraints.maxWidth),
-              ),
-            // O desenho, nítido no topo, fundindo na
-            // textura na base — continuação da mesma tela,
-            // sem emenda nem corte. Acima do topo vai o
-            // mesmo desenho ESPELHADO: ao puxar a página
-            // para baixo (overscroll), a pintura continua
-            // sem linha reta de recorte — o fundo nunca
-            // desgruda do topo. Na amostra do fundo longo
-            // NÃO há espelho: o topo fica grudado no topo e
-            // puxar só estica um pouco (overscroll ancorado).
-            Positioned(
-              top: -alturaDesenho,
-              left: 0,
-              right: 0,
-              height: alturaDesenho,
-              child: Transform(
-                alignment: Alignment.center,
-                transform: Matrix4.diagonal3Values(1, -1, 1),
-                child: _desenho(),
-              ),
-            ),
-            Positioned(
-              top: 0,
-              left: 0,
-              right: 0,
-              height: alturaDesenho,
-              child: _desenho(),
-            ),
-          ],
-        );
-      },
-    );
-  }
-
-  Widget _imagem() {
-    return Image.asset(
-      capa,
-      fit: BoxFit.cover,
-      alignment: Alignment.topCenter,
-      errorBuilder: capaReserva == null
-          ? null
-          : (_, _, _) => Image.asset(
-              capaReserva!,
-              fit: BoxFit.cover,
-              alignment: Alignment.topCenter,
-            ),
-    );
-  }
-
-  Widget _desenho() {
-    // Capítulo: pintura inteira, opaca, sem degradê nem
-    // transparência — a dissolução cena→textura já está
-    // pintada dentro da própria arte.
-    if (continuacaoDaPintura) return _imagem();
-    return ShaderMask(
-      shaderCallback: (rect) => LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        stops: [0.62, 1],
-        colors: [Colors.white, Colors.transparent],
-      ).createShader(rect),
-      blendMode: BlendMode.dstIn,
-      child: _imagem(),
-    );
-  }
-
-  /// Fundo do capítulo: faixa de textura da base da
-  /// própria pintura, repetida espelhada para baixo.
-  /// A primeira faixa é o espelho da base do desenho,
-  /// então a pincelada continua exatamente onde o
-  /// desenho termina — sem emenda, sem outra textura.
-  Widget _continuacao(double largura) {
-    // Faixa curta da base: só textura, abaixo do
-    // título desenhado na arte.
-    const faixa = 28.0;
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final total = constraints.maxHeight.isFinite
-            ? constraints.maxHeight
-            : faixa * 8;
-        final quantidade = (total / faixa).ceil();
-        return ClipRect(
-          child: OverflowBox(
-            alignment: Alignment.topCenter,
-            minHeight: total,
-            maxHeight: total + faixa * 2,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                for (var i = 0; i < quantidade; i++)
-                  SizedBox(
-                    height: faixa,
-                    width: largura,
-                    child: ClipRect(
-                      child: Transform(
-                        alignment: Alignment.center,
-                        transform: Matrix4.diagonal3Values(
-                          1,
-                          i.isEven ? -1 : 1,
-                          1,
-                        ),
-                        child: OverflowBox(
-                          alignment: Alignment.bottomCenter,
-                          minHeight: alturaDesenho,
-                          maxHeight: alturaDesenho,
-                          child: SizedBox(
-                            width: largura,
-                            height: alturaDesenho,
-                            child: _imagem(),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-}
-
-// ---------------------------------------------------------------------------
-// Integração 2026-12-28: Palavra do dia, santos, coleção e áudio.
-// ---------------------------------------------------------------------------
-
 /// Carrega coleção e santos seguidos do aparelho. Falha de
 /// leitura não quebra a tela: os botões tentam de novo ao tocar
 /// (cada alteração recarrega antes de gravar).
@@ -1891,22 +1592,6 @@ enum _TomCardTopo {
   Color get corTexto => escuro ? ShemaColors.creme : const Color(0xFF382A16);
   Color get corKicker =>
       escuro ? const Color(0xFFFFC21F) : const Color(0xFF8A5A00);
-}
-
-/// Xadrez do topo, de trás para a frente: o card colado na
-/// primeira publicação tem o tom oposto ao dela, e assim por
-/// diante; os escuros alternam azul/escura (e giram com o dia).
-_TomCardTopo _tomDoTopo({
-  required int posicao,
-  required int total,
-  required bool primeiraPublicacaoClara,
-  required DateTime dia,
-}) {
-  final distancia = total - posicao; // 1 = colado na 1ª publicação
-  final claro = primeiraPublicacaoClara ? distancia.isEven : distancia.isOdd;
-  if (claro) return _TomCardTopo.clara;
-  final ordemEscuro = (distancia - 1) ~/ 2 + indiceDiaPalavraDia(dia);
-  return ordemEscuro.isEven ? _TomCardTopo.azul : _TomCardTopo.escura;
 }
 
 /// Superfície impasto dos cards do topo: textura inteira, sem
@@ -2108,17 +1793,12 @@ class _CardSantoFeed extends StatelessWidget {
     required this.santo,
     required this.tom,
     required this.ehDoDia,
-    this.idSeguido,
   });
   final SantoInfo santo;
   final _TomCardTopo tom;
   final bool ehDoDia;
 
-  /// Id como está gravado em SantosSeguidos (pode ser uma forma
-  /// antiga do nome); seguir/deixar de seguir mexe neste id.
-  final String? idSeguido;
-
-  String get _id => idSeguido ?? santo.nome;
+  String get _id => santo.nome;
 
   /// Momento/texto do card, sempre inteiro (nunca cortado):
   /// seguido mostra um momento do perfil, girando por dia;
@@ -2470,134 +2150,5 @@ class _ArtePalavraDiaScreenState extends State<_ArtePalavraDiaScreen> {
         ),
       ),
     );
-  }
-}
-
-/// Voz TTS do aparelho pelo canal nativo existente
-/// (br.com.dabarcatolico.dabar/voz), adaptada ao contrato do
-/// ControladorAudioLeitura.
-///
-/// Limitação honesta do canal: ele só tem `falar` (enfileira e
-/// responde na hora) e `parar` — não avisa o fim da fala nem
-/// pausa de verdade. Por isso o fim de cada trecho é estimado
-/// pelo tamanho do texto (ritmo de leitura), e pausar para a
-/// voz e retomar relê o trecho a partir da palavra estimada
-/// onde a pausa caiu. Se o aparelho recusar a voz (resposta
-/// falsa ou canal ausente), `falar` lança e o controlador põe
-/// a leitura em estado de erro, mostrado na tela.
-class _VozNativaConteudo implements VozAudioLeitura {
-  static const _canal = MethodChannel('br.com.dabarcatolico.dabar/voz');
-
-  int _geracao = 0;
-  Completer<void>? _fimTrecho;
-  Timer? _temporizador;
-  DateTime? _inicioFala;
-  Duration _duracaoEstimada = Duration.zero;
-  String _restante = '';
-  IdiomaLeitura _idioma = IdiomaLeitura.portugues;
-  bool _pausado = false;
-
-  /// Ritmo estimado da voz do aparelho: ~12 caracteres por
-  /// segundo no ritmo pedido abaixo, com respiro no fim.
-  Duration _estimar(String texto) =>
-      Duration(milliseconds: 450 + (texto.length * 1000 ~/ 12));
-
-  Future<void> _falarNativo(String texto, IdiomaLeitura idioma) async {
-    final ok = await _canal.invokeMethod<bool>('falar', {
-      'texto': texto,
-      'idioma': idioma == IdiomaLeitura.espanol ? 'es-ES' : 'pt-BR',
-      'voz': '',
-      'tom': 0.92,
-      'ritmo': 0.92,
-    });
-    if (ok != true) {
-      throw StateError('Voz do aparelho indisponível.');
-    }
-  }
-
-  void _agendarFim(int geracao) {
-    _temporizador?.cancel();
-    _inicioFala = DateTime.now();
-    _duracaoEstimada = _estimar(_restante);
-    _temporizador = Timer(_duracaoEstimada, () {
-      if (geracao != _geracao) return;
-      final fim = _fimTrecho;
-      _fimTrecho = null;
-      _restante = '';
-      fim?.complete();
-    });
-  }
-
-  @override
-  Future<void> falar(String texto, {required IdiomaLeitura idioma}) async {
-    final geracao = ++_geracao;
-    _pausado = false;
-    _idioma = idioma;
-    _restante = texto;
-    _inicioFala = null;
-    _duracaoEstimada = Duration.zero;
-    _fimTrecho = Completer<void>();
-    await _falarNativo(texto, idioma);
-    if (geracao != _geracao) return;
-    _agendarFim(geracao);
-    await _fimTrecho!.future;
-  }
-
-  @override
-  Future<void> pausar() async {
-    if (_pausado || _fimTrecho == null) return;
-    _pausado = true;
-    _temporizador?.cancel();
-    // Onde a pausa caiu, pela fração estimada já falada; a
-    // retomada relê da próxima palavra inteira.
-    final inicio = _inicioFala;
-    if (inicio != null && _duracaoEstimada.inMilliseconds > 0) {
-      final fracao =
-          (DateTime.now().difference(inicio).inMilliseconds /
-                  _duracaoEstimada.inMilliseconds)
-              .clamp(0.0, 1.0);
-      var corte = (_restante.length * fracao).floor();
-      while (corte < _restante.length && _restante[corte] != ' ') {
-        corte++;
-      }
-      _restante = _restante.substring(corte).trimLeft();
-    }
-    try {
-      await _canal.invokeMethod<bool>('parar');
-    } catch (_) {
-      // Pausar nunca quebra a leitura.
-    }
-  }
-
-  @override
-  Future<void> retomar() async {
-    if (!_pausado) return;
-    _pausado = false;
-    if (_restante.isEmpty) {
-      final fim = _fimTrecho;
-      _fimTrecho = null;
-      fim?.complete();
-      return;
-    }
-    final geracao = _geracao;
-    await _falarNativo(_restante, _idioma);
-    if (geracao != _geracao || _pausado) return;
-    _agendarFim(geracao);
-  }
-
-  @override
-  Future<void> parar() async {
-    _geracao++;
-    _pausado = false;
-    _temporizador?.cancel();
-    _restante = '';
-    final fim = _fimTrecho;
-    _fimTrecho = null;
-    fim?.complete();
-    try {
-      await _canal.invokeMethod<bool>('parar');
-    } catch (_) {
-      // Parar nunca quebra quem chamou.
-    }
   }
 }

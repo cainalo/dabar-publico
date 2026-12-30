@@ -40,8 +40,19 @@ enum TomFundoPagina { clara, azul, escura }
 /// longas geradas por tom, basta trocar [assetTextura] e
 /// desligar o filtro.
 const assetTexturaLonga = 'assets/fundo/impasto-longo-amostra-angelus.webp';
-const _larguraTextura = 720.0;
-const _alturaTextura = 2880.0;
+const _larguraTextura = 1024.0;
+const _alturaTextura = 3072.0;
+
+/// Fundo HQ próprio de cada capítulo (Cainã, 2026-12-28):
+/// um arquivo 1024×3072 por capítulo, offline no APK mesmo
+/// gigante — relevo impasto nítido dos painéis HQ gerados,
+/// recolorido pela paleta da pintura do próprio capítulo.
+/// Sai o fundo procedural borrado das pinturas compridas e
+/// a textura compartilhada atrás dos versículos: cada
+/// capítulo rola sobre o seu fundo, sem faixa repetida.
+String assetFundoCapitulo(String codigoLivro, int capitulo) =>
+    'assets/fundo_capitulos/${codigoLivro.toLowerCase()}-'
+    '${capitulo.toString().padLeft(2, '0')}.webp';
 
 ColorFilter? _filtroDoTom(TomFundoPagina tom) => switch (tom) {
   TomFundoPagina.clara => null,

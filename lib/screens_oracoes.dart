@@ -72,7 +72,7 @@ class _OracoesScreenState extends State<OracoesScreen> {
   int _pagina = 0;
   static const _porPagina = 6;
 
-  VozLeitura get _voz => widget.voz ?? VozLeituraAparelho();
+  VozLeitura get _voz => widget.voz ?? VozLeituraGravada();
 
   @override
   Widget build(BuildContext context) {
@@ -1652,6 +1652,11 @@ class _SegmentoIdioma extends StatelessWidget {
   }
 }
 
+/// Último aviso de "sem gravação": no terço automático em
+/// espanhol (ainda sem gravação) cada passo tentaria avisar;
+/// o limite se declara uma vez, não a cada conta.
+DateTime? _ultimoAvisoSemGravacao;
+
 Future<ResultadoVoz> _falarTexto(
   BuildContext context, {
   required ShemaStore store,
@@ -1670,17 +1675,25 @@ Future<ResultadoVoz> _falarTexto(
     texto: texto,
     idioma: idioma,
     perfil: perfilVozPorId(store.perfil.vozPerfil),
-    vozAparelho: store.perfil.vozAparelho,
     oracaoId: oracaoId,
   );
   // A voz é gravada e embutida: nada aqui depende do aparelho.
   // Cancelada não avisa nada; sem gravação e falha de verdade
   // avisam o que realmente aconteceu, sem empilhar avisos.
-  final aviso = switch (resultado) {
+  var aviso = switch (resultado) {
     ResultadoVoz.semGravacao => textos.oracaoSemVoz,
     ResultadoVoz.falhou => textos.naoConseguiTocarVoz,
     _ => null,
   };
+  if (resultado == ResultadoVoz.semGravacao) {
+    final agora = DateTime.now();
+    final ultimo = _ultimoAvisoSemGravacao;
+    if (ultimo != null && agora.difference(ultimo).inSeconds < 60) {
+      aviso = null;
+    } else {
+      _ultimoAvisoSemGravacao = agora;
+    }
+  }
   if (aviso != null && context.mounted) {
     ScaffoldMessenger.of(context)
       ..clearSnackBars()
@@ -1711,7 +1724,7 @@ class _OracaoScreenState extends State<OracaoScreen> {
   late IdiomaOracao _idioma = widget.idiomaInicial ?? idiomaOracaoDoApp;
   bool _falando = false;
 
-  VozLeitura get _voz => widget.voz ?? VozLeituraAparelho();
+  VozLeitura get _voz => widget.voz ?? VozLeituraGravada();
 
   @override
   void dispose() {
@@ -1955,7 +1968,7 @@ class _VozesScreenState extends State<VozesScreen> {
   IdiomaOracao _idioma = idiomaOracaoDoApp;
   bool _falando = false;
 
-  VozLeitura get _voz => widget.voz ?? VozLeituraAparelho();
+  VozLeitura get _voz => widget.voz ?? VozLeituraGravada();
 
   @override
   void initState() {
@@ -2007,7 +2020,6 @@ class _VozesScreenState extends State<VozesScreen> {
               await _voz.parar();
               if (!mounted) return;
               widget.store.perfil.vozPerfil = perfil.id;
-              widget.store.perfil.vozAparelho = '';
               widget.store.atualizar();
               setState(() => _falando = false);
             },
@@ -2167,7 +2179,7 @@ class _TercoInicioScreenState extends State<TercoInicioScreen> {
   late IdiomaOracao _idioma;
   late bool _vozAutomatica;
 
-  VozLeitura get _voz => widget.voz ?? VozLeituraAparelho();
+  VozLeitura get _voz => widget.voz ?? VozLeituraGravada();
 
   @override
   void initState() {
@@ -2482,7 +2494,7 @@ class _TercoScreenState extends State<TercoScreen> {
   bool _falando = false;
   int _direcao = 1;
 
-  VozLeitura get _voz => widget.voz ?? VozLeituraAparelho();
+  VozLeitura get _voz => widget.voz ?? VozLeituraGravada();
   bool get _terminou => _passo >= _passos.length;
   PassoTerco get _atual => _passos[_passo.clamp(0, _passos.length - 1)];
 

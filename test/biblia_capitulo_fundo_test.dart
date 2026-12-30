@@ -54,15 +54,15 @@ void main() {
     );
     // Página inteira clara: a pintura aparece UMA vez só
     // (sem espelho acima do topo, sem faixas da base) e
-    // atrás dela vai uma textura longa única, clara, sem
-    // filtro de cor escurecendo a página.
+    // atrás dela vai o fundo HQ próprio deste capítulo
+    // (1024x3072), claro, sem filtro escurecendo a página.
     expect(pintura, findsOneWidget);
     final textura = find.byWidgetPredicate(
       (w) =>
           w is Image &&
           w.image is AssetImage &&
           (w.image as AssetImage).assetName ==
-              'assets/fundo/impasto-longo-amostra-angelus.webp',
+              'assets/fundo_capitulos/gen-01.webp',
     );
     expect(textura, findsOneWidget);
     expect(

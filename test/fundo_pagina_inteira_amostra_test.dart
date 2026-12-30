@@ -1,9 +1,10 @@
-// Página inteira clara (Cainã, 2026-12-28, aprovado e
-// integrado): Êxodo 1 com UMA pintura comprida — cena,
-// título pintado intacto e textura contínua na mesma
-// imagem até o fim da rolagem. Sem bloco repetido, sem
-// alfa sobre o título, sem recorte de textura.
-// Overscroll ancorado. Gera os prints reais.
+// Fundo HQ por capítulo (Cainã, 2026-12-28, amostra
+// aprovada): Êxodo 1 com a pintura 720x900 (cena e título
+// pintado intacto) sobre o fundo impasto nítido próprio
+// 1024x3072, contínuo atrás dos versículos até o fim da
+// rolagem. Sem bloco repetido, sem alfa sobre o título
+// (a dissolução é só na base da pintura, abaixo dele),
+// sem recorte de textura. Overscroll ancorado. Prints reais.
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -19,6 +20,7 @@ import 'package:dabar/store.dart';
 import 'package:dabar/theme.dart';
 
 const _pagina = 'assets/capitulos/exo-01.webp';
+const _fundo = 'assets/fundo_capitulos/exo-01.webp';
 
 Finder _imagem(String asset) => find.byWidgetPredicate(
   (w) =>
@@ -172,21 +174,17 @@ void main() {
       ),
     );
     await foto('01-exodo-pagina-inteira-topo.png');
-    // Uma pintura comprida só, nenhuma outra imagem de
-    // fundo: sem bloco repetido, sem textura separada e
-    // sem pintura espelhada. Nada por cima do título
-    // pintado (sem ShaderMask/alfa sobre a arte).
+    // Pintura uma vez só + fundo HQ próprio do capítulo:
+    // sem bloco repetido, sem textura compartilhada e sem
+    // pintura espelhada.
     expect(_imagem(_pagina), findsOneWidget);
+    expect(_imagem(_fundo), findsOneWidget);
     expect(
       _imagem('assets/fundo/impasto-bloco-tela-amostra.webp'),
       findsNothing,
     );
     expect(
       _imagem('assets/fundo/impasto-longo-amostra-angelus.webp'),
-      findsNothing,
-    );
-    expect(
-      find.ancestor(of: _imagem(_pagina), matching: find.byType(ShaderMask)),
       findsNothing,
     );
     final paginaRect = tester.getRect(_imagem(_pagina).first);
@@ -196,16 +194,20 @@ void main() {
     expect(paginaRect.top, lessThanOrEqualTo(0));
     expect(paginaRect.left, 0);
 
+    // Pintura inteira na largura da tela (720x900).
+    expect(paginaRect.height, closeTo(390 * 900 / 720, 2));
     var pos = posicao();
     // ignore: avoid_print
     print('ALTURA_CONTEUDO=${pos.maxScrollExtent + 844}');
-    // A pintura cobre a altura inteira do conteúdo:
+    // O fundo HQ cobre a altura inteira do conteúdo:
     // rolagem máxima + altura da área rolável.
+    final fundoRect = tester.getRect(_imagem(_fundo).first);
+    expect(fundoRect.top, lessThanOrEqualTo(0));
     expect(
-      paginaRect.height,
+      fundoRect.height,
       closeTo(pos.maxScrollExtent + pos.viewportDimension, 1),
     );
-    expect(paginaRect.height, greaterThan(844));
+    expect(fundoRect.height, greaterThan(844));
     pos.jumpTo(pos.maxScrollExtent / 2);
     await foto('02-exodo-pagina-inteira-meio.png');
     pos.jumpTo(pos.maxScrollExtent);

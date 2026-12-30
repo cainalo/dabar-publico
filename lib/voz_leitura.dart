@@ -1,7 +1,10 @@
 /// Vozes de leitura do Dabar: um narrador só por perfil, gravado e
 /// embutido no app. Serena (feminina profunda) e Forte (masculina
 /// profunda) leem todas as orações e o terço inteiro, em português
-/// e em latim — nunca mistura com a voz do aparelho no meio.
+/// e em latim — nunca mistura com a voz do aparelho no meio
+/// (Cainã, 2026-12-28: a voz padrão do aparelho é ruim; sem
+/// gravação na voz do perfil, não fala). Em espanhol ainda não há
+/// gravação: a oração em espanhol NÃO cai no arquivo em português.
 library;
 
 import 'dart:async';
@@ -27,7 +30,8 @@ class PerfilVoz {
   final String id;
   final String nome;
 
-  /// Multiplicadores do TTS: 1 é o padrão do aparelho.
+  /// Registro histórico do perfil (tom/ritmo da geração das
+  /// gravações). Não é aplicado a TTS nenhum: não há TTS.
   final double tom;
   final double ritmo;
 
@@ -63,26 +67,6 @@ const perfisVoz = <PerfilVoz>[
 PerfilVoz perfilVozPorId(String? id) =>
     perfisVoz.firstWhere((p) => p.id == id, orElse: () => perfisVoz.first);
 
-class VozDoAparelho {
-  const VozDoAparelho({
-    required this.nome,
-    required this.idioma,
-    this.qualidade = 0,
-  });
-
-  final String nome;
-  final String idioma;
-  final int qualidade;
-
-  String get rotulo {
-    final limpo = nome
-        .replaceAll(RegExp(r'[-_]+'), ' ')
-        .replaceAll(RegExp(r'\s+'), ' ')
-        .trim();
-    return limpo.isEmpty ? idioma : limpo;
-  }
-}
-
 /// Como terminou um pedido de leitura. Cancelada (parou, avançou
 /// de passo, trocou de tela ou outra leitura começou) não é
 /// falha e nunca vira aviso: antes tudo isso voltava `false` e a
@@ -93,19 +77,27 @@ enum ResultadoVoz { falando, cancelada, semGravacao, falhou }
 
 /// Contrato da voz, trocável em teste e print.
 abstract interface class VozLeitura {
-  Future<List<VozDoAparelho>> vozes();
   Future<ResultadoVoz> falar({
     required String texto,
     required IdiomaOracao idioma,
     required PerfilVoz perfil,
-    String vozAparelho = '',
     String? oracaoId,
   });
   Future<void> parar();
 }
 
-/// Perfis com voz gravada embutida: Serena e Forte, nos dois
-/// idiomas. O latim foi gravado na mesma voz de cada perfil.
+/// Perfil de voz vigente (Serena/Forte), espelhado pela store ao
+/// carregar/salvar. Telas sem store à mão (página interna aberta
+/// pelo feed) leem daqui — a escolha continua sendo só a do
+/// perfil, nunca uma voz do aparelho.
+final vozPerfilAtual = ValueNotifier<String>('serena');
+
+PerfilVoz get perfilVozAtual => perfilVozPorId(vozPerfilAtual.value);
+
+/// Perfis com voz gravada embutida: Serena e Forte, em português
+/// e em latim (mesma voz de cada perfil). Espanhol: sem gravação
+/// por enquanto — limite declarado, nunca arquivo em português
+/// lendo texto em espanhol.
 const perfisComVozGravada = {'serena', 'forte'};
 
 /// Tudo que o narrador lê: as 28 orações do catálogo, as partes
@@ -163,6 +155,7 @@ String? caminhoVozGravada({
   if (oracaoId == null) return null;
   if (!perfisComVozGravada.contains(perfil.id)) return null;
   if (!oracoesComVozGravada.contains(oracaoId)) return null;
+  if (idioma == IdiomaOracao.espanol) return null;
   // Base64 em texto, como os avatares: o envio ao GitHub não
   // aceita binário, e o app decodifica na hora de tocar.
   return idioma == IdiomaOracao.latim
@@ -170,7 +163,9 @@ String? caminhoVozGravada({
       : 'audio/oracoes_b64/${perfil.id}-$oracaoId.b64';
 }
 
-class VozLeituraAparelho implements VozLeitura {
+/// Toca a gravação do perfil. O nome antigo (VozLeituraAparelho)
+/// saiu: de aparelho aqui não há nada.
+class VozLeituraGravada implements VozLeitura {
   /// Um único tocador para o app inteiro: cada tela criava a sua
   /// instância e o "Parar" parava um tocador diferente do que estava
   /// falando (bug relatado no aparelho em 2026-12-21).
@@ -182,15 +177,8 @@ class VozLeituraAparelho implements VozLeitura {
   static StreamSubscription<void>? _fim;
   static final _cache = <String, Uint8List>{};
 
-  static Future<Uint8List> _bytes(String caminho) async {
-    final pronto = _cache[caminho];
-    if (pronto != null) return pronto;
-    final texto = await rootBundle.loadString('assets/$caminho');
-    final bytes = base64Decode(texto.trim());
-    // Ave Maria repete dezenas de vezes no terço: fica em memória.
-    if (_cache.length < 24) _cache[caminho] = bytes;
-    return bytes;
-  }
+  static Future<Uint8List> _bytes(String caminho) =>
+      carregarVozB64(caminho, cache: _cache);
 
   static void _ouvirFim() {
     _fim ??= _gravada.onPlayerComplete.listen((_) {
@@ -200,14 +188,10 @@ class VozLeituraAparelho implements VozLeitura {
   }
 
   @override
-  Future<List<VozDoAparelho>> vozes() async => const [];
-
-  @override
   Future<ResultadoVoz> falar({
     required String texto,
     required IdiomaOracao idioma,
     required PerfilVoz perfil,
-    String vozAparelho = '',
     String? oracaoId,
   }) async {
     final geracao = ++_geracao;
@@ -266,25 +250,21 @@ String textoParaVoz(String texto) => texto
     .replaceAll(RegExp(r'\s+'), ' ')
     .trim();
 
-/// Vozes úteis para a tela de escolha: só português e latim.
-/// Voz de outra língua lendo português soa estranha (relato de
-/// 2026-12-21), então italiano/espanhol não aparecem mais aqui.
-List<VozDoAparelho> vozesParaEscolha(List<VozDoAparelho> todas) {
-  int prioridade(VozDoAparelho v) {
-    final idioma = v.idioma.toLowerCase();
-    if (idioma.startsWith('pt')) return 0;
-    if (idioma.startsWith('la')) return 1;
-    return 2;
-  }
+/// Carrega um áudio gravado em base64 de `assets/<caminho>`,
+/// com cache curto em memória (Ave Maria repete dezenas de
+/// vezes no terço). Compartilhado com a leitura de textos
+/// corridos gravados (`voz_gravada_leitura.dart`).
+final _cacheVozB64 = <String, Uint8List>{};
 
-  final filtradas = [
-    for (final v in todas)
-      if (prioridade(v) < 2) v,
-  ];
-  filtradas.sort((a, b) {
-    final p = prioridade(a).compareTo(prioridade(b));
-    if (p != 0) return p;
-    return b.qualidade.compareTo(a.qualidade);
-  });
-  return filtradas;
+Future<Uint8List> carregarVozB64(
+  String caminho, {
+  Map<String, Uint8List>? cache,
+}) async {
+  final mapa = cache ?? _cacheVozB64;
+  final pronto = mapa[caminho];
+  if (pronto != null) return pronto;
+  final texto = await rootBundle.loadString('assets/$caminho');
+  final bytes = base64Decode(texto.trim());
+  if (mapa.length < 24) mapa[caminho] = bytes;
+  return bytes;
 }

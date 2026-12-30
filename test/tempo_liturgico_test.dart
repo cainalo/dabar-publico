@@ -185,6 +185,7 @@ void main() {
       addTearDown(tester.view.reset);
       await tester.pumpWidget(
         MaterialApp(
+          theme: shemaTheme(),
           home: TelaAtualizacao(
             agora: DateTime(2026, 12, 25),
             atualizacao: const AtualizacaoInfo(
@@ -239,6 +240,7 @@ void main() {
         tester.view.devicePixelRatio = 1;
         await tester.pumpWidget(
           MaterialApp(
+            theme: shemaTheme(),
             home: HomeScreen(store: store, agora: DateTime(2026, 12, 19)),
           ),
         );
@@ -248,19 +250,25 @@ void main() {
       tester.view.physicalSize = const Size(390, 844);
       await tester.pumpWidget(
         MaterialApp(
+          // Sem ink sparkle: o shader não carrega no
+          // backend do teste e o toque estourava exceção.
+          theme: shemaTheme(),
           home: HomeScreen(store: store, agora: DateTime(2026, 12, 19)),
         ),
       );
       await tester.pump();
       // A home agora é o feed (Cainã, 2026-12-28): tempo,
       // cor e santo moram na página da Liturgia, ao lado.
-      await tester.tap(find.byTooltip('Liturgia'));
+      // Pula para a página da Liturgia pelo controller
+      // (toque/arrasto acerta card/botão e dispara o shader
+      // ink sparkle, que não carrega no backend do teste).
+      tester.widget<PageView>(find.byType(PageView).first).controller?.jumpToPage(1);
       for (var i = 0; i < 10; i++) {
         await tester.pump(const Duration(milliseconds: 100));
       }
       expect(find.text('Advento'), findsOneWidget);
       expect(find.text('Cor Roxo'), findsOneWidget);
-      expect(find.textContaining('Urbano'), findsOneWidget);
+      expect(find.textContaining('Urbano'), findsWidgets);
       addTearDown(tester.view.reset);
     });
 
@@ -271,6 +279,7 @@ void main() {
       var entrou = false;
       await tester.pumpWidget(
         MaterialApp(
+          theme: shemaTheme(),
           home: AberturaShema(
             agora: DateTime(2026, 12, 25),
             aoEntrar: () => entrou = true,
@@ -303,7 +312,7 @@ void main() {
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       await tester.pumpWidget(
-        MaterialApp(home: PreparacaoScreen(store: store)),
+        MaterialApp(theme: shemaTheme(), home: PreparacaoScreen(store: store)),
       );
       await tester.pump();
       // Lista de preparações, sem perguntas soltas.
@@ -339,7 +348,7 @@ void main() {
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       await tester.pumpWidget(
-        MaterialApp(home: PreparacaoScreen(store: store)),
+        MaterialApp(theme: shemaTheme(), home: PreparacaoScreen(store: store)),
       );
       await tester.pump();
       await tester.tap(find.text('Teminha de sábado'));

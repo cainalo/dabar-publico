@@ -51,6 +51,8 @@ void main() {
     addTearDown(() => pasta.deleteSync(recursive: true));
     await tester.pumpWidget(
       MaterialApp(
+        // Ripple sem shader ink sparkle (não carrega no teste).
+        theme: ThemeData(splashFactory: InkRipple.splashFactory),
         home: TelaAtualizacao(
           agora: DateTime(2026, 12, 19),
           atualizacao: const AtualizacaoInfo(

@@ -118,10 +118,18 @@ void main() {
       expect(find.text('CNBB'), findsNothing);
       expect(find.text('Intenção'), findsNothing);
       expect(find.text('Bíblia'), findsNothing);
-      // Leituras já na página, com referência e santo do dia.
+      // Palavra/Santo do dia no topo da Liturgia (não no feed);
+      // leituras logo abaixo, com referência e santo do dia.
+      expect(find.textContaining('PALAVRA DO DIA'), findsWidgets);
+      expect(find.textContaining('Santo do dia'), findsWidgets);
+      await tester.scrollUntilVisible(
+        find.text('Primeira leitura'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pump();
       expect(find.text('Primeira leitura'), findsOneWidget);
       expect(find.textContaining('Ct 2,8-14'), findsOneWidget);
-      expect(find.textContaining('Santo do dia'), findsOneWidget);
       await tester.scrollUntilVisible(
         find.text('Evangelho'),
         300,
@@ -131,9 +139,7 @@ void main() {
       expect(find.textContaining('Lc 1,39-45'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
-    testWidgets('abinhas abrem barra café com setas e Hoje', (
-      tester,
-    ) async {
+    testWidgets('abinhas abrem barra café com setas e Hoje', (tester) async {
       tester.view.physicalSize = const Size(390, 844);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);

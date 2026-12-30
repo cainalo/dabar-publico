@@ -94,10 +94,10 @@ class TextosApp {
       _es ? 'Activar el sonido del reel' : 'Ativar o som do reel';
   String get reelPublicado => _es ? 'Reel publicado' : 'Reel publicado';
 
-
   // Funções novas (2026-12-28).
   String get palavraDoDia => _es ? 'Palabra del día' : 'Palavra do dia';
-  String get arteCompartilhar => _es ? 'Arte para compartir' : 'Arte para compartilhar';
+  String get arteCompartilhar =>
+      _es ? 'Arte para compartir' : 'Arte para compartilhar';
   String get minhaColecao => _es ? 'Mi colección' : 'Minha coleção';
   String get guardar => _es ? 'Guardar' : 'Guardar';
   String get guardado => _es ? 'Guardado' : 'Guardado';
@@ -107,9 +107,11 @@ class TextosApp {
   String get favoritos => _es ? 'Favoritos' : 'Favoritos';
   String get versiculos => _es ? 'Versículos' : 'Versículos';
   String get santos => _es ? 'Santos' : 'Santos';
-  String get nadaGuardado => _es ? 'Nada guardado todavía' : 'Nada guardado ainda';
+  String get nadaGuardado =>
+      _es ? 'Nada guardado todavía' : 'Nada guardado ainda';
   String get buscar => _es ? 'Buscar' : 'Buscar';
-  String get buscarDica => _es ? 'Tema, santo, libro o palabra' : 'Tema, santo, livro ou palavra';
+  String get buscarDica =>
+      _es ? 'Tema, santo, libro o palabra' : 'Tema, santo, livro ou palavra';
   String get oracoesBusca => _es ? 'Oraciones' : 'Orações';
   String get seguir => _es ? 'Seguir' : 'Seguir';
   String get seguindo => _es ? 'Siguiendo' : 'Seguindo';
@@ -119,19 +121,23 @@ class TextosApp {
   String get verPerfil => _es ? 'Ver perfil' : 'Ver perfil';
   String get deixarSeguir => _es ? 'Dejar de seguir' : 'Deixar de seguir';
   String get ouvir => _es ? 'Escuchar' : 'Ouvir';
-  String get ouvirLeituras => _es ? 'Escuchar las lecturas' : 'Ouvir as leituras';
+  String get ouvirLeituras =>
+      _es ? 'Escuchar las lecturas' : 'Ouvir as leituras';
   String get pausar => _es ? 'Pausar' : 'Pausar';
   String get continuar => _es ? 'Continuar' : 'Continuar';
   String get parar => _es ? 'Detener' : 'Parar';
-  String get sugestoesErros => _es ? 'Sugerencias y errores' : 'Sugestões e erros';
+  String get sugestoesErros =>
+      _es ? 'Sugerencias y errores' : 'Sugestões e erros';
   String get enviar => _es ? 'Enviar' : 'Enviar';
-  String get copiadoInstagram => _es ? 'Copiado. Pégalo en el Instagram del perfil.' : 'Copiado. Cole no Instagram do perfil.';
-
+  String get copiadoInstagram => _es
+      ? 'Copiado. Pégalo en el Instagram del perfil.'
+      : 'Copiado. Cole no Instagram do perfil.';
 
   // Bíblia.
   String get marcacoes => _es ? 'Marcaciones' : 'Marcações';
   String get historico => _es ? 'Historial' : 'Histórico';
-  String get antigoTestamento => _es ? 'Antiguo Testamento' : 'Antigo Testamento';
+  String get antigoTestamento =>
+      _es ? 'Antiguo Testamento' : 'Antigo Testamento';
   String get novoTestamento => _es ? 'Nuevo Testamento' : 'Novo Testamento';
   String get passarNovoTestamento =>
       _es ? 'Pasar al Nuevo Testamento' : 'Passar para o Novo Testamento';
@@ -147,9 +153,11 @@ class TextosApp {
   String paginaDe(int pagina, int total) => '$pagina de $total';
   String capituloN(int capitulo) => 'Capítulo $capitulo';
   String get semTexto => _es ? 'Sin texto' : 'Sem texto';
-  String get capituloAnterior => _es ? 'Capítulo anterior' : 'Capítulo anterior';
+  String get capituloAnterior =>
+      _es ? 'Capítulo anterior' : 'Capítulo anterior';
   String get proximoCapitulo => _es ? 'Capítulo siguiente' : 'Próximo capítulo';
-  String get capituloSeguinte => _es ? 'Capítulo siguiente' : 'Capítulo seguinte';
+  String get capituloSeguinte =>
+      _es ? 'Capítulo siguiente' : 'Capítulo seguinte';
   String get sublinhar => _es ? 'Subrayar' : 'Sublinhar';
   String get favoritar => _es ? 'Añadir a favoritos' : 'Favoritar';
   String get escreverNota => _es ? 'Escribir nota' : 'Escrever nota';
@@ -157,7 +165,8 @@ class TextosApp {
   String get copiarCitacao => _es ? 'Copiar la cita' : 'Copiar citação';
   String get citacaoCopiada => _es ? 'Cita copiada' : 'Citação copiada';
   String get arteVersiculo => _es ? 'Arte del versículo' : 'Arte do versículo';
-  String get partilharCitacao => _es ? 'Compartir la cita' : 'Partilhar citação';
+  String get partilharCitacao =>
+      _es ? 'Compartir la cita' : 'Partilhar citação';
   String get limparMarcacoes => _es ? 'Borrar las marcas' : 'Limpar marcações';
   String get fechar => _es ? 'Cerrar' : 'Fechar';
   String get semCor => _es ? 'Sin color' : 'Sem cor';
@@ -166,7 +175,8 @@ class TextosApp {
   String get aindaSemComentario => _es
       ? 'Aún sin comentario en este pasaje'
       : 'Ainda sem comentário nesta passagem';
-  String get cancelarSelecao => _es ? 'Cancelar la selección' : 'Cancelar seleção';
+  String get cancelarSelecao =>
+      _es ? 'Cancelar la selección' : 'Cancelar seleção';
   String get artePartilhar =>
       _es ? 'Arte para compartir' : 'Arte para partilhar';
   String get comentarios => _es ? 'Comentarios' : 'Comentários';
@@ -176,8 +186,10 @@ class TextosApp {
       _es ? 'Arte guardada en la galería.' : 'Arte salva na galeria.';
   String get naoConseguiSalvarArte =>
       _es ? 'No pude guardar el arte.' : 'Não consegui salvar a arte.';
-  String get compartilharArte => _es ? 'Compartir el arte' : 'Compartilhar arte';
-  String get salvarGaleria => _es ? 'Guardar en la galería' : 'Salvar na galeria';
+  String get compartilharArte =>
+      _es ? 'Compartir el arte' : 'Compartilhar arte';
+  String get salvarGaleria =>
+      _es ? 'Guardar en la galería' : 'Salvar na galeria';
   String get quadrado => _es ? 'Cuadrado' : 'Quadrado';
   String get notaApagada => _es ? 'Nota borrada' : 'Nota apagada';
   String get notaSalva => _es ? 'Nota guardada' : 'Nota salva';
@@ -196,9 +208,9 @@ class TextosApp {
       : 'Referência · $total ${total == 1 ? 'versículo' : 'versículos'}';
   String resultadosBusca(int total, int mostrados) => _es
       ? '$total ${total == 1 ? 'resultado' : 'resultados'}'
-          '${total > mostrados ? ' · primeros $mostrados' : ''}'
+            '${total > mostrados ? ' · primeros $mostrados' : ''}'
       : '$total ${total == 1 ? 'resultado' : 'resultados'}'
-          '${total > mostrados ? ' · primeiros $mostrados' : ''}';
+            '${total > mostrados ? ' · primeiros $mostrados' : ''}';
   String get todas => _es ? 'Todas' : 'Todas';
   String get notas => _es ? 'Notas' : 'Notas';
   String get marcadas => _es ? 'Marcadas' : 'Marcadas';
@@ -211,8 +223,10 @@ class TextosApp {
       _es ? '¿Borrar el historial?' : 'Limpar o histórico?';
   String get limpar => _es ? 'Borrar' : 'Limpar';
   String get voltar => _es ? 'Volver' : 'Voltar';
-  String get limparHistorico => _es ? 'Borrar el historial' : 'Limpar histórico';
-  String get semLeiturasAinda => _es ? 'Aún sin lecturas' : 'Sem leituras ainda';
+  String get limparHistorico =>
+      _es ? 'Borrar el historial' : 'Limpar histórico';
+  String get semLeiturasAinda =>
+      _es ? 'Aún sin lecturas' : 'Sem leituras ainda';
   String versiculoN(int numero) =>
       _es ? 'Versículo $numero' : 'Versículo $numero';
   String get tirarHistorico =>
@@ -229,39 +243,39 @@ class TextosApp {
   String get creditosBibliaTitulo => _es ? 'Biblia' : 'Bíblia';
   String get creditosBiblia => _es
       ? 'Biblia Portuguesa Mundial (eBible.org). Dominio público, '
-          'borrador en revisión, sin aprobación eclesiástica verificada.'
+            'borrador en revisión, sin aprobación eclesiástica verificada.'
       : 'Bíblia Portuguesa Mundial, eBible.org (porbrbsl). Domínio público. '
-          'Rascunho ainda em revisão, sem aprovação eclesiástica '
-          'verificada. Pode diferir da tradução oficial da CNBB.';
+            'Rascunho ainda em revisão, sem aprovação eclesiástica '
+            'verificada. Pode diferir da tradução oficial da CNBB.';
   String get creditosLiturgiaTitulo =>
       _es ? 'Liturgia Diaria' : 'Liturgia Diária';
   String get creditosLiturgia => _es
       ? 'Referencias del Leccionario romano en Brasil. Texto oficial: '
-          'Liturgia Diaria de las Ediciones CNBB.'
+            'Liturgia Diaria de las Ediciones CNBB.'
       : 'Referências do Lecionário romano no Brasil. Texto oficial: '
-          'Liturgia Diária das Edições CNBB.';
+            'Liturgia Diária das Edições CNBB.';
   String get creditosCantosTitulo =>
       _es ? 'Cantos del Camino' : 'Cantos do Caminho';
   String get creditosCantos => _es
       ? 'Nombres y etapas: Ressuscitou, portal del Camino Neocatecumenal '
-          'en Brasil (cn.org.br). Letras, partituras y grabaciones no '
-          'están en la app.'
+            'en Brasil (cn.org.br). Letras, partituras y grabaciones no '
+            'están en la app.'
       : 'Nomes e etapas: Ressuscitou, portal do Caminho Neocatecumenal '
-          'no Brasil (cn.org.br). Letras, partituras e gravações não '
-          'estão no app.';
+            'no Brasil (cn.org.br). Letras, partituras e gravações não '
+            'estão no app.';
   String get creditosImagensTitulo => _es ? 'Imágenes' : 'Imagens';
   String get creditosImagens => _es
       ? 'Ilustraciones originales de Dabar, inspiradas en el lenguaje de los '
-          'iconos. Ninguna obra de Kiko Argüello es copiada.'
+            'iconos. Ninguna obra de Kiko Argüello es copiada.'
       : 'Ilustrações originais do Dabar, inspiradas na linguagem dos '
-          'ícones. Nenhuma obra do Kiko Argüello é copiada.';
+            'ícones. Nenhuma obra do Kiko Argüello é copiada.';
   String get creditosComentariosTitulo => _es ? 'Comentarios' : 'Comentários';
   String get creditosComentarios => _es
       ? 'Comentarios de los versículos: redacción de Dabar, en la tradición de la '
-          'Iglesia. Citas de los cantos: el pasaje del que nació cada canto.'
+            'Iglesia. Citas de los cantos: el pasaje del que nació cada canto.'
       : 'Comentários dos versículos: redação do Dabar, na tradição da '
-          'Igreja. Citações dos cantos: a passagem de onde cada canto '
-          'nasceu.';
+            'Igreja. Citações dos cantos: a passagem de onde cada canto '
+            'nasceu.';
   String get creditosSonsTitulo => _es ? 'Sonidos' : 'Sons';
   String get creditosSons => _es
       ? 'Música y efectos originales sintetizados para Dabar.'
@@ -327,6 +341,14 @@ class TextosApp {
   String get naoConseguiTocarVoz => _es
       ? 'No pude reproducir la voz grabada.'
       : 'Não consegui tocar a voz gravada.';
+
+  /// Limite declarado da leitura corrida: sem gravação na voz
+  /// do perfil (Serena/Forte), não se usa a voz do aparelho.
+  String semGravacaoNaVoz(String nome) => _es
+      ? 'Aún sin grabación en la voz $nome para este texto. '
+            'No uso la voz del dispositivo.'
+      : 'Ainda sem gravação na voz $nome para este texto. '
+            'Não uso a voz do aparelho.';
   String ouvirEm(String idioma) =>
       _es ? 'Escuchar en $idioma' : 'Ouvir em $idioma';
   String get ouvirAveMaria => _es ? 'Escuchar el Ave María' : 'Ouvir Ave Maria';
@@ -395,9 +417,8 @@ class TextosApp {
   String get paraGuardar => _es ? 'Para guardar' : 'Para guardar';
   String get momento => _es ? 'Momento' : 'Momento';
   String get publicacoes => _es ? 'Publicaciones' : 'Publicações';
-  String hojeIgrejaCelebra(String nome) => _es
-      ? 'Hoy la Iglesia celebra a $nome.'
-      : 'Hoje a Igreja celebra $nome.';
+  String hojeIgrejaCelebra(String nome) =>
+      _es ? 'Hoy la Iglesia celebra a $nome.' : 'Hoje a Igreja celebra $nome.';
   String reconheceSePor(String atributos) =>
       _es ? 'Se le reconoce por: $atributos.' : 'Reconhece-se por: $atributos.';
   String padroeiroDe(String padroeiro) =>
@@ -435,11 +456,11 @@ class TextosApp {
   String get naoDeuAbrirInstalador => _es
       ? 'No se pudo abrir el instalador'
       : 'Não deu para abrir o instalador';
-  String get naoDeuBaixar => _es ? 'No se pudo descargar' : 'Não deu para baixar';
+  String get naoDeuBaixar =>
+      _es ? 'No se pudo descargar' : 'Não deu para baixar';
   String get oQueMudou => _es ? 'Qué cambió' : 'O que mudou';
   String get proximo => _es ? 'Siguiente' : 'Próximo';
   String get pular => _es ? 'Saltar' : 'Pular';
-
 
   // Sala e mural.
   String get encontroTurma => _es ? 'Encuentro del grupo' : 'Encontro da turma';
@@ -468,7 +489,8 @@ class TextosApp {
   String get codigoSala => _es ? 'Código de la sala' : 'Código da sala';
   String get entrando => _es ? 'Entrando…' : 'Entrando…';
   String get entrarNaSala => _es ? 'Entrar en la sala' : 'Entrar na sala';
-  String get lerQrCamera => _es ? 'Leer QR con la cámara' : 'Ler QR com a câmera';
+  String get lerQrCamera =>
+      _es ? 'Leer QR con la cámara' : 'Ler QR com a câmera';
   String get encerrarSalaTodos =>
       _es ? '¿Cerrar la sala para todos?' : 'Encerrar a sala para todos?';
   String get sairDaSala => _es ? '¿Salir de la sala?' : 'Sair da sala?';
@@ -486,8 +508,9 @@ class TextosApp {
   String get anfitriaoMinusculo => _es ? 'anfitrión' : 'anfitrião';
   String get reconectarMinusculo => _es ? 'reconectar…' : 'reconectar…';
   String get quemJaChegou => _es ? 'Quién ya llegó' : 'Quem já chegou';
-  String get mostrarQrTurma =>
-      _es ? 'Mostrar QR para que el grupo entre' : 'Mostrar QR para a turma entrar';
+  String get mostrarQrTurma => _es
+      ? 'Mostrar QR para que el grupo entre'
+      : 'Mostrar QR para a turma entrar';
   String get personagem => _es ? 'Personaje' : 'Personagem';
   String get estouPronto => _es ? 'Estoy listo' : 'Estou pronto';
   String get estouProntoCheck => _es ? 'Estoy listo ✓' : 'Estou pronto ✓';
@@ -519,7 +542,8 @@ class TextosApp {
   String get esperandoAnfitriao => _es
       ? 'Esperando a que el anfitrión empiece lo siguiente…'
       : 'Esperando o anfitrião começar o próximo…';
-  String versaoTurmaN(int n) => _es ? 'Versión del grupo $n' : 'Versão da turma $n';
+  String versaoTurmaN(int n) =>
+      _es ? 'Versión del grupo $n' : 'Versão da turma $n';
   String fotoN(int n) => _es ? 'Foto $n' : 'Foto $n';
   String get podioEncontro => _es ? 'Podio del encuentro' : 'Pódio do encontro';
   String posicaoN(int n) => _es ? '$n.º' : '$nº';
@@ -536,7 +560,8 @@ class TextosApp {
   String get entrarNaSalaQr => _es ? 'Entrar en la sala' : 'Entrar na sala';
   String codigoSalaValor(String codigo) =>
       _es ? 'Código de la sala: $codigo' : 'Código da sala: $codigo';
-  String get comoQuerJogar => _es ? '¿Cómo quieres jugar?' : 'Como você quer jogar?';
+  String get comoQuerJogar =>
+      _es ? '¿Cómo quieres jugar?' : 'Como você quer jogar?';
   String get jogarSozinhoBots =>
       _es ? 'Jugar solo, con bots' : 'Jogar sozinho, com bots';
   String get voce => _es ? 'Tú' : 'Você';
@@ -551,7 +576,8 @@ class TextosApp {
   String get abrirVotacao => _es ? 'Abrir la votación' : 'Abrir a votação';
   String get fecharVotacaoRevelar =>
       _es ? 'Cerrar la votación y revelar' : 'Fechar votação e revelar';
-  String get toqueEscolha => _es ? 'Toca tu elección.' : 'Toque na sua escolha.';
+  String get toqueEscolha =>
+      _es ? 'Toca tu elección.' : 'Toque na sua escolha.';
   String get votoRegistrado => _es
       ? 'Voto registrado. Esperando a que el anfitrión revele…'
       : 'Voto registrado. Esperando o anfitrião revelar…';
@@ -571,7 +597,8 @@ class TextosApp {
   String get enviarFoto => _es ? 'Enviar foto' : 'Enviar foto';
   String get mural => _es ? 'Mural' : 'Mural';
   String get muralDaSala => _es ? 'Mural de la sala' : 'Mural da sala';
-  String get nadaPorAqui => _es ? 'Nada por aquí todavía' : 'Nada por aqui ainda';
+  String get nadaPorAqui =>
+      _es ? 'Nada por aquí todavía' : 'Nada por aqui ainda';
   String get partilharFotoVideo =>
       _es ? 'Compartir foto o video' : 'Partilhar foto ou vídeo';
   String get apagar => _es ? 'Borrar' : 'Apagar';
@@ -712,21 +739,79 @@ String nomeCategoriaBiblia(String categoria) {
 
 /// Abreviaturas dos livros nas referências (Lc 1,38) em espanhol.
 const _abreviaturasEspanhol = <String, String>{
-  'Gn': 'Gén', 'Ex': 'Éx', 'Lv': 'Lev', 'Nm': 'Núm', 'Dt': 'Dt',
-  'Js': 'Jos', 'Jz': 'Jue', 'Rt': 'Rut', '1Sm': '1 Sam', '2Sm': '2 Sam',
-  '1Rs': '1 Re', '2Rs': '2 Re', '1Cr': '1 Crón', '2Cr': '2 Crón',
-  'Esd': 'Esd', 'Ne': 'Neh', 'Tb': 'Tob', 'Jt': 'Jdt', 'Est': 'Est',
-  '1Mc': '1 Mac', '2Mc': '2 Mac', 'Jó': 'Job', 'Sl': 'Sal', 'Pr': 'Prov',
-  'Ecl': 'Ecl', 'Ct': 'Cant', 'Sb': 'Sab', 'Eclo': 'Eclo', 'Is': 'Is',
-  'Jr': 'Jer', 'Lm': 'Lam', 'Br': 'Bar', 'Ez': 'Ez', 'Dn': 'Dan',
-  'Os': 'Os', 'Jl': 'Jl', 'Am': 'Am', 'Ab': 'Abd', 'Jn': 'Jon',
-  'Mq': 'Miq', 'Na': 'Nah', 'Hab': 'Hab', 'Sf': 'Sof', 'Ag': 'Age',
-  'Zc': 'Zac', 'Ml': 'Mal', 'Mt': 'Mt', 'Mc': 'Mc', 'Lc': 'Lc',
-  'Jo': 'Jn', 'At': 'Hch', 'Rm': 'Rom', '1Cor': '1 Cor', '2Cor': '2 Cor',
-  'Gl': 'Gál', 'Ef': 'Ef', 'Fl': 'Flp', 'Cl': 'Col', '1Ts': '1 Tes',
-  '2Ts': '2 Tes', '1Tm': '1 Tim', '2Tm': '2 Tim', 'Tt': 'Tit',
-  'Fm': 'Flm', 'Hb': 'Heb', 'Tg': 'Sant', '1Pd': '1 Pe', '2Pd': '2 Pe',
-  '1Jo': '1 Jn', '2Jo': '2 Jn', '3Jo': '3 Jn', 'Jd': 'Jds', 'Ap': 'Ap',
+  'Gn': 'Gén',
+  'Ex': 'Éx',
+  'Lv': 'Lev',
+  'Nm': 'Núm',
+  'Dt': 'Dt',
+  'Js': 'Jos',
+  'Jz': 'Jue',
+  'Rt': 'Rut',
+  '1Sm': '1 Sam',
+  '2Sm': '2 Sam',
+  '1Rs': '1 Re',
+  '2Rs': '2 Re',
+  '1Cr': '1 Crón',
+  '2Cr': '2 Crón',
+  'Esd': 'Esd',
+  'Ne': 'Neh',
+  'Tb': 'Tob',
+  'Jt': 'Jdt',
+  'Est': 'Est',
+  '1Mc': '1 Mac',
+  '2Mc': '2 Mac',
+  'Jó': 'Job',
+  'Sl': 'Sal',
+  'Pr': 'Prov',
+  'Ecl': 'Ecl',
+  'Ct': 'Cant',
+  'Sb': 'Sab',
+  'Eclo': 'Eclo',
+  'Is': 'Is',
+  'Jr': 'Jer',
+  'Lm': 'Lam',
+  'Br': 'Bar',
+  'Ez': 'Ez',
+  'Dn': 'Dan',
+  'Os': 'Os',
+  'Jl': 'Jl',
+  'Am': 'Am',
+  'Ab': 'Abd',
+  'Jn': 'Jon',
+  'Mq': 'Miq',
+  'Na': 'Nah',
+  'Hab': 'Hab',
+  'Sf': 'Sof',
+  'Ag': 'Age',
+  'Zc': 'Zac',
+  'Ml': 'Mal',
+  'Mt': 'Mt',
+  'Mc': 'Mc',
+  'Lc': 'Lc',
+  'Jo': 'Jn',
+  'At': 'Hch',
+  'Rm': 'Rom',
+  '1Cor': '1 Cor',
+  '2Cor': '2 Cor',
+  'Gl': 'Gál',
+  'Ef': 'Ef',
+  'Fl': 'Flp',
+  'Cl': 'Col',
+  '1Ts': '1 Tes',
+  '2Ts': '2 Tes',
+  '1Tm': '1 Tim',
+  '2Tm': '2 Tim',
+  'Tt': 'Tit',
+  'Fm': 'Flm',
+  'Hb': 'Heb',
+  'Tg': 'Sant',
+  '1Pd': '1 Pe',
+  '2Pd': '2 Pe',
+  '1Jo': '1 Jn',
+  '2Jo': '2 Jn',
+  '3Jo': '3 Jn',
+  'Jd': 'Jds',
+  'Ap': 'Ap',
 };
 
 /// Referência bíblica no idioma vigente: troca a abreviatura ou
@@ -814,11 +899,9 @@ String tituloLiturgiaIdioma(String titulo) {
     'Batismo do Senhor': 'Bautismo del Señor',
     'Quinta-feira Santa — Missa da Ceia do Senhor':
         'Jueves Santo — Misa de la Cena del Señor',
-    'Sexta-feira Santa — Paixão do Senhor':
-        'Viernes Santo — Pasión del Señor',
+    'Sexta-feira Santa — Paixão do Senhor': 'Viernes Santo — Pasión del Señor',
     'Sábado Santo — Vigília Pascal': 'Sábado Santo — Vigilia Pascual',
-    'Domingo da Páscoa da Ressurreição':
-        'Domingo de Pascua de la Resurrección',
+    'Domingo da Páscoa da Ressurreição': 'Domingo de Pascua de la Resurrección',
     'Domingo de Pentecostes': 'Domingo de Pentecostés',
     'Ascensão do Senhor': 'Ascensión del Señor',
     'Quarta-feira de Cinzas': 'Miércoles de Ceniza',
@@ -897,56 +980,56 @@ String reflexaoPropositoIdioma(String texto) {
             'A Palavra de hoje convida a vigiar sem ansiedade, preparando '
             'a casa interior para Aquele que vem.':
         'El Adviento entrena la mirada: no todo lo que tarda está perdido. '
-            'La Palabra de hoy invita a velar sin ansiedad, preparando '
-            'la casa interior para Aquel que viene.',
+        'La Palabra de hoy invita a velar sin ansiedad, preparando '
+        'la casa interior para Aquel que viene.',
     'Separe dez minutos sem tela para escutar a leitura do dia e '
             'arrume um canto da casa como sinal de espera.':
         'Reserva diez minutos sin pantalla para escuchar la lectura del día y '
-            'arregla un rincón de la casa como señal de espera.',
+        'arregla un rincón de la casa como señal de espera.',
     'O Natal não é só memória bonita: é Deus perto, no meio da vida '
             'comum. A liturgia de hoje pede olhos simples para reconhecer '
             'essa presença.':
         'La Navidad no es solo un recuerdo bonito: es Dios cerca, en medio de la vida '
-            'común. La liturgia de hoy pide ojos sencillos para reconocer '
-            'esa presencia.',
+        'común. La liturgia de hoy pide ojos sencillos para reconocer '
+        'esa presencia.',
     'Agradeça a uma pessoa que foi sinal de Deus para você e, se '
             'puder, partilhe uma foto ou intenção no mural.':
         'Agradece a una persona que fue señal de Dios para ti y, si '
-            'puedes, comparte una foto o intención en el mural.',
+        'puedes, comparte una foto o intención en el mural.',
     'A Quaresma é caminho de volta. A Palavra de hoje não acusa para '
             'humilhar; ela chama para recomeçar com verdade e misericórdia.':
         'La Cuaresma es camino de vuelta. La Palabra de hoy no acusa para '
-            'humillar; llama a recomenzar con verdad y misericordia.',
+        'humillar; llama a recomenzar con verdad y misericordia.',
     'Escolha uma renúncia pequena e concreta hoje e transforme o que '
             'sobrar em ajuda para alguém.':
         'Elige hoy una renuncia pequeña y concreta y convierte lo que '
-            'sobre en ayuda para alguien.',
+        'sobre en ayuda para alguien.',
     'Nestes dias a Igreja acompanha Jesus de perto: mesa, cruz e '
             'silêncio. Não é tempo de pressa, é tempo de permanecer.':
         'En estos días la Iglesia acompaña a Jesús de cerca: mesa, cruz y '
-            'silencio. No es tiempo de prisa, es tiempo de permanecer.',
+        'silencio. No es tiempo de prisa, es tiempo de permanecer.',
     'Guarde um tempo de silêncio e participe da celebração sem '
             'fotografar nem competir: só estar.':
         'Guarda un tiempo de silencio y participa en la celebración sin '
-            'fotografiar ni competir: solo estar.',
+        'fotografiar ni competir: solo estar.',
     'A Páscoa muda o centro: a vida venceu. A liturgia de hoje '
             'convida a viver como quem já viu a manhã depois da noite.':
         'La Pascua cambia el centro: la vida venció. La liturgia de hoy '
-            'invita a vivir como quien ya vio la mañana después de la noche.',
+        'invita a vivir como quien ya vio la mañana después de la noche.',
     'Conte a alguém uma boa notícia de verdade e celebre um sinal '
             'pequeno de vida nova.':
         'Cuenta a alguien una buena noticia de verdad y celebra una señal '
-            'pequeña de vida nueva.',
+        'pequeña de vida nueva.',
     'No Tempo Comum, Deus fala no ritmo dos dias: trabalho, família, '
             'comunidade e escolhas pequenas. A Palavra de hoje é lâmpada '
             'para o passo de agora.':
         'En el Tiempo Ordinario, Dios habla en el ritmo de los días: trabajo, familia, '
-            'comunidad y elecciones pequeñas. La Palabra de hoy es lámpara '
-            'para el paso de ahora.',
+        'comunidad y elecciones pequeñas. La Palabra de hoy es lámpara '
+        'para el paso de ahora.',
     'Releia o Evangelho do dia aqui mesmo e guarde uma frase '
             'para repetir durante o dia.':
         'Vuelve a leer el Evangelio del día aquí mismo y guarda una frase '
-            'para repetir durante el día.',
+        'para repetir durante el día.',
   };
   final direto = mapa[texto];
   if (direto != null) return direto;
@@ -990,41 +1073,102 @@ String nomeCategoriaIntencao(String nome) {
 String nomeOpcaoAvatar(String nome) {
   if (!emEspanhol) return nome;
   const mapa = <String, String>{
-    'Peregrina': 'Peregrina', 'Profeta': 'Profeta', 'Salmista': 'Salmista',
-    'Guardião': 'Guardián', 'Anjo': 'Ángel', 'Irmã': 'Hermana',
-    'Irmão': 'Hermano', 'Pastor': 'Pastor', 'Criança': 'Niño',
-    'Cantora': 'Cantora', 'Monge': 'Monje', 'Pescador': 'Pescador',
-    'Viúva': 'Viuda', 'Jovem': 'Joven', 'Missionária': 'Misionera',
-    'Semeadora': 'Sembradora', 'Vigia': 'Vigía', 'Carpinteiro': 'Carpintero',
-    'Tecelã': 'Tejedora', 'Oleiro': 'Alfarero', 'Faroleira': 'Farera',
-    'Ferreiro': 'Herrero', 'Hortelã': 'Hortelana', 'Padeiro': 'Panadero',
+    'Peregrina': 'Peregrina',
+    'Profeta': 'Profeta',
+    'Salmista': 'Salmista',
+    'Guardião': 'Guardián',
+    'Anjo': 'Ángel',
+    'Irmã': 'Hermana',
+    'Irmão': 'Hermano',
+    'Pastor': 'Pastor',
+    'Criança': 'Niño',
+    'Cantora': 'Cantora',
+    'Monge': 'Monje',
+    'Pescador': 'Pescador',
+    'Viúva': 'Viuda',
+    'Jovem': 'Joven',
+    'Missionária': 'Misionera',
+    'Semeadora': 'Sembradora',
+    'Vigia': 'Vigía',
+    'Carpinteiro': 'Carpintero',
+    'Tecelã': 'Tejedora',
+    'Oleiro': 'Alfarero',
+    'Faroleira': 'Farera',
+    'Ferreiro': 'Herrero',
+    'Hortelã': 'Hortelana',
+    'Padeiro': 'Panadero',
     'Apicultora': 'Apicultora',
-    'Nenhum': 'Ninguno', 'Terço': 'Rosario', 'Vela': 'Vela',
-    'Livro': 'Libro', 'Violão': 'Guitarra',
-    'Feliz': 'Feliz', 'Alegre': 'Alegre', 'Sereno': 'Sereno',
-    'Cantando': 'Cantando', 'Surpreso': 'Sorprendido',
-    'Confiante': 'Confiado', 'Nova Eva': 'Nueva Eva',
-    'Nenhuma': 'Ninguna', 'Anel de ouro': 'Anillo de oro',
-    'Arco': 'Arco', 'Contas': 'Cuentas', 'Raios': 'Rayos',
-    'Folhas': 'Hojas', 'Estrelas': 'Estrellas', 'Chamas': 'Llamas',
-    'Cruzes': 'Cruces', 'Uvas': 'Uvas', 'Trigo': 'Trigo',
-    'Peixes': 'Peces', 'Lírios': 'Lirios', 'Palmas': 'Palmas',
-    'Âncoras': 'Anclas', 'Rosas': 'Rosas', 'Sinos': 'Campanas',
-    'Colmeias': 'Colmenas', 'Cálices': 'Cálices',
-    'Círculo': 'Círculo', 'Quadrado': 'Cuadrado', 'Escudo': 'Escudo',
-    'Gota': 'Gota', 'Ogiva': 'Ojiva', 'Losango': 'Rombo',
-    'Oval': 'Óvalo', 'Hexágono': 'Hexágono', 'Mandorla': 'Mandorla',
-    'Sino': 'Campana', 'Porta': 'Puerta', 'Coração': 'Corazón',
-    'Aurora': 'Aurora', 'Noite': 'Noche', 'Caverna': 'Cueva',
-    'Vinha': 'Viña', 'Mar': 'Mar', 'Chama': 'Llama',
-    'Deserto': 'Desierto', 'Jardim': 'Jardín', 'Natal': 'Navidad',
-    'Oliveira': 'Olivo', 'Forja': 'Forja', 'Manhã': 'Mañana',
-    'Dourado': 'Dorado', 'Azul': 'Azul', 'Celeste': 'Celeste',
-    'Turquesa': 'Turquesa', 'Verde': 'Verde', 'Vinho': 'Vino',
-    'Terracota': 'Terracota', 'Rosa': 'Rosa', 'Roxo': 'Morado',
-    'Marrom': 'Marrón', 'Pedra': 'Piedra', 'Marfim': 'Marfil',
-    'Esmeralda': 'Esmeralda', 'Ametista': 'Amatista',
-    'Cobre': 'Cobre', 'Sálvia': 'Salvia',
+    'Nenhum': 'Ninguno',
+    'Terço': 'Rosario',
+    'Vela': 'Vela',
+    'Livro': 'Libro',
+    'Violão': 'Guitarra',
+    'Feliz': 'Feliz',
+    'Alegre': 'Alegre',
+    'Sereno': 'Sereno',
+    'Cantando': 'Cantando',
+    'Surpreso': 'Sorprendido',
+    'Confiante': 'Confiado',
+    'Nova Eva': 'Nueva Eva',
+    'Nenhuma': 'Ninguna',
+    'Anel de ouro': 'Anillo de oro',
+    'Arco': 'Arco',
+    'Contas': 'Cuentas',
+    'Raios': 'Rayos',
+    'Folhas': 'Hojas',
+    'Estrelas': 'Estrellas',
+    'Chamas': 'Llamas',
+    'Cruzes': 'Cruces',
+    'Uvas': 'Uvas',
+    'Trigo': 'Trigo',
+    'Peixes': 'Peces',
+    'Lírios': 'Lirios',
+    'Palmas': 'Palmas',
+    'Âncoras': 'Anclas',
+    'Rosas': 'Rosas',
+    'Sinos': 'Campanas',
+    'Colmeias': 'Colmenas',
+    'Cálices': 'Cálices',
+    'Círculo': 'Círculo',
+    'Quadrado': 'Cuadrado',
+    'Escudo': 'Escudo',
+    'Gota': 'Gota',
+    'Ogiva': 'Ojiva',
+    'Losango': 'Rombo',
+    'Oval': 'Óvalo',
+    'Hexágono': 'Hexágono',
+    'Mandorla': 'Mandorla',
+    'Sino': 'Campana',
+    'Porta': 'Puerta',
+    'Coração': 'Corazón',
+    'Aurora': 'Aurora',
+    'Noite': 'Noche',
+    'Caverna': 'Cueva',
+    'Vinha': 'Viña',
+    'Mar': 'Mar',
+    'Chama': 'Llama',
+    'Deserto': 'Desierto',
+    'Jardim': 'Jardín',
+    'Natal': 'Navidad',
+    'Oliveira': 'Olivo',
+    'Forja': 'Forja',
+    'Manhã': 'Mañana',
+    'Dourado': 'Dorado',
+    'Azul': 'Azul',
+    'Celeste': 'Celeste',
+    'Turquesa': 'Turquesa',
+    'Verde': 'Verde',
+    'Vinho': 'Vino',
+    'Terracota': 'Terracota',
+    'Rosa': 'Rosa',
+    'Roxo': 'Morado',
+    'Marrom': 'Marrón',
+    'Pedra': 'Piedra',
+    'Marfim': 'Marfil',
+    'Esmeralda': 'Esmeralda',
+    'Ametista': 'Amatista',
+    'Cobre': 'Cobre',
+    'Sálvia': 'Salvia',
   };
   return mapa[nome] ?? nome;
 }
@@ -1034,23 +1178,53 @@ String nomeOpcaoAvatar(String nome) {
 String dataIdioma(DateTime data) {
   if (!emEspanhol) {
     const dias = [
-      'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira',
-      'sexta-feira', 'sábado', 'domingo',
+      'segunda-feira',
+      'terça-feira',
+      'quarta-feira',
+      'quinta-feira',
+      'sexta-feira',
+      'sábado',
+      'domingo',
     ];
     const meses = [
-      'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho',
-      'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro',
+      'janeiro',
+      'fevereiro',
+      'março',
+      'abril',
+      'maio',
+      'junho',
+      'julho',
+      'agosto',
+      'setembro',
+      'outubro',
+      'novembro',
+      'dezembro',
     ];
     return '${dias[data.weekday - 1]}, ${data.day} de '
         '${meses[data.month - 1]} de ${data.year}';
   }
   const dias = [
-    'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado',
+    'lunes',
+    'martes',
+    'miércoles',
+    'jueves',
+    'viernes',
+    'sábado',
     'domingo',
   ];
   const meses = [
-    'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio',
-    'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre',
+    'enero',
+    'febrero',
+    'marzo',
+    'abril',
+    'mayo',
+    'junio',
+    'julio',
+    'agosto',
+    'septiembre',
+    'octubre',
+    'noviembre',
+    'diciembre',
   ];
   return '${dias[data.weekday - 1]}, ${data.day} de '
       '${meses[data.month - 1]} de ${data.year}';
@@ -1066,8 +1240,7 @@ String textoLiturgiaIdioma(String texto) {
         'El que ha de venir llegará sin tardanza.',
     'Vinde, Senhor Jesus.': 'Ven, Señor Jesús.',
     'Um menino nasceu para nós.': 'Un niño nos ha nacido.',
-    'Voltai para mim de todo o coração.':
-        'Volved a mí de todo corazón.',
+    'Voltai para mim de todo o coração.': 'Volved a mí de todo corazón.',
     'Ressuscitei e estou convosco.': 'Resucité y estoy con vosotros.',
     'O Senhor é a luz e a salvação do seu povo.':
         'El Señor es la luz y la salvación de su pueblo.',
@@ -1080,14 +1253,11 @@ String textoLiturgiaIdioma(String texto) {
         'Quien me sigue no andará en tinieblas.',
     'Cristo, nossa Páscoa, foi imolado. Aleluia.':
         'Cristo, nuestra Pascua, ha sido inmolado. Aleluya.',
-    'Provai e vede como o Senhor é bom.':
-        'Gustad y ved qué bueno es el Señor.',
+    'Provai e vede como o Senhor é bom.': 'Gustad y ved qué bueno es el Señor.',
     'Aleluia, aleluia, aleluia.': 'Aleluya, aleluya, aleluya.',
-    'Sem Aleluia na Quaresma: aclamamos a Palavra com o coração contrito.':
-        'Sin Aleluya en Cuaresma: aclamamos la Palabra con el corazón contrito.',
+    'Sem Aleluia na Quaresma: aclamamos a Palavra com o coração contrito.': 'Sin Aleluya en Cuaresma: aclamamos la Palabra con el corazón contrito.',
     'Ó Sabedoria': 'Oh Sabiduría',
-    'Ó Adonai, Senhor e guia de Israel':
-        'Oh Adonai, Señor y guía de Israel',
+    'Ó Adonai, Senhor e guia de Israel': 'Oh Adonai, Señor y guía de Israel',
     'Ó Raiz de Jessé, sinal das nações':
         'Oh Raíz de Jesé, señal de las naciones',
     'Ó Chave de Davi': 'Oh Llave de David',
@@ -1136,13 +1306,17 @@ String textoTempoIdioma(String texto) {
     'A estrela parou': 'La estrella se detuvo',
     'Quem procura de verdade, encontra.': 'Quien busca de verdad, encuentra.',
     'Águas abertas': 'Aguas abiertas',
-    'O céu se abre sobre o Filho amado.': 'El cielo se abre sobre el Hijo amado.',
+    'O céu se abre sobre o Filho amado.':
+        'El cielo se abre sobre el Hijo amado.',
     'Pó e sopro': 'Polvo y soplo',
-    'Somos pó, mas pó amado por Deus.': 'Somos polvo, pero polvo amado por Dios.',
+    'Somos pó, mas pó amado por Deus.':
+        'Somos polvo, pero polvo amado por Dios.',
     'Hosana': 'Hosanna',
-    'Ramos nas mãos, cruz no horizonte.': 'Ramos en las manos, cruz en el horizonte.',
+    'Ramos nas mãos, cruz no horizonte.':
+        'Ramos en las manos, cruz en el horizonte.',
     'Pão partido': 'Pan partido',
-    'Amar é lavar os pés uns dos outros.': 'Amar es lavarse los pies unos a otros.',
+    'Amar é lavar os pés uns dos outros.':
+        'Amar es lavarse los pies unos a otros.',
     'A cruz': 'La cruz',
     'Hoje o céu guarda silêncio.': 'Hoy el cielo guarda silencio.',
     'Espera': 'Espera',
@@ -1154,7 +1328,8 @@ String textoTempoIdioma(String texto) {
     'Céu aberto': 'Cielo abierto',
     'Ele sobe e nos leva com Ele.': 'Él sube y nos lleva con Él.',
     'Fogo e vento': 'Fuego y viento',
-    'O Espírito desce e a Igreja nasce.': 'El Espíritu desciende y nace la Iglesia.',
+    'O Espírito desce e a Igreja nasce.':
+        'El Espíritu desciende y nace la Iglesia.',
     'Deus é comunhão': 'Dios es comunión',
     'O amor não vive sozinho.': 'El amor no vive solo.',
     'Pão do caminho': 'Pan del camino',
@@ -1242,7 +1417,8 @@ String textoTempoIdioma(String texto) {
     'O Reino começa pequeno, como fermento.':
         'El Reino comienza pequeño, como la levadura.',
     'Pão para todos': 'Pan para todos',
-    'Quem partilha, nunca fica sem.': 'Quien comparte, nunca se queda sin nada.',
+    'Quem partilha, nunca fica sem.':
+        'Quien comparte, nunca se queda sin nada.',
     'Vigia e espera': 'Vela y espera',
     'O fim do ano pede coração acordado.':
         'El fin del año pide un corazón despierto.',
@@ -1254,11 +1430,11 @@ String textoTempoIdioma(String texto) {
         'Cuidó en silencio, con manos de padre.',
     'Pobre de coisas, rico de Deus.': 'Pobre de cosas, rico de Dios.',
     'Floresceu no escondimento.': 'Floreció en lo escondido.',
-    'A verdade, dita com amor, liberta.':
-        'La verdad, dicha con amor, libera.',
+    'A verdade, dita com amor, liberta.': 'La verdad, dicha con amor, libera.',
     'Deixou tudo para seguir o Tudo.': 'Dejó todo para seguir al Todo.',
     'Uma vida que aponta para o céu.': 'Una vida que apunta al cielo.',
-    'Hoje o céu celebra um dos seus.': 'Hoy el cielo celebra a uno de los suyos.',
+    'Hoje o céu celebra um dos seus.':
+        'Hoy el cielo celebra a uno de los suyos.',
   };
   return mapa[texto] ?? texto;
 }

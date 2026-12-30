@@ -35,7 +35,17 @@ void main() {
   group('vozes gravadas', () {
     test('um narrador só: tudo gravado, pt e latim, Serena e Forte', () {
       for (final perfil in perfisVoz) {
-        for (final idioma in IdiomaOracao.values) {
+        // Espanhol ainda sem gravação: não cai no arquivo em pt.
+        expect(
+          caminhoVozGravada(
+            perfil: perfil,
+            idioma: IdiomaOracao.espanol,
+            oracaoId: 'ave-maria',
+          ),
+          isNull,
+          reason: perfil.id,
+        );
+        for (final idioma in [IdiomaOracao.portugues, IdiomaOracao.latim]) {
           for (final id in oracoesComVozGravada) {
             final caminho = caminhoVozGravada(
               perfil: perfil,

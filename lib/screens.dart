@@ -54,6 +54,7 @@ import 'tags_simetricas.dart';
 import 'tempo_liturgico.dart';
 import 'theme.dart';
 import 'topo_arrastavel_gravidade.dart';
+import 'voz_gravada_leitura.dart';
 import 'voz_leitura.dart';
 
 part 'screens_areas.dart';
@@ -873,8 +874,10 @@ class _HomeScreenState extends State<HomeScreen> {
                 MediaQuery(
                   data: MediaQuery.of(context).copyWith(padding: respiro),
                   child: Theme(
-                    data: Theme.of(context)
-                        .copyWith(scaffoldBackgroundColor: Colors.transparent),
+                    data: Theme.of(context).copyWith(
+                      scaffoldBackgroundColor: Colors.transparent,
+                      splashFactory: InkRipple.splashFactory,
+                    ),
                     child: FundoFixoScope(
                       child: PageView(
                         controller: _controlador,
@@ -1065,6 +1068,9 @@ class _ItemMenuPrincipal extends StatelessWidget {
         message: rotulo,
         child: InkWell(
           onTap: onTap,
+          // Item de menu impasto: sem splash (e sem o shader
+          // ink sparkle, que não carrega em teste/CI).
+          splashFactory: NoSplash.splashFactory,
           borderRadius: BorderRadius.circular(999),
           child: Center(
             child: AnimatedContainer(

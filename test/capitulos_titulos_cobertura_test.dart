@@ -45,6 +45,38 @@ void main() {
     expect(b64, {for (final nome in esperados) '$nome.b64'});
   });
 
+  test('todo capítulo tem fundo HQ próprio, com espelho b64', () {
+    // Fundo HQ 1024x3072 por capítulo (2026-12-28): mesmo
+    // nome da pintura, um arquivo por capítulo, sem sobra,
+    // e o espelho .b64 que o push em lotes exige.
+    final pinturas = Directory('assets/capitulos')
+        .listSync()
+        .whereType<File>()
+        .map((f) => f.uri.pathSegments.last)
+        .toSet();
+    expect(pinturas.length, 1328);
+    final fundos = Directory('assets/fundo_capitulos')
+        .listSync()
+        .whereType<File>()
+        .map((f) => f.uri.pathSegments.last)
+        .toSet();
+    expect(fundos, pinturas);
+    final b64 = Directory('assets/fundo_capitulos_b64')
+        .listSync()
+        .whereType<File>()
+        .map((f) => f.uri.pathSegments.last)
+        .toSet();
+    expect(b64, {for (final nome in pinturas) '$nome.b64'});
+    // Nenhum fundo é arquivo vazio/minúsculo (HQ de verdade).
+    for (final nome in pinturas) {
+      expect(
+        File('assets/fundo_capitulos/$nome').lengthSync(),
+        greaterThan(200000),
+        reason: 'fundo pequeno demais: $nome',
+      );
+    }
+  });
+
   test('títulos pintados sem órfão no bundle', () {
     final titulos = Directory('assets/titulos')
         .listSync()

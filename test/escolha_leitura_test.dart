@@ -65,6 +65,8 @@ void main() {
     EscolhaLeitura? escolha;
     await tester.pumpWidget(
       MaterialApp(
+        // Ripple sem shader ink sparkle (não carrega no teste).
+        theme: ThemeData(splashFactory: InkRipple.splashFactory),
         home: Builder(
           builder: (context) => Scaffold(
             body: Center(

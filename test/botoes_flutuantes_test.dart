@@ -12,6 +12,7 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       MaterialApp(
+        theme: shemaTheme(),
         navigatorObservers: [ObservadorRotaAtual()],
         home: Builder(
           builder: (context) => Scaffold(
@@ -56,6 +57,7 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       MaterialApp(
+        theme: shemaTheme(),
         navigatorObservers: [ObservadorRotaAtual()],
         home: Builder(
           builder: (context) => Scaffold(

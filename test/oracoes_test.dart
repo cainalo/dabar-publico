@@ -19,18 +19,10 @@ class _VozFalsa implements VozLeitura {
   int paradas = 0;
 
   @override
-  Future<List<VozDoAparelho>> vozes() async => const [
-    VozDoAparelho(nome: 'pt-br-x-afs-local', idioma: 'pt-BR', qualidade: 400),
-    VozDoAparelho(nome: 'it-it-x-itd-local', idioma: 'it-IT', qualidade: 300),
-    VozDoAparelho(nome: 'en-us-x-sfg-local', idioma: 'en-US', qualidade: 500),
-  ];
-
-  @override
   Future<ResultadoVoz> falar({
     required String texto,
     required IdiomaOracao idioma,
     required PerfilVoz perfil,
-    String vozAparelho = '',
     String? oracaoId,
   }) async {
     falas.add((
@@ -462,18 +454,11 @@ void main() {
       }
     });
 
-    test('voz limpa marcas e prioriza pt/latim', () {
+    test('voz limpa marcas; só Serena e Forte, sem voz do aparelho', () {
       expect(
         textoParaVoz('℣. Rogai por nós.\n℟. Amém.'),
         'Rogai por nós. Amém.',
       );
-      final escolhidas = vozesParaEscolha(const [
-        VozDoAparelho(nome: 'en', idioma: 'en-US'),
-        VozDoAparelho(nome: 'it', idioma: 'it-IT'),
-        VozDoAparelho(nome: 'pt', idioma: 'pt-BR'),
-        VozDoAparelho(nome: 'la', idioma: 'la'),
-      ]);
-      expect(escolhidas.map((v) => v.nome), ['pt', 'la']);
       expect(perfisVoz.map((p) => p.id), ['serena', 'forte']);
       // Perfil antigo estranho cai na Serena, sem distorcer o tom.
       expect(perfilVozPorId('clara').id, 'serena');

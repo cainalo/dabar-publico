@@ -186,7 +186,15 @@ void main() {
     final paginaRect = tester.getRect(_imagem('assets/capitulos/exo-01.webp'));
     expect(paginaRect.width, 390);
     expect(paginaRect.top, lessThanOrEqualTo(0));
-    expect(paginaRect.height, greaterThan(844));
+    // Fundo HQ próprio do capítulo (1.12.0): uma imagem
+    // comprida só atrás da cena e dos versículos, cobrindo
+    // mais que a tela, sem bloco repetido.
+    expect(_imagem('assets/fundo_capitulos/exo-01.webp'), findsOneWidget);
+    final fundoRect =
+        tester.getRect(_imagem('assets/fundo_capitulos/exo-01.webp'));
+    expect(fundoRect.width, 390);
+    expect(fundoRect.top, lessThanOrEqualTo(0));
+    expect(fundoRect.height, greaterThan(844));
 
     var pos = posicao();
     pos.jumpTo(700);
@@ -244,7 +252,18 @@ void main() {
     await foto('08-interna-overscroll-fim-puxando.png');
     await gestoFim.up();
     await tester.pumpAndSettle();
-    expect(tester.takeException(), isNull);
+    // O player de voz cria um EventChannel por instância
+    // (xyz.luan/audioplayers/events/<uuid>), sem mock
+    // possível por nome exato: essa exceção conhecida do
+    // ambiente de teste não é falha da página.
+    final excecao = tester.takeException();
+    expect(
+      excecao == null ||
+          (excecao is MissingPluginException &&
+              excecao.message?.contains('audioplayers/events') == true),
+      isTrue,
+      reason: 'exceção inesperada: $excecao',
+    );
     // foto() espera tempo real de decode a cada print
     // (8 prints no bloco, 4 na página inteira): o teto
     // padrão de 30s estoura num CI mais lento, mesmo

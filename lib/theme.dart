@@ -1043,6 +1043,9 @@ class _TransicaoSoElementos extends PageTransitionsBuilder {
 ThemeData shemaTheme([PaletaLiturgica paleta = PaletaLiturgica.dourada]) {
   final base = ThemeData(
     useMaterial3: true,
+    // Ripple clássico, sem o shader ink sparkle (não
+    // carrega no backend de teste/CI e o visual é o mesmo).
+    splashFactory: InkRipple.splashFactory,
     brightness: Brightness.light,
     scaffoldBackgroundColor: estiloLimpoAtivo
         ? Colors.transparent
@@ -1062,6 +1065,7 @@ ThemeData shemaTheme([PaletaLiturgica paleta = PaletaLiturgica.dourada]) {
     fontFamily: 'Roboto',
   );
   return base.copyWith(
+    splashFactory: InkRipple.splashFactory,
     textTheme: base.textTheme.apply(
       bodyColor: ShemaColors.marfim,
       displayColor: ShemaColors.marfim,

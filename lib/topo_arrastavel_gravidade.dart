@@ -13,6 +13,8 @@ import 'dart:math' as math;
 import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'barra_auxiliar.dart';
+
 class ElementoTopo {
   const ElementoTopo({
     required this.id,
@@ -70,6 +72,91 @@ class TopoArrastavelGravidadeState extends State<TopoArrastavelGravidade>
   Size _area = Size.zero;
 
   bool get gravidadeAtiva => _gravidade;
+
+  /// Chão: barra inferior e, aberta, a barra auxiliar café
+  /// também (o mais alto dos dois).
+  double get _chao {
+    final aux = topoBarraAuxiliarAberta.value;
+    return aux == null ? widget.chaoY : math.min(widget.chaoY, aux);
+  }
+
+  /// Colisão no formato EXATO do elemento: cápsula de raio
+  /// altura/2 (perfil/config círculo, VLD pílula arredondada),
+  /// nunca quadrado invisível — e ORIENTADA pelo ângulo atual,
+  /// porque girando a pílula do VLD o formato gira junto.
+  /// Devolve normal+penetração.
+  (Offset, double)? _colisaoCapsula(
+    ElementoTopo a,
+    _Corpo ca,
+    ElementoTopo b,
+    _Corpo cb,
+  ) {
+    // Segmento central da cápsula, girado em volta do centro.
+    (Offset, Offset) segmento(ElementoTopo e, _Corpo c) {
+      final centro = c.pos + Offset(e.tamanho.width / 2, e.tamanho.height / 2);
+      final meia = math.max(0.0, (e.tamanho.width - e.tamanho.height) / 2);
+      final dir = Offset(math.cos(c.angulo), math.sin(c.angulo));
+      return (centro - dir * meia, centro + dir * meia);
+    }
+
+    Offset maisProximo((Offset, Offset) seg, Offset alvo) {
+      final (p1, p2) = seg;
+      final eixo = p2 - p1;
+      final comp2 = eixo.dx * eixo.dx + eixo.dy * eixo.dy;
+      if (comp2 == 0) return p1;
+      final t =
+          (((alvo.dx - p1.dx) * eixo.dx + (alvo.dy - p1.dy) * eixo.dy) / comp2)
+              .clamp(0.0, 1.0);
+      return p1 + eixo * t;
+    }
+
+    final segA = segmento(a, ca);
+    final segB = segmento(b, cb);
+    var pa = maisProximo(segA, (segB.$1 + segB.$2) / 2);
+    var pb = maisProximo(segB, pa);
+    pa = maisProximo(segA, pb);
+    pb = maisProximo(segB, pa);
+    final delta = pb - pa;
+    final raios = a.tamanho.height / 2 + b.tamanho.height / 2;
+    final dist = delta.distance;
+    if (dist >= raios) return null;
+    final normal = dist == 0 ? const Offset(1, 0) : delta / dist;
+    return (normal, raios - dist);
+  }
+
+  Offset _limitar(ElementoTopo e, Offset pos) => Offset(
+    pos.dx.clamp(0.0, math.max(0.0, _area.width - e.tamanho.width)),
+    pos.dy.clamp(0.0, math.max(0.0, _area.height - e.tamanho.height)),
+  );
+
+  /// Arrastando um, empurra os outros: nunca atravessa. Se o
+  /// outro está encostado na parede (ou travado), quem volta
+  /// é o arrastado — sem sobreposição no fim.
+  void _empurrarOutros(ElementoTopo movido) {
+    final cm = _corpo(movido);
+    for (var volta = 0; volta < 3; volta++) {
+      var colidiu = false;
+      for (final outro in widget.elementos) {
+        if (outro.id == movido.id) continue;
+        final co = _corpo(outro);
+        final col = _colisaoCapsula(movido, cm, outro, co);
+        if (col == null) continue;
+        colidiu = true;
+        final (normal, pen) = col;
+        if (!co.travado) {
+          co.pos = _limitar(outro, co.pos + normal * pen);
+          if (_gravidade) co.vel += normal * 260;
+        }
+        // Restou penetração (parede/travado): recua o movido.
+        final resto = _colisaoCapsula(movido, cm, outro, co);
+        if (resto != null) {
+          cm.pos = _limitar(movido, cm.pos - resto.$1 * resto.$2);
+        }
+      }
+      if (!colidiu) break;
+    }
+  }
+
   Offset posicaoDe(String id) => _corpos[id]?.pos ?? Offset.zero;
 
   _Corpo _corpo(ElementoTopo e) => _corpos.putIfAbsent(e.id, _Corpo.new);
@@ -139,6 +226,7 @@ class TopoArrastavelGravidadeState extends State<TopoArrastavelGravidade>
   @override
   void initState() {
     super.initState();
+    topoBarraAuxiliarAberta.addListener(_acordar);
     if (_gravidade) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         _ultimo = Duration.zero;
@@ -149,6 +237,7 @@ class TopoArrastavelGravidadeState extends State<TopoArrastavelGravidade>
 
   @override
   void dispose() {
+    topoBarraAuxiliarAberta.removeListener(_acordar);
     _ticker?.dispose();
     super.dispose();
   }
@@ -172,7 +261,7 @@ class TopoArrastavelGravidadeState extends State<TopoArrastavelGravidade>
       c.pos += c.vel * dt;
       c.angulo += c.velAngular * dt;
       final maxX = _area.width - e.tamanho.width;
-      final maxY = widget.chaoY - e.tamanho.height;
+      final maxY = _chao - e.tamanho.height;
       if (c.pos.dx < 0) {
         c.pos = Offset(0, c.pos.dy);
         c.vel = Offset(-c.vel.dx * restituicao, c.vel.dy);
@@ -203,35 +292,33 @@ class TopoArrastavelGravidadeState extends State<TopoArrastavelGravidade>
       }
       if (c.vel.distance > 4 || c.pos.dy < maxY - 1) mexendo = true;
     }
-    // Colisão simples entre os três (círculos): empurra e troca
-    // parte da velocidade, para um não atravessar o outro.
+    // Colisão cápsula exata entre os três: empurra e troca
+    // velocidade; arrastando um, ele empurra os outros.
     for (var i = 0; i < widget.elementos.length; i++) {
       for (var j = i + 1; j < widget.elementos.length; j++) {
         final a = widget.elementos[i], b = widget.elementos[j];
         final ca = _corpo(a), cb = _corpo(b);
-        if (ca.arrastando || cb.arrastando) continue;
-        final centroA =
-            ca.pos + Offset(a.tamanho.width / 2, a.tamanho.height / 2);
-        final centroB =
-            cb.pos + Offset(b.tamanho.width / 2, b.tamanho.height / 2);
-        final raio =
-            (math.min(a.tamanho.width, a.tamanho.height) +
-                math.min(b.tamanho.width, b.tamanho.height)) /
-            2;
-        final delta = centroB - centroA;
-        final dist = delta.distance;
-        if (dist > 0 && dist < raio) {
-          final normal = delta / dist;
-          final empurra = (raio - dist) / 2;
-          ca.pos -= normal * empurra;
-          cb.pos += normal * empurra;
+        final col = _colisaoCapsula(a, ca, b, cb);
+        if (col == null) continue;
+        final (normal, pen) = col;
+        final aImovel = ca.arrastando || ca.travado;
+        final bImovel = cb.arrastando || cb.travado;
+        if (aImovel && !bImovel) {
+          cb.pos = _limitar(b, cb.pos + normal * pen);
+          cb.vel += normal * 300;
+        } else if (bImovel && !aImovel) {
+          ca.pos = _limitar(a, ca.pos - normal * pen);
+          ca.vel -= normal * 300;
+        } else if (!aImovel && !bImovel) {
+          ca.pos -= normal * (pen / 2);
+          cb.pos += normal * (pen / 2);
           final va = ca.vel.dx * normal.dx + ca.vel.dy * normal.dy;
           final vb = cb.vel.dx * normal.dx + cb.vel.dy * normal.dy;
           final troca = (vb - va) * 0.82;
           ca.vel += normal * troca;
           cb.vel -= normal * troca;
-          mexendo = true;
         }
+        mexendo = true;
       }
     }
     if (mounted) setState(() {});
@@ -350,35 +437,41 @@ class TopoArrastavelGravidadeState extends State<TopoArrastavelGravidade>
                       key: ValueKey('topo-${e.id}'),
                       behavior: HitTestBehavior.opaque,
                       onTap: () {
-                        if (_gravidade) {
-                          // Toque na bolinha: pulo para cima.
+                        // Funções continuam clicáveis na gravidade
+                        // (perfil/configurações abrem); sem função,
+                        // toque dá pulo.
+                        if (e.onTap != null) {
+                          e.onTap!.call();
+                        } else if (_gravidade) {
                           final c = _corpo(e);
                           c.vel = Offset(c.vel.dx, -950);
                           c.velAngular = (c.vel.dx >= 0 ? 1 : -1) * 2.4;
                           _acordar();
-                        } else {
-                          e.onTap?.call();
                         }
                       },
                       onLongPress: () => _configurar(e),
                       onPanStart: (_) {
+                        if (_corpo(e).travado) return;
                         _corpo(e).arrastando = true;
                         _corpo(e).vel = Offset.zero;
                         _acordar();
                       },
                       onPanUpdate: (d) {
                         final c = _corpo(e);
+                        if (c.travado || !c.arrastando) return;
                         setState(() {
                           c.pos += d.delta;
                           c.pos = Offset(
                             c.pos.dx.clamp(0, _area.width - e.tamanho.width),
                             c.pos.dy.clamp(
                               0,
-                              (_gravidade ? widget.chaoY : _area.height) -
+                              (_gravidade ? _chao : _area.height) -
                                   e.tamanho.height,
                             ),
                           );
+                          _empurrarOutros(e);
                         });
+                        _acordar();
                       },
                       onPanEnd: (d) {
                         final c = _corpo(e);

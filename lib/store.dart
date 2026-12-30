@@ -11,6 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'idioma.dart';
 import 'models.dart';
+import 'voz_leitura.dart';
 
 class ShemaStore extends ChangeNotifier {
   Perfil perfil = Perfil();
@@ -64,6 +65,9 @@ class ShemaStore extends ChangeNotifier {
   }
 
   Future<void> salvar() async {
+    // Espelha a voz do perfil para telas sem store à mão
+    // (página interna): Serena/Forte, nunca voz do aparelho.
+    vozPerfilAtual.value = perfil.vozPerfil;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_kPerfil, jsonEncode(perfil.toJson()));
     // Mídia em base64 não vai para o SharedPreferences: fica em arquivo.

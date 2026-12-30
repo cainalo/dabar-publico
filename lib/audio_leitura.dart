@@ -1,5 +1,6 @@
 /// Áudio de leitura do Verbum Logos Dabar: módulo isolado, sem UI
-/// e sem chamar TTS real.
+/// e sem TTS — a voz é gravação do perfil (Serena/Forte), ver
+/// `voz_gravada_leitura.dart`; sem gravação, limite declarado.
 ///
 /// Três peças, todas testáveis sem aparelho:
 ///
@@ -16,9 +17,9 @@
 ///    uma palavra única maior que isso, cortada à força.
 /// 3. [ControladorAudioLeitura] — fila de trechos com estados
 ///    parado/falando/pausado/erro/concluído e dono (quem pediu a
-///    leitura), falando por uma [VozAudioLeitura] injetável. O
-///    adaptador de TTS de verdade entra depois, implementando
-///    essa interface; nada aqui conhece o aparelho.
+///    leitura), falando por uma [VozAudioLeitura] injetável —
+///    no app, a gravação na voz do perfil; nada aqui conhece o
+///    aparelho nem chama voz padrão dele.
 library;
 
 import 'dart:async';
@@ -31,15 +32,14 @@ enum IdiomaLeitura { portugues, espanol }
 /// Estado da fila de leitura.
 enum EstadoAudioLeitura { parado, falando, pausado, erro, concluido }
 
-/// Contrato da voz, injetável em teste e, depois, no TTS real.
+/// Contrato da voz, injetável em teste; no app, gravação do perfil.
 ///
 /// Contrato de [falar]: o futuro só completa no fim natural do
 /// trecho. [pausar] congela a fala no meio (o futuro de [falar]
 /// continua pendente) e [retomar] continua de onde parou.
 /// [parar] interrompe; o futuro de [falar] pode completar ou
 /// falhar depois disso — o controlador ignora os dois casos.
-/// Um adaptador cujo TTS não pausa de verdade pode implementar
-/// pausar/retomar por dentro (parar e reler o trecho), sem o
+/// A gravação pausa e retoma de verdade no tocador, sem o
 /// controlador precisar saber.
 abstract interface class VozAudioLeitura {
   Future<void> falar(String texto, {required IdiomaLeitura idioma});

@@ -129,6 +129,10 @@ class Perfil {
   final Map<String, int> pontosPorArea;
   bool somLigado;
   String vozPerfil;
+
+  /// Legado: voz do aparelho escolhida em versões antigas.
+  /// Guardado só para não quebrar o JSON salvo; nada lê isto —
+  /// a leitura é sempre a gravação Serena/Forte do perfil.
   String vozAparelho;
   bool vozAutomaticaTerco;
   String tercoConjunto;

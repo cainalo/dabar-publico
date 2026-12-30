@@ -53,9 +53,10 @@ sem fonte.
   afirmar a proveniência uma a uma.
 - Vozes das orações e do terço (Serena e Forte): áudios gerados
   para o Dabar. Trilha e efeitos: sons sintetizados para o
-  Dabar. A voz de leitura de texto corrido é a do próprio
-  aparelho (TextToSpeech do Android), sem enviar texto a
-  servidor nenhum.
+  Dabar. Leitura de texto corrido (Liturgia, página interna)
+  só toca gravação na voz do perfil; sem gravação registrada,
+  o app declara o limite — a voz padrão do aparelho
+  (TextToSpeech) não é usada.
 
 ## Fonte
 

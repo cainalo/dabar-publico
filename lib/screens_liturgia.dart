@@ -11,250 +11,16 @@ part of 'screens.dart';
 // Sem link externo, sem botão de intenção e sem botão de abrir a
 // Bíblia: só a liturgia do dia e o botão do santo do dia.
 //
-// Áudio: "Ouvir as leituras" lê a celebração inteira e cada
-// leitura tem o seu botão de ouvir, pela fila de
-// `audio_leitura.dart` sobre o canal TTS nativo do aparelho
-// (br.com.dabarcatolico.dabar/voz). A pílula flutuante pausa,
-// continua e para; mudar de dia, sair da página (outra página
-// principal, tela por cima, app em segundo plano) para a
-// leitura. O texto das leituras é português — é assim que ele
-// existe no app — então a voz é sempre portuguesa: sem voz em
-// português no aparelho, não fala com voz de outro idioma,
-// avisa na pílula. Rótulos dos botões seguem o idioma do app.
+// Áudio: "Ouvir as leituras" e o botão de cada leitura só tocam
+// gravação na voz do perfil (Serena/Forte), pelo catálogo de
+// `voz_gravada_leitura.dart`. Cainã, 2026-12-28: a voz padrão do
+// aparelho é ruim — sem gravação para o texto, a leitura não
+// começa e a pílula declara o limite, sem TTS silencioso. Hoje
+// nenhuma leitura do dia tem gravação registrada. A pílula
+// flutuante pausa, continua e para quando há gravação; mudar de
+// dia, sair da página ou pôr o app em segundo plano para.
+// Rótulos dos botões seguem o idioma do app.
 // ---------------------------------------------------------------------------
-
-/// Aparelho sem voz no idioma do texto: a leitura não começa
-/// com voz de outro idioma lendo português torto.
-class SemVozNoIdiomaException implements Exception {
-  const SemVozNoIdiomaException(this.idioma);
-  final IdiomaLeitura idioma;
-
-  @override
-  String toString() =>
-      'Sem voz em '
-      '${idioma == IdiomaLeitura.espanol ? 'espanhol' : 'português'} '
-      'neste aparelho.';
-}
-
-/// Voz escolhida no aparelho: nome e idioma dela (ex.: pt-BR).
-typedef VozEscolhidaLiturgia = ({String nome, String idioma});
-
-/// Escolhe, entre as vozes do aparelho, uma do idioma do texto
-/// — região preferida primeiro (pt-BR, es-ES), depois a de
-/// maior qualidade. `null` = nenhuma voz nesse idioma; quem
-/// chama não fala, em vez de falar com a voz errada.
-VozEscolhidaLiturgia? escolherVozParaIdioma(
-  List<({String nome, String idioma, int qualidade})> vozes,
-  IdiomaLeitura idioma,
-) {
-  final prefixo = idioma == IdiomaLeitura.espanol ? 'es' : 'pt';
-  final regiaoPreferida = idioma == IdiomaLeitura.espanol ? 'es-es' : 'pt-br';
-  String normalizar(String tag) => tag.toLowerCase().replaceAll('_', '-');
-  final candidatas = [
-    for (final voz in vozes)
-      if (normalizar(voz.idioma).split('-').first == prefixo) voz,
-  ];
-  if (candidatas.isEmpty) return null;
-  candidatas.sort((a, b) {
-    final regiaoA = normalizar(a.idioma) == regiaoPreferida ? 0 : 1;
-    final regiaoB = normalizar(b.idioma) == regiaoPreferida ? 0 : 1;
-    if (regiaoA != regiaoB) return regiaoA.compareTo(regiaoB);
-    return b.qualidade.compareTo(a.qualidade);
-  });
-  final escolhida = candidatas.first;
-  return (nome: escolhida.nome, idioma: normalizar(escolhida.idioma));
-}
-
-/// Quanto tempo um trecho leva para ser falado, estimado: o
-/// canal nativo enfileira e responde na hora, sem avisar o fim
-/// da fala, então o fim de cada trecho é esta estimativa
-/// (~13 caracteres por segundo no ritmo 1, com respiro na
-/// pontuação). Generosa de propósito: silêncio curto entre
-/// trechos é melhor que cortar a última palavra.
-Duration estimarDuracaoFala(String texto, {double ritmo = 0.92}) {
-  final pausas =
-      RegExp(r'[.!?…]').allMatches(texto).length * 0.35 +
-      RegExp(r'[,;:]').allMatches(texto).length * 0.15;
-  final segundos = 0.45 + texto.length / (13 * ritmo) + pausas;
-  return Duration(milliseconds: (segundos * 1000).round());
-}
-
-/// Voz TTS do aparelho pelo canal nativo existente, adaptada
-/// ao contrato do [ControladorAudioLeitura].
-///
-/// Antes de falar, confere as vozes instaladas (`vozes` do
-/// canal) e só fala com voz do idioma do texto, passando o
-/// nome dela: o lado nativo, sem voz no idioma, tentaria a voz
-/// padrão do aparelho — é exatamente a voz errada que não pode
-/// ler as leituras. Sem voz no idioma, lança
-/// [SemVozNoIdiomaException] e o controlador põe a leitura em
-/// erro, mostrado na pílula.
-///
-/// Limitação honesta do canal: só tem `falar` (enfileira e
-/// responde na hora) e `parar` — não avisa o fim da fala nem
-/// pausa de verdade. O fim de cada trecho é estimado
-/// ([estimarDuracaoFala]); pausar para a voz e continuar relê
-/// o trecho um pouco antes da palavra estimada da pausa, para
-/// repetir um fio em vez de pular palavra da Escritura.
-class VozTtsLiturgia implements VozAudioLeitura {
-  VozTtsLiturgia({MethodChannel? canal, this.tom = 0.92, this.ritmo = 0.92})
-    : _canal = canal ?? canalPadrao;
-
-  static const canalPadrao = MethodChannel('br.com.dabarcatolico.dabar/voz');
-
-  final MethodChannel _canal;
-  final double tom;
-  final double ritmo;
-
-  final _vozesEscolhidas = <IdiomaLeitura, VozEscolhidaLiturgia>{};
-  int _geracao = 0;
-  Completer<void>? _fimTrecho;
-  Timer? _temporizador;
-  DateTime? _inicioFala;
-  Duration _duracaoEstimada = Duration.zero;
-  String _restante = '';
-  IdiomaLeitura _idioma = IdiomaLeitura.portugues;
-  bool _pausado = false;
-
-  Future<VozEscolhidaLiturgia> _vozPara(IdiomaLeitura idioma) async {
-    final pronta = _vozesEscolhidas[idioma];
-    if (pronta != null) return pronta;
-    final List<dynamic>? lista;
-    try {
-      lista = await _canal.invokeListMethod<dynamic>('vozes');
-    } on MissingPluginException {
-      throw SemVozNoIdiomaException(idioma);
-    } on PlatformException {
-      throw SemVozNoIdiomaException(idioma);
-    }
-    final vozes = <({String nome, String idioma, int qualidade})>[
-      for (final item in lista ?? const <dynamic>[])
-        if (item is Map)
-          (
-            nome: '${item['nome'] ?? ''}',
-            idioma: '${item['idioma'] ?? ''}',
-            qualidade: item['qualidade'] is num
-                ? (item['qualidade'] as num).toInt()
-                : 0,
-          ),
-    ];
-    final escolhida = escolherVozParaIdioma(vozes, idioma);
-    if (escolhida == null) throw SemVozNoIdiomaException(idioma);
-    return _vozesEscolhidas[idioma] = escolhida;
-  }
-
-  Future<void> _falarNativo(String texto, IdiomaLeitura idioma) async {
-    final voz = await _vozPara(idioma);
-    final bool? ok;
-    try {
-      ok = await _canal.invokeMethod<bool>('falar', {
-        'texto': texto,
-        'idioma': voz.idioma,
-        'voz': voz.nome,
-        'tom': tom,
-        'ritmo': ritmo,
-      });
-    } on MissingPluginException {
-      throw SemVozNoIdiomaException(idioma);
-    }
-    if (ok != true) {
-      throw StateError('Voz do aparelho indisponível.');
-    }
-  }
-
-  void _agendarFim(int geracao) {
-    _temporizador?.cancel();
-    _inicioFala = DateTime.now();
-    _duracaoEstimada = estimarDuracaoFala(_restante, ritmo: ritmo);
-    _temporizador = Timer(_duracaoEstimada, () {
-      if (geracao != _geracao) return;
-      final fim = _fimTrecho;
-      _fimTrecho = null;
-      _restante = '';
-      fim?.complete();
-    });
-  }
-
-  @override
-  Future<void> falar(String texto, {required IdiomaLeitura idioma}) async {
-    final geracao = ++_geracao;
-    _pausado = false;
-    _idioma = idioma;
-    _restante = texto;
-    _temporizador?.cancel();
-    _fimTrecho?.complete();
-    final fim = Completer<void>();
-    _fimTrecho = fim;
-    try {
-      await _falarNativo(texto, idioma);
-    } catch (_) {
-      if (geracao == _geracao) _fimTrecho = null;
-      rethrow;
-    }
-    if (geracao != _geracao) return;
-    _agendarFim(geracao);
-    await fim.future;
-  }
-
-  @override
-  Future<void> pausar() async {
-    if (_pausado || _fimTrecho == null) return;
-    _pausado = true;
-    _temporizador?.cancel();
-    // Onde a pausa caiu, pela fração estimada já falada, com
-    // recuo: continuar repete um fio do trecho em vez de
-    // pular palavra que ainda não foi ouvida.
-    final inicio = _inicioFala;
-    if (inicio != null && _duracaoEstimada.inMilliseconds > 0) {
-      final fracao =
-          (DateTime.now().difference(inicio).inMilliseconds /
-                  _duracaoEstimada.inMilliseconds)
-              .clamp(0.0, 1.0);
-      var corte = (_restante.length * fracao * 0.85).floor();
-      while (corte > 0 && _restante[corte - 1] != ' ') {
-        corte--;
-      }
-      _restante = _restante.substring(corte).trimLeft();
-    }
-    try {
-      await _canal.invokeMethod<bool>('parar');
-    } catch (_) {
-      // Pausar nunca quebra a leitura.
-    }
-  }
-
-  @override
-  Future<void> retomar() async {
-    if (!_pausado) return;
-    _pausado = false;
-    if (_restante.isEmpty) {
-      final fim = _fimTrecho;
-      _fimTrecho = null;
-      fim?.complete();
-      return;
-    }
-    final geracao = _geracao;
-    await _falarNativo(_restante, _idioma);
-    if (geracao != _geracao || _pausado) return;
-    _agendarFim(geracao);
-  }
-
-  @override
-  Future<void> parar() async {
-    _geracao++;
-    _pausado = false;
-    _temporizador?.cancel();
-    _restante = '';
-    final fim = _fimTrecho;
-    _fimTrecho = null;
-    fim?.complete();
-    try {
-      await _canal.invokeMethod<bool>('parar');
-    } catch (_) {
-      // Parar nunca quebra quem chamou.
-    }
-  }
-}
 
 class LiturgiaScreen extends StatefulWidget {
   const LiturgiaScreen({
@@ -289,10 +55,13 @@ class _LiturgiaScreenState extends State<LiturgiaScreen>
         _data.day == hoje.day;
   }
 
-  /// Áudio das leituras: fila de trechos sobre a voz do
-  /// aparelho. Um dono por pedido (todas / cada leitura), para
-  /// o botão certo mostrar pausar/continuar.
-  final _audio = ControladorAudioLeitura(voz: VozTtsLiturgia());
+  /// Áudio das leituras: só gravação na voz do perfil
+  /// (Serena/Forte). Um dono por pedido (todas / cada leitura),
+  /// que também é a chave da gravação no catálogo.
+  late final _vozGravada = VozGravadaLeitura(
+    perfil: () => perfilVozPorId(widget.store.perfil.vozPerfil),
+  );
+  late final _audio = ControladorAudioLeitura(voz: _vozGravada);
   StreamSubscription<SituacaoAudioLeitura>? _assinaturaAudio;
   SituacaoAudioLeitura _situacaoAudio = const SituacaoAudioLeitura();
   String? _donoAudio;
@@ -423,7 +192,7 @@ class _LiturgiaScreenState extends State<LiturgiaScreen>
     ].join('\n');
   }
 
-  Future<void> _ouvir(String dono, String texto) async {
+  Future<void> _ouvir(String dono, String texto, List<String> chaves) async {
     ShemaSom.instancia.vibrarLeve();
     _donoAudio = dono;
     // Música para enquanto a leitura é ouvida, como nas
@@ -435,8 +204,11 @@ class _LiturgiaScreenState extends State<LiturgiaScreen>
       return;
     }
     try {
-      // O texto é português (Bíblia e rótulos do app): a voz
-      // é portuguesa mesmo com a interface em espanhol.
+      // O texto é português (Bíblia e rótulos do app): a
+      // gravação procurada é a portuguesa da voz do perfil,
+      // mesmo com a interface em espanhol. Sem gravação, erro
+      // declarado na pílula — nunca TTS do aparelho.
+      _vozGravada.prepararSequencia(chaves);
       await _audio.ler(texto, dono: dono, idioma: IdiomaLeitura.portugues);
     } finally {
       if (!_audio.situacao.ativo) {
@@ -447,7 +219,11 @@ class _LiturgiaScreenState extends State<LiturgiaScreen>
 
   /// Botão de ouvir (todas ou uma leitura): falando, pausa;
   /// pausado, continua; parado, começa.
-  Future<void> _ouvirOuPausar(String dono, String texto) async {
+  Future<void> _ouvirOuPausar(
+    String dono,
+    String texto,
+    List<String> chaves,
+  ) async {
     final situacao = _situacaoAudio;
     if (situacao.dono == dono && situacao.falando) {
       await _audio.pausar(dono: dono);
@@ -457,7 +233,7 @@ class _LiturgiaScreenState extends State<LiturgiaScreen>
       await _audio.retomar(dono: dono);
       return;
     }
-    await _ouvir(dono, texto);
+    await _ouvir(dono, texto, chaves);
   }
 
   void _mudarDia(int dias) {
@@ -559,7 +335,11 @@ class _LiturgiaScreenState extends State<LiturgiaScreen>
           runSpacing: 8,
           children: [
             Selo(texto: nomeTempoIdioma(l.tempo), icone: Icons.wb_sunny),
-            Selo(texto: textos.corLiturgica(l.cor), cor: cor, icone: Icons.circle),
+            Selo(
+              texto: textos.corLiturgica(l.cor),
+              cor: cor,
+              icone: Icons.circle,
+            ),
             Selo(
               texto: textos.anoSemana(l.cicloDominical, l.cicloSemanal),
               icone: Icons.calendar_month,
@@ -613,7 +393,7 @@ class _LiturgiaScreenState extends State<LiturgiaScreen>
 
   /// Botão de ouvir de uma leitura (ou de todas): falando,
   /// vira pausar; pausado, continuar.
-  Widget _chipOuvir(String dono, String texto) {
+  Widget _chipOuvir(String dono, String texto, List<String> chaves) {
     final situacao = _situacaoAudio;
     final minha = situacao.dono == dono && situacao.ativo;
     return Vidro(
@@ -625,7 +405,7 @@ class _LiturgiaScreenState extends State<LiturgiaScreen>
       raio: BorderRadius.circular(999),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
       elevacao: .8,
-      onTap: () => unawaited(_ouvirOuPausar(dono, texto)),
+      onTap: () => unawaited(_ouvirOuPausar(dono, texto, chaves)),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -701,6 +481,13 @@ class _LiturgiaScreenState extends State<LiturgiaScreen>
               child: _chipOuvir(
                 _donoLeitura(indice, leitura),
                 _textoLeitura(leitura, versiculos),
+                [
+                  chaveGravacaoLiturgia(
+                    rotulo: leitura.rotulo,
+                    titulo: leitura.titulo,
+                    referencia: leitura.referencia,
+                  ),
+                ],
               ),
             ),
           ],
@@ -783,7 +570,11 @@ class _LiturgiaScreenState extends State<LiturgiaScreen>
       child: Column(
         children: [
           if (l.aclamacao.isNotEmpty)
-            _linha(textos.aclamacao, textoLiturgiaIdioma(l.aclamacao), Icons.campaign),
+            _linha(
+              textos.aclamacao,
+              textoLiturgiaIdioma(l.aclamacao),
+              Icons.campaign,
+            ),
           _linha(
             textos.entrada,
             antifonaCorpoIdioma(l.antifonaEntrada),
@@ -795,7 +586,11 @@ class _LiturgiaScreenState extends State<LiturgiaScreen>
             Icons.favorite,
           ),
           if (l.antifonaEspecial.isNotEmpty)
-            _linha(textos.antifonaO, textoLiturgiaIdioma(l.antifonaEspecial), Icons.nightlight),
+            _linha(
+              textos.antifonaO,
+              textoLiturgiaIdioma(l.antifonaEspecial),
+              Icons.nightlight,
+            ),
         ],
       ),
     );
@@ -819,7 +614,11 @@ class _LiturgiaScreenState extends State<LiturgiaScreen>
             style: TextStyle(fontSize: 15.5, height: 1.4),
           ),
           SizedBox(height: 8),
-          _linha(textos.propositoHoje, reflexaoPropositoIdioma(l.proposito), Icons.flag),
+          _linha(
+            textos.propositoHoje,
+            reflexaoPropositoIdioma(l.proposito),
+            Icons.flag,
+          ),
         ],
       ),
     );
@@ -852,26 +651,34 @@ class _LiturgiaScreenState extends State<LiturgiaScreen>
       altura: 56,
       onPressed: biblia == null
           ? null
-          : () => unawaited(_ouvirOuPausar(_donoTodas, textoTodas())),
+          : () => unawaited(
+              _ouvirOuPausar(_donoTodas, textoTodas(), [
+                chaveGravacaoDiaLiturgia(_data),
+                for (final leitura in l.leituras)
+                  if (biblia.resolver(leitura.referencia).isNotEmpty)
+                    chaveGravacaoLiturgia(
+                      rotulo: leitura.rotulo,
+                      titulo: leitura.titulo,
+                      referencia: leitura.referencia,
+                    ),
+              ]),
+            ),
     );
   }
 
   /// Pílula flutuante do áudio, acima das setas/data: pausar
-  /// ou continuar, onde a leitura está e parar. Em erro (sem
-  /// voz em português, por exemplo), mostra o motivo e fecha.
+  /// ou continuar, onde a leitura está e parar. Sem gravação
+  /// na voz do perfil, mostra o limite declarado e fecha.
   Widget? _pilulaAudio() {
     final situacao = _situacaoAudio;
     if (!situacao.ativo && situacao.estado != EstadoAudioLeitura.erro) {
       return null;
     }
     final erro = situacao.estado == EstadoAudioLeitura.erro;
-    final mensagemErro = situacao.erro is SemVozNoIdiomaException
-        ? (emEspanhol
-              ? 'Sin voz en portugués en este dispositivo'
-              : 'Sem voz em português neste aparelho')
-        : (emEspanhol
-              ? 'Voz no disponible en este dispositivo'
-              : 'Voz não disponível neste aparelho');
+    final erroVoz = situacao.erro;
+    final mensagemErro = erroVoz is SemGravacaoLeituraException
+        ? textos.semGravacaoNaVoz(erroVoz.perfilNome)
+        : textos.naoConseguiTocarVoz;
     Widget acao(IconData icone, String rotulo, VoidCallback aoTocar) {
       return GestureDetector(
         behavior: HitTestBehavior.opaque,
@@ -1008,6 +815,19 @@ class _LiturgiaScreenState extends State<LiturgiaScreen>
                             folgaBase,
                           ),
                           children: [
+                            _CardPalavraDia(
+                              tom: _TomCardTopo.clara,
+                              data: _data,
+                            ),
+                            const SizedBox(height: 14),
+                            for (final santo in _santosDoDiaDeHoje(_data)) ...[
+                              _CardSantoFeed(
+                                santo: santo,
+                                tom: _TomCardTopo.escura,
+                                ehDoDia: true,
+                              ),
+                              const SizedBox(height: 14),
+                            ],
                             _caixa(
                               padding: const EdgeInsets.fromLTRB(
                                 16,
