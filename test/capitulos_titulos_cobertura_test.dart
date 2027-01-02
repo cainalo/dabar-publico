@@ -46,7 +46,7 @@ void main() {
   });
 
   test('todo capítulo tem fundo HQ próprio, com espelho b64', () {
-    // Fundo HQ 1024x3072 por capítulo (2026-12-28): mesmo
+    // Fundo próprio 768x2304 por capítulo (leve, 2026-12-30): mesmo
     // nome da pintura, um arquivo por capítulo, sem sobra,
     // e o espelho .b64 que o push em lotes exige.
     final pinturas = Directory('assets/capitulos')
@@ -71,7 +71,7 @@ void main() {
     for (final nome in pinturas) {
       expect(
         File('assets/fundo_capitulos/$nome').lengthSync(),
-        greaterThan(200000),
+        greaterThan(50000),
         reason: 'fundo pequeno demais: $nome',
       );
     }

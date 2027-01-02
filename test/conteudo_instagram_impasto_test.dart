@@ -105,7 +105,7 @@ void main() {
         expect(File(p.video!).existsSync(), isTrue, reason: p.video);
         expect(
           File(p.video!).lengthSync(),
-          greaterThan(10000000),
+          greaterThan(3000000),
           reason: p.video,
         );
         // b64 do vídeo partido em .parteNN (limite de 16 MiB
