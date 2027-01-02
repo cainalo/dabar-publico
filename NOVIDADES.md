@@ -1,7 +1,7 @@
 # Novidades
 
-Dabar-Version: 1.13.0+32
+Dabar-Version: 1.14.0+33
 Dabar-Novidades:
-- Estudo da Eucaristia | Nova página Estudo com trilha guiada em 12 etapas: da instituição e de João 6 aos Padres, Tomás, Trento e os documentos recentes, com progresso salvo.
-- Comungar bem | Etapa própria sobre a forma de comungar e os requisitos, com as referências exatas dos cânones para ler integral.
-- Busca encontra o estudo | As 12 etapas entram na busca global, em português e espanhol, tocando abre direto na etapa.
+- App bem mais leve | O VLD caiu de cerca de 1,05 GB para cerca de 580 MB, mantendo tudo offline: fundos dos capítulos, pinturas, livros e reels comprimidos sem perder as telas.
+- Mesma Bíblia, mesmo offline | Todos os 1.328 capítulos continuam claros, com fundo próprio de página inteira e título pintado, sem precisar de internet.
+- Reels em 720p | Os vídeos do feed ficaram mais leves para baixar e guardar no aparelho, com a mesma imagem e o mesmo som.
